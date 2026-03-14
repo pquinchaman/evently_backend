@@ -1,8 +1,12 @@
+export interface RegisterUserCommandPayload {
+    firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
+}
+
 export class RegisterUserCommand {
     constructor(
-        public readonly firstName: string,
-        public readonly lastName: string,
-        public readonly email: string,
-        public readonly password: string,
+        public readonly payload: Readonly<RegisterUserCommandPayload>,
     ) {}
 }

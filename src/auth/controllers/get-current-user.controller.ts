@@ -13,7 +13,10 @@ export class GetCurrentUserController {
     @Get('me')
     @UseGuards(JwtAuthGuard)
     async getCurrentUser(@CurrentUser() user: AuthenticatedUser): Promise<UserResponseDto> {
-        const query = new GetCurrentUserQuery(user.userId);
-        return this.queryBus.execute(query);
+        return this.queryBus.execute(
+            new GetCurrentUserQuery({
+                userId: user.userId,
+            }),
+        );
     }
 }

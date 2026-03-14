@@ -18,7 +18,7 @@ export class LoginHandler implements ICommandHandler<LoginCommand> {
     ) {}
 
     async execute(command: LoginCommand): Promise<AuthResponseDto> {
-        const { email, password } = command;
+        const { email, password } = command.payload;
 
         // Normalizar email
         const normalizedEmail = email.toLowerCase().trim();

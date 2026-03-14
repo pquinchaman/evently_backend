@@ -18,7 +18,7 @@ export class RegisterUserHandler implements ICommandHandler<RegisterUserCommand>
     ) {}
 
     async execute(command: RegisterUserCommand): Promise<AuthResponseDto> {
-        const { firstName, lastName, email, password } = command;
+        const { firstName, lastName, email, password } = command.payload;
 
         // Normalizar email
         const normalizedEmail = email.toLowerCase().trim();

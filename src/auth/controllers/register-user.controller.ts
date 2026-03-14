@@ -11,12 +11,13 @@ export class RegisterUserController {
     @Post('register')
     @HttpCode(HttpStatus.CREATED)
     async register(@Body() registerDto: RegisterDto): Promise<AuthResponseDto> {
-        const command = new RegisterUserCommand(
-            registerDto.firstName,
-            registerDto.lastName,
-            registerDto.email,
-            registerDto.password,
+        return this.commandBus.execute(
+            new RegisterUserCommand({
+                firstName: registerDto.firstName,
+                lastName: registerDto.lastName,
+                email: registerDto.email,
+                password: registerDto.password,
+            }),
         );
-        return this.commandBus.execute(command);
     }
 }

@@ -11,7 +11,11 @@ export class LoginController {
     @Post('login')
     @HttpCode(HttpStatus.OK)
     async login(@Body() loginDto: LoginDto): Promise<AuthResponseDto> {
-        const command = new LoginCommand(loginDto.email, loginDto.password);
-        return this.commandBus.execute(command);
+        return this.commandBus.execute(
+            new LoginCommand({
+                email: loginDto.email,
+                password: loginDto.password,
+            }),
+        );
     }
 }

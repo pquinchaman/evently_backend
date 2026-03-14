@@ -1,6 +1,10 @@
+export interface LoginCommandPayload {
+    email: string;
+    password: string;
+}
+
 export class LoginCommand {
     constructor(
-        public readonly email: string,
-        public readonly password: string,
+        public readonly payload: Readonly<LoginCommandPayload>,
     ) {}
 }

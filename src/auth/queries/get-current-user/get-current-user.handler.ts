@@ -14,7 +14,7 @@ export class GetCurrentUserHandler implements IQueryHandler<GetCurrentUserQuery>
     ) {}
 
     async execute(query: GetCurrentUserQuery): Promise<UserResponseDto> {
-        const { userId } = query;
+        const { userId } = query.payload;
 
         const user = await this.userRepository.findOne({
             where: { id: userId },
