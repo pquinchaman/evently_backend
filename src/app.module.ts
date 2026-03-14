@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DomainModule } from './domain/domain.module';
 import { DatabaseModule } from './database/database.module';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
     imports: [
@@ -26,6 +27,7 @@ import { DatabaseModule } from './database/database.module';
         }),
         DomainModule,
         DatabaseModule,
+        AuthModule,
     ],
 })
 export class AppModule {}

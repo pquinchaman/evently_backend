@@ -1,10 +1,11 @@
-import { 
-    Entity, 
-    PrimaryGeneratedColumn, 
-    Column, 
-    CreateDateColumn, 
+import {
+    Entity,
+    PrimaryGeneratedColumn,
+    Column,
+    CreateDateColumn,
     UpdateDateColumn,
-    OneToMany 
+    DeleteDateColumn,
+    OneToMany
 } from 'typeorm';
 import { EventEntity } from './event.entity';
 
@@ -25,8 +26,8 @@ export class UserEntity {
     @Column({ type: 'varchar', length: 255, unique: true })
     email: string;
 
-    @Column({ name: 'password_hash', type: 'varchar', length: 255 })
-    password: string;
+    @Column({ name: 'password', type: 'varchar', length: 255, select: false })
+    passwordHash: string;
 
     @OneToMany(() => EventEntity, (event) => event.user)
     events: EventEntity[];
@@ -36,4 +37,7 @@ export class UserEntity {
 
     @UpdateDateColumn({ name: 'updated_at' })
     updatedAt: Date;
+
+    @DeleteDateColumn({ name: 'deleted_at' })
+    deletedAt: Date;
 }
