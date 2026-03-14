@@ -160,8 +160,14 @@ Cada módulo funcional sigue esta organización:
 
 ### DTOs y Contratos
 - **Request DTOs**: Entrada HTTP con validación (`class-validator`)
+  - Nombre de clase: `*RequestDto` (ej: `RegisterRequestDto`, `LoginRequestDto`)
+  - Nombre de archivo: `*.request.dto.ts` (ej: `register.request.dto.ts`)
 - **Response DTOs**: Salida HTTP específica por endpoint
+  - Nombre de clase: `*ResponseDto` (ej: `UserResponseDto`, `LoginResponseDto`)
+  - Nombre de archivo: `*.response.dto.ts` (ej: `user.response.dto.ts`)
 - **Command/Query Payloads**: Contratos internos de aplicación, no dependen de HTTP
+  - Nombre: `*CommandPayload` o `*QueryPayload`
+  - Ubicación: co-localizados con el command/query
 
 ---
 

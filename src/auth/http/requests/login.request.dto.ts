@@ -1,6 +1,6 @@
 import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
 
-export class LoginDto {
+export class LoginRequestDto {
     @IsNotEmpty()
     @IsEmail()
     email: string;

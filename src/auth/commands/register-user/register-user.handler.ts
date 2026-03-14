@@ -5,7 +5,7 @@ import { Repository } from 'typeorm';
 import { RegisterUserCommand } from './register-user.command';
 import { UserEntity } from '../../../domain/entities/user.entity';
 import { PasswordHasherService } from '../../services/password-hasher.service';
-import { UserResponseDto } from '../../http/responses/user-response.dto';
+import { UserResponseDto } from '../../http/responses/user.response.dto';
 
 @CommandHandler(RegisterUserCommand)
 export class RegisterUserHandler implements ICommandHandler<RegisterUserCommand> {

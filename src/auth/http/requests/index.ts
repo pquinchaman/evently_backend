@@ -1,2 +1,2 @@
-export { RegisterDto } from './register.dto';
-export { LoginDto } from './login.dto';
+export { RegisterRequestDto } from './register.request.dto';
+export { LoginRequestDto } from './login.request.dto';

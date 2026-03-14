@@ -1,6 +1,6 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
 import { QueryBus } from '@nestjs/cqrs';
-import { UserResponseDto } from '../responses/user-response.dto';
+import { UserResponseDto } from '../responses/user.response.dto';
 import { GetCurrentUserQuery } from '../../queries/get-current-user/get-current-user.query';
 import { JwtAuthGuard } from '../guards';
 import { CurrentUser } from '../decorators';

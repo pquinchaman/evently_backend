@@ -24,12 +24,12 @@ src/auth/
 │   │   ├── get-current-user.controller.ts
 │   │   └── index.ts
 │   ├── requests/
-│   │   ├── register.dto.ts
-│   │   ├── login.dto.ts
+│   │   ├── register.request.dto.ts
+│   │   ├── login.request.dto.ts
 │   │   └── index.ts
 │   ├── responses/
-│   │   ├── user-response.dto.ts
-│   │   ├── login-response.dto.ts
+│   │   ├── user.response.dto.ts
+│   │   ├── login.response.dto.ts
 │   │   └── index.ts
 │   ├── decorators/
 │   │   ├── current-user.decorator.ts
@@ -357,6 +357,42 @@ curl -X POST http://localhost:3000/api/auth/login \
 curl -X GET http://localhost:3000/api/auth/me \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
 ```
+
+---
+
+## Convenciones de Nomenclatura
+
+### Request DTOs
+Los DTOs de entrada HTTP siguen esta convención:
+- **Nombre de clase:** Sufijo `RequestDto` (ej: `RegisterRequestDto`, `LoginRequestDto`)
+- **Nombre de archivo:** `*.request.dto.ts` (ej: `register.request.dto.ts`, `login.request.dto.ts`)
+- **Ubicación:** `http/requests/`
+
+**Aporte:**
+- Claridad semántica: El nombre ya indica que es entrada HTTP
+- Evita confusión con payloads de command/query o entidades
+- Facilita búsqueda y navegación en el proyecto
+- Mejor onboarding para nuevos desarrolladores
+
+### Response DTOs
+Los DTOs de salida HTTP siguen esta convención:
+- **Nombre de clase:** Sufijo `ResponseDto` (ej: `UserResponseDto`, `LoginResponseDto`)
+- **Nombre de archivo:** `*.response.dto.ts` (ej: `user.response.dto.ts`, `login.response.dto.ts`)
+- **Ubicación:** `http/responses/`
+
+**Aporte:**
+- Explicita que el contrato es de salida HTTP
+- Diferencia clara con Result o Read Models de aplicación
+- Mantiene consistencia con la convención de Request
+- Reduce riesgo de reutilización incorrecta entre capas
+
+### Command/Query Payloads
+Los contratos internos de aplicación:
+- **Nombre:** Sufijo `Payload` (ej: `RegisterUserCommandPayload`, `LoginCommandPayload`)
+- **Ubicación:** Co-localizados con el command/query
+- **No dependen de HTTP:** Pueden evolucionar independientemente de los endpoints
+
+Esta separación permite que la capa de aplicación no conozca detalles del transporte HTTP.
 
 ---
 

@@ -6,7 +6,7 @@ import { LoginCommand } from './login.command';
 import { UserEntity } from '../../../domain/entities/user.entity';
 import { PasswordHasherService } from '../../services/password-hasher.service';
 import { TokenService } from '../../services/token.service';
-import { LoginResponseDto } from '../../http/responses/login-response.dto';
+import { LoginResponseDto } from '../../http/responses/login.response.dto';
 
 @CommandHandler(LoginCommand)
 export class LoginHandler implements ICommandHandler<LoginCommand> {

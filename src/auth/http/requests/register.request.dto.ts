@@ -1,6 +1,6 @@
 import { IsEmail, IsNotEmpty, IsString, MinLength, MaxLength } from 'class-validator';
 
-export class RegisterDto {
+export class RegisterRequestDto {
     @IsNotEmpty()
     @IsString()
     @MinLength(2)
