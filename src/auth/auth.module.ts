@@ -4,8 +4,14 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AuthController } from './auth.controller';
 import { UserEntity } from '../domain/entities/user.entity';
+
+// Controllers
+import {
+    RegisterUserController,
+    LoginController,
+    GetCurrentUserController,
+} from './controllers';
 
 // Commands
 import { RegisterUserHandler } from './commands/register-user/register-user.handler';
@@ -23,6 +29,11 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 
 const CommandHandlers = [RegisterUserHandler, LoginHandler];
 const QueryHandlers = [GetCurrentUserHandler];
+const HttpControllers = [
+    RegisterUserController,
+    LoginController,
+    GetCurrentUserController,
+];
 
 @Module({
     imports: [
@@ -40,7 +51,7 @@ const QueryHandlers = [GetCurrentUserHandler];
             inject: [ConfigService],
         }),
     ],
-    controllers: [AuthController],
+    controllers: HttpControllers,
     providers: [
         ...CommandHandlers,
         ...QueryHandlers,
