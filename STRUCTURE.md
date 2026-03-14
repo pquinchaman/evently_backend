@@ -5,6 +5,22 @@
 ```
 evently_backend/
 ├── src/
+│   ├── auth/                          # ⭐ Módulo de autenticación (implementado)
+│   │   ├── http/                        # Capa de transporte HTTP
+│   │   │   ├── controllers/             # Controllers REST
+│   │   │   ├── requests/                # DTOs de entrada
+│   │   │   ├── responses/               # DTOs de salida
+│   │   │   ├── decorators/              # Decorators HTTP
+│   │   │   └── guards/                  # Guards HTTP
+│   │   ├── commands/                    # Commands CQRS
+│   │   ├── queries/                     # Queries CQRS
+│   │   ├── services/                    # Servicios de aplicación
+│   │   ├── strategies/                  # Estrategias de autenticación
+│   │   ├── interfaces/                  # Interfaces y tipos
+│   │   ├── auth.module.ts
+│   │   ├── index.ts
+│   │   └── README.md
+│   │
 │   ├── domain/                        # Módulo de dominio
 │   │   ├── entities/                    # ⭐ Entidades del dominio
 │   │   │   ├── user.entity.ts
@@ -51,7 +67,7 @@ evently_backend/
 
 ```
 
-> **Nota:** Los módulos funcionales (auth, users, events, guests, rsvp, public) se implementarán progresivamente según las necesidades del proyecto.
+> **Nota:** Los módulos funcionales (users, events, guests, rsvp, public) se implementarán progresivamente siguiendo la misma estructura de `auth/` con capa `http/` separada.
 
 ## 📊 Entidades del Dominio (entities/)
 
@@ -93,11 +109,63 @@ evently_backend/
 - message
 - confirmedAt
 
-## 🔌 Endpoints Planeados
+## 🔌 Endpoints Implementados
 
-> **Estado:** La estructura está preparada. Los endpoints se implementarán progresivamente.
+### Autenticación (/api/auth)
 
-### Autenticación (futura implementación)
+#### POST /api/auth/register
+Registra un nuevo usuario
+- **Body:** `{ firstName, lastName, email, password }`
+- **Response (201):** `UserResponseDto` (solo usuario, sin token)
+
+#### POST /api/auth/login
+Inicia sesión
+- **Body:** `{ email, password }`
+- **Response (200):** `LoginResponseDto` (solo accessToken)
+
+#### GET /api/auth/me
+Obtiene usuario actual (requiere JWT)
+- **Headers:** `Authorization: Bearer {token}`
+- **Response (200):** `UserResponseDto`
+
+---
+
+## 🔧 Convenciones de Arquitectura
+
+### Estructura de Módulos
+Cada módulo funcional sigue esta organización:
+
+```
+<module>/
+  http/                    # Capa de transporte HTTP
+    controllers/           # Controllers REST
+    requests/              # DTOs de entrada HTTP
+    responses/             # DTOs de salida HTTP
+    decorators/            # Decorators específicos HTTP
+    guards/                # Guards de autorización HTTP
+  commands/                # Commands CQRS (escritura)
+  queries/                 # Queries CQRS (lectura)
+  services/                # Servicios de aplicación
+  interfaces/              # Interfaces y tipos
+  <module>.module.ts
+  index.ts
+  README.md
+```
+
+### Separación de Responsabilidades
+1. **HTTP Layer** (`http/`): Maneja transporte REST, validación de entrada, serialización de salida
+2. **Application Layer** (`commands/`, `queries/`): Lógica de casos de uso con CQRS
+3. **Domain Layer** (`domain/`): Entidades y reglas de negocio
+4. **Infrastructure Layer** (`services/`, `strategies/`): Implementaciones técnicas
+
+### DTOs y Contratos
+- **Request DTOs**: Entrada HTTP con validación (`class-validator`)
+- **Response DTOs**: Salida HTTP específica por endpoint
+- **Command/Query Payloads**: Contratos internos de aplicación, no dependen de HTTP
+
+---
+
+## 🔌 Endpoints Planeados (futura implementación)
 ```
 POST   /api/auth/register    - Registrar usuario
 POST   /api/auth/login       - Login

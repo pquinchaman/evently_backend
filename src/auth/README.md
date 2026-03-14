@@ -17,6 +17,26 @@ El módulo de autenticación implementa un sistema completo de registro, login y
 
 ```
 src/auth/
+├── http/
+│   ├── controllers/
+│   │   ├── register-user.controller.ts
+│   │   ├── login.controller.ts
+│   │   ├── get-current-user.controller.ts
+│   │   └── index.ts
+│   ├── requests/
+│   │   ├── register.dto.ts
+│   │   ├── login.dto.ts
+│   │   └── index.ts
+│   ├── responses/
+│   │   ├── user-response.dto.ts
+│   │   ├── login-response.dto.ts
+│   │   └── index.ts
+│   ├── decorators/
+│   │   ├── current-user.decorator.ts
+│   │   └── index.ts
+│   └── guards/
+│       ├── jwt-auth.guard.ts
+│       └── index.ts
 ├── commands/
 │   ├── register-user/
 │   │   ├── register-user.command.ts
@@ -28,23 +48,16 @@ src/auth/
 │   └── get-current-user/
 │       ├── get-current-user.query.ts
 │       └── get-current-user.handler.ts
-├── dto/
-│   ├── register.dto.ts
-│   ├── login.dto.ts
-│   └── auth-response.dto.ts
 ├── services/
 │   ├── password-hasher.service.ts
 │   └── token.service.ts
-├── guards/
-│   └── jwt-auth.guard.ts
 ├── strategies/
 │   └── jwt.strategy.ts
-├── decorators/
-│   └── current-user.decorator.ts
 ├── interfaces/
 │   └── authenticated-user.interface.ts
-├── auth.controller.ts
-└── auth.module.ts
+├── auth.module.ts
+├── index.ts
+└── README.md
 ```
 
 ## Endpoints
@@ -53,7 +66,7 @@ src/auth/
 
 **POST** `/api/auth/register`
 
-Crea un nuevo usuario y retorna un token de acceso.
+Crea un nuevo usuario y retorna su información.
 
 **Request Body:**
 ```json
@@ -68,15 +81,12 @@ Crea un nuevo usuario y retorna un token de acceso.
 **Response:** (201 Created)
 ```json
 {
-  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "user": {
-    "id": "uuid",
-    "firstName": "Juan",
-    "lastName": "Pérez",
-    "fullName": "Juan Pérez",
-    "email": "juan@example.com",
-    "createdAt": "2026-03-13T10:00:00.000Z"
-  }
+  "id": "uuid",
+  "firstName": "Juan",
+  "lastName": "Pérez",
+  "fullName": "Juan Pérez",
+  "email": "juan@example.com",
+  "createdAt": "2026-03-13T10:00:00.000Z"
 }
 ```
 
@@ -109,15 +119,7 @@ Autentica a un usuario existente y retorna un token de acceso.
 **Response:** (200 OK)
 ```json
 {
-  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "user": {
-    "id": "uuid",
-    "firstName": "Juan",
-    "lastName": "Pérez",
-    "fullName": "Juan Pérez",
-    "email": "juan@example.com",
-    "createdAt": "2026-03-13T10:00:00.000Z"
-  }
+  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 }
 ```
 
@@ -167,12 +169,19 @@ Authorization: Bearer {accessToken}
    - Verifica unicidad del email
    - Hashea la contraseña con bcrypt
    - Crea el usuario en la base de datos
-   - Genera JWT con TokenService
-   - Retorna `AuthResponseDto`
+   - RegisterUserController** recibe `RegisterDto`
+2. Crea `RegisterUserCommand` con los datos
+3. **CommandBus** ejecuta `RegisterUserHandler`
+4. **RegisterUserHandler**:
+   - Normaliza el email (lowercase, trim)
+   - Verifica unicidad del email
+   - Hashea la contraseña con bcrypt
+   - Crea el usuario en la base de datos
+   - Retorna `UserResponseDto`
 
 ### Login (Command)
 
-1. **AuthController** recibe `LoginDto`
+1. **LoginController** recibe `LoginDto`
 2. Crea `LoginCommand` con las credenciales
 3. **CommandBus** ejecuta `LoginHandler`
 4. **LoginHandler**:
@@ -180,15 +189,7 @@ Authorization: Bearer {accessToken}
    - Busca usuario (incluyendo passwordHash)
    - Verifica contraseña con bcrypt
    - Genera JWT con TokenService
-   - Retorna `AuthResponseDto`
-
-### Obtener Usuario Actual (Query)
-
-1. **JwtAuthGuard** valida el token JWT
-2. **JwtStrategy** extrae y valida el payload
-3. **AuthController** crea `GetCurrentUserQuery` con userId
-4. **QueryBus** ejecuta `GetCurrentUserHandler`
-5. **GetCurrentUserHandler**:
+   - Retorna `LoginResponseDto` con accessToken
    - Busca usuario por ID
    - Retorna `UserResponseDto` (sin passwordHash)
 

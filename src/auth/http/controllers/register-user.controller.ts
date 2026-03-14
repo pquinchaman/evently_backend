@@ -1,8 +1,8 @@
 import { Body, Controller, Post, HttpCode, HttpStatus } from '@nestjs/common';
 import { CommandBus } from '@nestjs/cqrs';
-import { RegisterDto } from '../dto/register.dto';
-import { AuthResponseDto } from '../dto/auth-response.dto';
-import { RegisterUserCommand } from '../commands/register-user/register-user.command';
+import { RegisterDto } from '../requests/register.dto';
+import { UserResponseDto } from '../responses/user-response.dto';
+import { RegisterUserCommand } from '../../commands/register-user/register-user.command';
 
 @Controller('auth')
 export class RegisterUserController {
@@ -10,7 +10,7 @@ export class RegisterUserController {
 
     @Post('register')
     @HttpCode(HttpStatus.CREATED)
-    async register(@Body() registerDto: RegisterDto): Promise<AuthResponseDto> {
+    async register(@Body() registerDto: RegisterDto): Promise<UserResponseDto> {
         return this.commandBus.execute(
             new RegisterUserCommand({
                 firstName: registerDto.firstName,

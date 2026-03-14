@@ -5,8 +5,7 @@ import { Repository } from 'typeorm';
 import { RegisterUserCommand } from './register-user.command';
 import { UserEntity } from '../../../domain/entities/user.entity';
 import { PasswordHasherService } from '../../services/password-hasher.service';
-import { TokenService } from '../../services/token.service';
-import { AuthResponseDto, UserResponseDto } from '../../dto/auth-response.dto';
+import { UserResponseDto } from '../../http/responses/user-response.dto';
 
 @CommandHandler(RegisterUserCommand)
 export class RegisterUserHandler implements ICommandHandler<RegisterUserCommand> {
@@ -14,10 +13,9 @@ export class RegisterUserHandler implements ICommandHandler<RegisterUserCommand>
         @InjectRepository(UserEntity)
         private readonly userRepository: Repository<UserEntity>,
         private readonly passwordHasher: PasswordHasherService,
-        private readonly tokenService: TokenService,
     ) {}
 
-    async execute(command: RegisterUserCommand): Promise<AuthResponseDto> {
+    async execute(command: RegisterUserCommand): Promise<UserResponseDto> {
         const { firstName, lastName, email, password } = command.payload;
 
         // Normalizar email
@@ -47,26 +45,13 @@ export class RegisterUserHandler implements ICommandHandler<RegisterUserCommand>
 
         await this.userRepository.save(user);
 
-        // Generar token
-        const accessToken = this.tokenService.generateAccessToken({
-            sub: user.id,
-            email: user.email,
-            fullName: user.fullName,
-        });
-
-        // Construir respuesta
-        const userResponse: UserResponseDto = {
+        return {
             id: user.id,
             firstName: user.firstName,
             lastName: user.lastName,
             fullName: user.fullName,
             email: user.email,
             createdAt: user.createdAt,
-        };
-
-        return {
-            accessToken,
-            user: userResponse,
         };
     }
 }

@@ -1,16 +1,15 @@
 // Guards
-export * from './guards/jwt-auth.guard';
+export * from './http/guards/jwt-auth.guard';
 
 // Decorators
-export * from './decorators/current-user.decorator';
+export * from './http/decorators/current-user.decorator';
 
 // Interfaces
 export * from './interfaces/authenticated-user.interface';
 
 // DTOs
-export * from './dto/auth-response.dto';
-export * from './dto/register.dto';
-export * from './dto/login.dto';
+export * from './http/requests';
+export * from './http/responses';
 
 // Module
 export * from './auth.module';

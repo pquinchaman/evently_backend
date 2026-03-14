@@ -6,7 +6,7 @@ import { LoginCommand } from './login.command';
 import { UserEntity } from '../../../domain/entities/user.entity';
 import { PasswordHasherService } from '../../services/password-hasher.service';
 import { TokenService } from '../../services/token.service';
-import { AuthResponseDto, UserResponseDto } from '../../dto/auth-response.dto';
+import { LoginResponseDto } from '../../http/responses/login-response.dto';
 
 @CommandHandler(LoginCommand)
 export class LoginHandler implements ICommandHandler<LoginCommand> {
@@ -17,7 +17,7 @@ export class LoginHandler implements ICommandHandler<LoginCommand> {
         private readonly tokenService: TokenService,
     ) {}
 
-    async execute(command: LoginCommand): Promise<AuthResponseDto> {
+    async execute(command: LoginCommand): Promise<LoginResponseDto> {
         const { email, password } = command.payload;
 
         // Normalizar email
@@ -51,19 +51,8 @@ export class LoginHandler implements ICommandHandler<LoginCommand> {
             fullName: user.fullName,
         });
 
-        // Construir respuesta
-        const userResponse: UserResponseDto = {
-            id: user.id,
-            firstName: user.firstName,
-            lastName: user.lastName,
-            fullName: user.fullName,
-            email: user.email,
-            createdAt: user.createdAt,
-        };
-
         return {
             accessToken,
-            user: userResponse,
         };
     }
 }

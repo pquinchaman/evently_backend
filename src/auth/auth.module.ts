@@ -11,7 +11,7 @@ import {
     RegisterUserController,
     LoginController,
     GetCurrentUserController,
-} from './controllers';
+} from './http/controllers';
 
 // Commands
 import { RegisterUserHandler } from './commands/register-user/register-user.handler';

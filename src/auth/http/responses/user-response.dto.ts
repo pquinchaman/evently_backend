@@ -6,8 +6,3 @@ export class UserResponseDto {
     email: string;
     createdAt: Date;
 }
-
-export class AuthResponseDto {
-    accessToken: string;
-    user: UserResponseDto;
-}
