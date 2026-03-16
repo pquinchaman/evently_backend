@@ -5,17 +5,20 @@ import { PassportModule } from '@nestjs/passport';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UserEntity } from '../domain/entities/user.entity';
+import { AuthSessionEntity } from '../domain/entities/auth-session.entity';
 
 // Controllers
 import {
     RegisterUserController,
     LoginController,
     GetCurrentUserController,
+    RefreshTokenController,
 } from './http/controllers';
 
 // Commands
 import { RegisterUserHandler } from './commands/register-user/register-user.handler';
 import { LoginHandler } from './commands/login/login.handler';
+import { RefreshTokenHandler } from './commands/refresh-token/refresh-token.handler';
 
 // Queries
 import { GetCurrentUserHandler } from './queries/get-current-user/get-current-user.handler';
@@ -23,23 +26,25 @@ import { GetCurrentUserHandler } from './queries/get-current-user/get-current-us
 // Services
 import { PasswordHasherService } from './services/password-hasher.service';
 import { TokenService } from './services/token.service';
+import { RefreshTokenHasherService } from './services/refresh-token-hasher.service';
 
 // Strategies
 import { JwtStrategy } from './strategies/jwt.strategy';
 
-const CommandHandlers = [RegisterUserHandler, LoginHandler];
+const CommandHandlers = [RegisterUserHandler, LoginHandler, RefreshTokenHandler];
 const QueryHandlers = [GetCurrentUserHandler];
 const HttpControllers = [
     RegisterUserController,
     LoginController,
     GetCurrentUserController,
+    RefreshTokenController,
 ];
 
 @Module({
     imports: [
         CqrsModule,
         PassportModule,
-        TypeOrmModule.forFeature([UserEntity]),
+        TypeOrmModule.forFeature([UserEntity, AuthSessionEntity]),
         JwtModule.registerAsync({
             imports: [ConfigModule],
             useFactory: async (configService: ConfigService) => ({
@@ -57,6 +62,7 @@ const HttpControllers = [
         ...QueryHandlers,
         PasswordHasherService,
         TokenService,
+        RefreshTokenHasherService,
         JwtStrategy,
     ],
     exports: [JwtStrategy, PassportModule],

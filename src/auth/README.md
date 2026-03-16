@@ -106,7 +106,7 @@ Crea un nuevo usuario y retorna su información.
 
 **POST** `/api/auth/login`
 
-Autentica a un usuario existente y retorna un token de acceso.
+Autentica a un usuario existente y retorna tokens de acceso.
 
 **Request Body:**
 ```json
@@ -119,25 +119,61 @@ Autentica a un usuario existente y retorna un token de acceso.
 **Response:** (200 OK)
 ```json
 {
-  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "expiresIn": 900
 }
 ```
+
+**Campos de la respuesta:**
+- `accessToken`: Token de corta duración (15 minutos) para autenticación
+- `refreshToken`: Token de larga duración (7 días) para renovar access tokens
+- `expiresIn`: Tiempo de expiración del access token en segundos
 
 **Errores:**
 - `401 Unauthorized` - Credenciales inválidas (email no existe o contraseña incorrecta)
 
 ---
 
-### 3. Obtener Usuario Actual
+### 3. Renovar Token de Acceso
+
+**POST** `/api/auth/refresh`
+
+Renueva el access token usando un refresh token válido. El refresh token anterior se invalida automáticamente (rotación).
+
+**Request Body:**
+```json
+{
+  "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+```
+
+**Response:** (200 OK)
+```json
+{
+  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "expiresIn": 900
+}
+```
+
+**Errores:**
+- `401 Unauthorized` - Refresh token inválido, expirado o revocado
+
+---
+
+### 4. Obtener Usuario Actual
 
 **GET** `/api/auth/me`
 
-Retorna la información del usuario autenticado.
+Retorna la información del usuario autenticado. Requiere un **access token** válido.
 
 **Headers:**
 ```
 Authorization: Bearer {accessToken}
 ```
+
+**Nota:** Solo se aceptan access tokens. Los refresh tokens no son válidos para este endpoint.
 
 **Response:** (200 OK)
 ```json
@@ -203,32 +239,113 @@ Encapsula la lógica de hashing de contraseñas usando bcrypt.
 
 **Métodos:**
 - `hash(password: string): Promise<string>` - Hashea una contraseña
-- `compare(password: string, hashedPassword: string): Promise<boolean>` - Verifica una contraseña
+- `cRefreshTokenHasherService
+
+Encapsula la lógica de hashing de refresh tokens usando bcrypt.
+
+**Métodos:**
+- `hash(token: string): Promise<string>` - Hashea un refresh token
+- `compare(token: string, hashedToken: string): Promise<boolean>` - Verifica un refresh token
 
 ### TokenService
 
 Encapsula la lógica de generación y validación de JWT.
 
 **Métodos:**
-- `generateAccessToken(payload: JwtPayload): string` - Genera un token de acceso
-- `verifyToken(token: string): JwtPayload` - Verifica y decodifica un token
-
----
-
-## JWT
-
-### Payload
+- `generateAccessToken(payload: AccessTokenPayload): string` - Genera un access token
+- `gAccess Token Payload
 
 ```typescript
 {
-  sub: string;        // User ID
-  email: string;      // Email del usuario
-  fullName: string;   // Nombre completo
-  iat: number;        // Issued At (timestamp)
-  exp: number;        // Expiration (timestamp)
+  sub: string;         // User ID
+  email: string;       // Email del usuario
+  fullName: string;    // Nombre completo
+  sessionId: string;   // ID de la sesión
+  tokenType: 'access'; // Tipo de token
+  iat: number;         // Issued At (timestamp)
+  exp: number;         // Expiration (timestamp)
 }
 ```
 
+### Refresh Token Payload
+
+```typescript
+{
+  sub: string;          // User ID
+  sessionId: string;    // ID de la sesión
+  tokenType: 'refresh'; // Tipo de token
+  iat: number;          // Issued At (timestamp)
+  exp: number;          // Expiration (timestamp)
+}
+```
+
+### Configuración
+
+Las variables de entorno necesarias en `.env`:
+ de tipo **access**.
+
+**Importante:** Solo acepta access tokens. Los refresh tokens son rechazados.
+
+**Uso:**
+```typescript
+@Get('protected')
+@UseGuards(JwtAuthGuard)
+async protectedRoute() {
+  return { message: 'Esta ruta está protegida' };
+}
+```
+
+### @CurrentUser Decorator
+
+Extrae el usuario autenticado del request.
+
+**Uso:**
+```typescript
+@Get('profile')
+@UseGuards(JwtAuthGuard)
+async getProfile(@CurrentUser() user: AuthenticatedUser) {
+  return user; // { userId, email, fullName, sessionId }
+}
+```
+
+---
+
+## Seguridad
+
+### Password Hashing
+- Usa bcrypt con 10 rondas de salt
+- El passwordHash nunca se retorna en las respuestas (campo `select: false` en la entidad)
+
+### Refresh Token Storage
+- Los refresh tokens se almacenan como hash bcrypt (no en texto plano)
+- Imposible recuperar el token original desde la base de datos
+- Solo se puede validar comparando el token proporcionado con el hash
+
+### Token Rotation
+- Cada uso de refresh token invalida el anterior
+- Mitiga riesgo de robo de tokens
+- Permite detectar reuso de tokens revocados
+
+### Token Type Validation
+- JwtStrategy valida que solo access tokens puedan acceder a endpoints protegidos
+- Refresh tokens son rechazados con error 401
+
+---
+
+## Más Documentación
+
+Para información detallada sobre el sistema de refresh tokens, consulta:
+- [REFRESH_TOKENS.md](./REFRESH_TOKENS.md) - Documentación completa del sistema de refresh tokens
+### Rotación de Refresh Tokens
+
+Cada vez que se usa un refresh token para obtener un nuevo access token:
+
+1. Se valida el refresh token actual
+2. Se marca la sesión anterior como revocada
+3. Se crea una nueva sesión con un nuevo refresh token
+4. Se retornan ambos tokens nuevos al cliente
+
+Esto mitiga el riesgo de robo de tokens al limitar la ventana de uso
 ### Configuración
 
 Las variables de entorno necesarias en `.env`:
