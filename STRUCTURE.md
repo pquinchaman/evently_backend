@@ -21,30 +21,37 @@ evently_backend/
 │   │   ├── index.ts
 │   │   └── README.md
 │   │
-│   ├── domain/                        # Módulo de dominio
+│   ├── shared/                        # 🔧 Módulo compartido (no es módulo Nest)
+│   │   └── cqrs/                        # Infraestructura CQRS reutilizable
+│   │       ├── commands/handlers/       # Handlers abstractos de comandos
+│   │       ├── queries/handlers/        # Handlers abstractos de consultas
+│   │       ├── pagination/              # Interfaces de paginación
+│   │       ├── exceptions/              # Excepciones específicas CQRS
+│   │       ├── index.ts                 # Barrel export
+│   │       └── README.md                # Documentación de uso
+│   │
+│   ├── domain/                        # Modelo de negocio compartido (no es módulo Nest)
 │   │   ├── entities/                    # ⭐ Entidades del dominio
 │   │   │   ├── user.entity.ts
 │   │   │   ├── event.entity.ts
 │   │   │   ├── guest.entity.ts
 │   │   │   └── rsvp.entity.ts
-│   │   ├── enums/
-│   │   │   ├── event-type.enum.ts     # wedding, birthday, etc.
-│   │   │   └── rsvp-status.enum.ts    # pending, confirmed, declined
-│   │   └── domain.module.ts
+│   │   └── enums/
+│   │       ├── event-type.enum.ts     # wedding, birthday, etc.
+│   │       └── rsvp-status.enum.ts    # pending, confirmed, declined
 │   │
-│   ├── database/                      # ⭐ Módulo de base de datos
+│   ├── database/                      # Infraestructura de persistencia (no es módulo Nest)
 │   │   ├── migrations/
 │   │   │   └── 1710000000000-InitialMigration.ts
-│   │   ├── seeders/
-│   │   │   ├── config/
-│   │   │   │   ├── seeder.ts          # Clase base de seeders
-│   │   │   │   ├── seeder-executor.ts # Ejecutor de seeders
-│   │   │   │   └── seeder-registry.ts # Registro de seeders
-│   │   │   ├── entities/
-│   │   │   │   ├── user.seeder.ts     # Datos iniciales usuarios
-│   │   │   │   └── event.seeder.ts    # Datos iniciales eventos
-│   │   │   └── run.seeder.ts          # Script principal
-│   │   └── database.module.ts
+│   │   └── seeders/
+│   │       ├── config/
+│   │       │   ├── seeder.ts          # Clase base de seeders
+│   │       │   ├── seeder-executor.ts # Ejecutor de seeders
+│   │       │   └── seeder-registry.ts # Registro de seeders
+│   │       ├── entities/
+│   │       │   ├── user.seeder.ts     # Datos iniciales usuarios
+│   │       │   └── event.seeder.ts    # Datos iniciales eventos
+│   │       └── run.seeder.ts          # Script principal
 │   │
 │   ├── app.module.ts                  # Módulo raíz
 │   └── main.ts                        # Punto de entrada
@@ -157,6 +164,7 @@ Cada módulo funcional sigue esta organización:
 2. **Application Layer** (`commands/`, `queries/`): Lógica de casos de uso con CQRS
 3. **Domain Layer** (`domain/`): Entidades y reglas de negocio
 4. **Infrastructure Layer** (`services/`, `strategies/`): Implementaciones técnicas
+5. **Shared Layer** (`shared/`): Utilidades y clases base reutilizables entre módulos
 
 ### DTOs y Contratos
 - **Request DTOs**: Entrada HTTP con validación (`class-validator`)
@@ -167,6 +175,17 @@ Cada módulo funcional sigue esta organización:
   - Nombre de archivo: `*.response.dto.ts` (ej: `user.response.dto.ts`)
 - **Command/Query Payloads**: Contratos internos de aplicación, no dependen de HTTP
   - Nombre: `*CommandPayload` o `*QueryPayload`
+
+### Infraestructura CQRS Compartida (`shared/cqrs/`)
+- **Propósito**: Proporcionar clases abstractas base para operaciones CRUD con CQRS
+- **Handlers de Comandos**: `CreateEntityHandler`, `UpdateEntityHandler` con soporte transaccional
+- **Handlers de Consultas**: `FindOneEntityHandler`, `FindManyEntityHandler`, `FindPaginatedEntityHandler`
+- **Interfaces**: Contratos `*CommandLike` y `*QueryLike` para extensión
+- **Paginación**: Interfaces estándar `PaginationResponse<T>` y `PaginationMetadata`
+- **Excepciones**: `ValidationFailedException` para validaciones de negocio
+- **Regla de Uso**: Los feature modules extienden estas clases abstractas creando handlers concretos. **Nunca** se registran handlers genéricos directamente en el bus CQRS.
+
+📖 Ver [shared/cqrs/README.md](src/shared/cqrs/README.md) para ejemplos de uso completos.
   - Ubicación: co-localizados con el command/query
 
 ---

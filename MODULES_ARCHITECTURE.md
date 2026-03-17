@@ -44,7 +44,7 @@ src/
     enums/
 ```
 
-Esto centraliza el modelo de datos sin crear un módulo que lo exporte todo.
+**Importante:** `domain/` es una carpeta técnica, no un módulo Nest. Solo contiene el modelo de negocio compartido. No tiene `domain.module.ts` ni exporta repositorios.
 
 ### 3. Extracción de Módulos de Persistencia
 
@@ -119,7 +119,7 @@ export class DomainModule {}
 
 ```
 src/
-  app.module.ts          # Importa feature modules
+  app.module.ts          # Importa solo feature modules reales
   auth/
     auth.module.ts       # Declara UserEntity, AuthSessionEntity
     commands/
@@ -141,9 +141,12 @@ src/
     commands/
     queries/
     http/
-  domain/
+  domain/                # Carpeta técnica (no módulo Nest)
     entities/            # Modelo de datos compartido
     enums/
+  database/              # Carpeta técnica (no módulo Nest)
+    migrations/
+    seeders/
   persistence/           # Solo si hay reutilización real
     identity-persistence.module.ts
 ```

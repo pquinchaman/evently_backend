@@ -35,10 +35,10 @@ El servidor estará disponible en: **http://localhost:3000/api**
 
 ```
 src/
-├── domain/        # Módulo de dominio
+├── domain/        # Modelo de negocio compartido (carpeta técnica, no módulo Nest)
 │   ├── entities/    # ⭐ Entidades del dominio
 │   └── enums/     # Enumeraciones (event-type, rsvp-status)
-└── database/      # ⭐ Módulo de base de datos
+└── database/      # Infraestructura de persistencia (carpeta técnica, no módulo Nest)
     ├── migrations/  # Migraciones TypeORM
     └── seeders/     # Sistema de seeders (basado en template-backend)
         ├── config/    # Configuración de seeders

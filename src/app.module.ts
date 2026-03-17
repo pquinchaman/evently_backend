@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './auth/auth.module';
 
 @Module({
@@ -24,7 +23,6 @@ import { AuthModule } from './auth/auth.module';
             }),
             inject: [ConfigService],
         }),
-        DatabaseModule,
         AuthModule,
     ],
 })
