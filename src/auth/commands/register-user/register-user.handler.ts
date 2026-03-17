@@ -5,7 +5,7 @@ import { Repository } from 'typeorm';
 import { RegisterUserCommand } from './register-user.command';
 import { UserEntity } from '../../../domain/entities/user.entity';
 import { PasswordHasherService } from '../../services/password-hasher.service';
-import { UserResponseDto } from '../../http/responses/user.response.dto';
+import { RegisterUserResult } from './register-user.result';
 
 @CommandHandler(RegisterUserCommand)
 export class RegisterUserHandler implements ICommandHandler<RegisterUserCommand> {
@@ -15,7 +15,7 @@ export class RegisterUserHandler implements ICommandHandler<RegisterUserCommand>
         private readonly passwordHasher: PasswordHasherService,
     ) {}
 
-    async execute(command: RegisterUserCommand): Promise<UserResponseDto> {
+    async execute(command: RegisterUserCommand): Promise<RegisterUserResult> {
         const { firstName, lastName, email, password } = command.payload;
 
         // Normalizar email
@@ -46,12 +46,10 @@ export class RegisterUserHandler implements ICommandHandler<RegisterUserCommand>
         await this.userRepository.save(user);
 
         return {
-            id: user.id,
-            firstName: user.firstName,
-            lastName: user.lastName,
-            fullName: user.fullName,
+            userId: user.id,
             email: user.email,
-            createdAt: user.createdAt,
+            canLoginNow: true,
+            nextStep: 'LOGIN',
         };
     }
 }
