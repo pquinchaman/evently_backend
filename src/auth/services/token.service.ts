@@ -1,8 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import { AccessTokenPayload, RefreshTokenPayload } from '../interfaces/authenticated-user.interface';
-import { TokenType } from '../enums';
+import { AccessTokenPayload, RefreshTokenPayload, TokenType } from '../../shared/security';
 
 /**
  * Servicio para generar y verificar tokens JWT.

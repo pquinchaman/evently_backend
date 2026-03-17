@@ -2,9 +2,7 @@ import { Controller, Get, UseGuards } from '@nestjs/common';
 import { QueryBus } from '@nestjs/cqrs';
 import { UserResponseDto } from '../responses/user.response.dto';
 import { GetCurrentUserQuery } from '../../queries/get-current-user/get-current-user.query';
-import { JwtAuthGuard } from '../guards';
-import { CurrentUser } from '../decorators';
-import { AuthenticatedUser } from '../../interfaces/authenticated-user.interface';
+import { JwtAuthGuard, CurrentUser, AuthenticatedUser } from '../../../shared/security';
 
 @Controller('auth')
 export class GetCurrentUserController {
