@@ -120,7 +120,7 @@ export class CreateEventHandler extends CreateEntityHandler<
      * Valida que se puede crear el evento
      * Verifica que no exista otro evento con el mismo slug
      */
-    protected async assertCanCreate(
+    protected async ensureCanCreate(
         payload: CreateEventPayload,
         entityManager?: EntityManager,
     ): Promise<void> {
@@ -245,7 +245,7 @@ export class UpdateEventHandler extends UpdateEntityHandler<
      * Valida que el usuario tiene permisos para actualizar el evento
      * Solo el propietario puede editar su evento
      */
-    protected async assertCanUpdate(
+    protected async ensureCanUpdate(
         existingEntity: EventEntity,
         payload: UpdateEventPayload,
         entityManager?: EntityManager,
@@ -619,7 +619,7 @@ export class EventsModule {}
 
 1. **Código reducido**: Los handlers solo implementan lógica específica del negocio
 2. **Consistencia**: Todas las operaciones CRUD siguen el mismo flujo
-3. **Validaciones claras**: `assertCanCreate` y `assertCanUpdate` comunican intención
+3. **Validaciones claras**: `ensureCanCreate` y `ensureCanUpdate` comunican intención
 4. **Transacciones**: Soporte nativo para operaciones dentro de transacciones
 5. **Testeable**: Cada handler se puede testear de forma aislada
 6. **Extensible**: Fácil agregar hooks adicionales cuando sea necesario
@@ -670,7 +670,7 @@ export class CreateEventHandler extends CreateEntityHandler<
         super(repository);
     }
 
-    protected async assertCanCreate(payload: CreateEventPayload): Promise<void> {
+    protected async ensureCanCreate(payload: CreateEventPayload): Promise<void> {
         const existing = await this.getRepository().findOne({
             where: { slug: payload.slug },
         });
@@ -697,7 +697,7 @@ export class CreateEventHandler extends CreateEntityHandler<
 - ✅ 30% menos líneas de código
 - ✅ Separación clara entre validación y transformación
 - ✅ Soporte transaccional automático mediante `getRepository(entityManager)`
-- ✅ Nombres de métodos autodocumentados (`assertCanCreate`, `mapToEntityData`)
+- ✅ Nombres de métodos autodocumentados (`ensureCanCreate`, `mapToEntityData`)
 
 ---
 

@@ -15,7 +15,7 @@ export interface CreateEntityCommandLike<TPayload> {
  * Handler abstracto base para comandos de creación de entidades.
  *
  * Proporciona un flujo estándar de creación:
- * 1. Validar si la entidad puede ser creada (assertCanCreate)
+ * 1. Validar si la entidad puede ser creada (ensureCanCreate)
  * 2. Mapear el payload a datos de la entidad (mapToEntityData)
  * 3. Crear la instancia de la entidad
  * 4. Persistir en la base de datos
@@ -45,7 +45,7 @@ export interface CreateEntityCommandLike<TPayload> {
  *     super(repository);
  *   }
  *
- *   protected async assertCanCreate(
+ *   protected async ensureCanCreate(
  *     payload: CreateEventPayload,
  *     entityManager?: EntityManager,
  *   ): Promise<void> {
@@ -97,7 +97,7 @@ export abstract class CreateEntityHandler<
      *
      * @example
      * ```typescript
-     * protected async assertCanCreate(
+     * protected async ensureCanCreate(
      *   payload: CreateEventPayload,
      *   entityManager?: EntityManager,
      * ): Promise<void> {
@@ -111,7 +111,7 @@ export abstract class CreateEntityHandler<
      * }
      * ```
      */
-    protected async assertCanCreate(
+    protected async ensureCanCreate(
         payload: TPayload,
         entityManager?: EntityManager,
     ): Promise<void> {
@@ -128,7 +128,7 @@ export abstract class CreateEntityHandler<
      * **Importante:**
      * - Solo realiza transformaciones de datos
      * - No debe hacer consultas a la base de datos
-     * - Para validaciones o consultas, usar assertCanCreate()
+     * - Para validaciones o consultas, usar ensureCanCreate()
      *
      * @param payload - Payload que contiene los datos de entrada
      * @returns Datos mapeados listos para crear la entidad
@@ -157,7 +157,7 @@ export abstract class CreateEntityHandler<
      * Ejecuta el comando de creación de una nueva entidad.
      *
      * Implementa el flujo completo de creación:
-     * 1. Valida si la entidad puede ser creada (assertCanCreate)
+     * 1. Valida si la entidad puede ser creada (ensureCanCreate)
      * 2. Mapea el payload a datos de la entidad (mapToEntityData)
      * 3. Crea la instancia de la entidad
      * 4. Persiste en la base de datos
@@ -201,7 +201,7 @@ export abstract class CreateEntityHandler<
         const repository = this.getRepository(entityManager);
 
         // 1. Validar si puede crear
-        await this.assertCanCreate(payload, entityManager);
+        await this.ensureCanCreate(payload, entityManager);
 
         // 2. Mapear payload a datos de entidad
         const entityData = await this.mapToEntityData(payload);

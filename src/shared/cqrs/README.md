@@ -92,7 +92,7 @@ export class CreateEventHandler extends CreateEntityHandler<
         super(repository);
     }
 
-    protected async assertCanCreate(
+    protected async ensureCanCreate(
         payload: CreateEventPayload,
         entityManager?: EntityManager,
     ): Promise<void> {
@@ -175,7 +175,7 @@ export class UpdateEventHandler extends UpdateEntityHandler<
         return event;
     }
 
-    protected async assertCanUpdate(
+    protected async ensureCanUpdate(
         existingEntity: EventEntity,
         payload: UpdateEventPayload,
         entityManager?: EntityManager,

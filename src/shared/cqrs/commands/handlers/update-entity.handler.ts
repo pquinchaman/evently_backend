@@ -16,7 +16,7 @@ export interface UpdateEntityCommandLike<TPayload> {
  *
  * Proporciona un flujo estándar de actualización:
  * 1. Buscar la entidad existente (findEntity)
- * 2. Validar si puede ser actualizada (assertCanUpdate)
+ * 2. Validar si puede ser actualizada (ensureCanUpdate)
  * 3. Mapear el payload a datos de actualización (mapToEntityData)
  * 4. Aplicar los cambios a la entidad
  * 5. Persistir en la base de datos
@@ -134,7 +134,7 @@ export abstract class UpdateEntityHandler<
      *
      * @example
      * ```typescript
-     * protected async assertCanUpdate(
+     * protected async ensureCanUpdate(
      *   existingEntity: EventEntity,
      *   payload: UpdateEventPayload,
      *   entityManager?: EntityManager,
@@ -150,7 +150,7 @@ export abstract class UpdateEntityHandler<
      * }
      * ```
      */
-    protected async assertCanUpdate(
+    protected async ensureCanUpdate(
         existingEntity: TEntity,
         payload: TPayload,
         entityManager?: EntityManager,
@@ -168,7 +168,7 @@ export abstract class UpdateEntityHandler<
      * **Importante:**
      * - Solo realiza transformaciones de datos
      * - No debe hacer consultas a la base de datos
-     * - Para validaciones o consultas, usar assertCanUpdate()
+     * - Para validaciones o consultas, usar ensureCanUpdate()
      * - Recibe la entidad existente por si necesita datos actuales
      *
      * @param existingEntity - Entidad existente antes de la actualización
@@ -200,7 +200,7 @@ export abstract class UpdateEntityHandler<
      *
      * Implementa el flujo completo de actualización:
      * 1. Busca la entidad existente (findEntity)
-     * 2. Valida si puede ser actualizada (assertCanUpdate)
+     * 2. Valida si puede ser actualizada (ensureCanUpdate)
      * 3. Mapea el payload a datos de actualización (mapToEntityData)
      * 4. Aplica los cambios a la entidad
      * 5. Persiste en la base de datos
@@ -242,7 +242,7 @@ export abstract class UpdateEntityHandler<
         const existingEntity = await this.findEntity(payload, entityManager);
 
         // 2. Validar si puede actualizar
-        await this.assertCanUpdate(existingEntity, payload, entityManager);
+        await this.ensureCanUpdate(existingEntity, payload, entityManager);
 
         // 3. Mapear payload a datos de actualización
         const updateData = await this.mapToEntityData(existingEntity, payload);
