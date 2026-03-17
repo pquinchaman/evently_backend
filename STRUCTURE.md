@@ -94,7 +94,6 @@ evently_backend/
 - eventDate
 - locationName, locationAddress
 - description
-- coverImage
 - rsvpEnabled
 - guests (relación 1:N con Guest)
 
