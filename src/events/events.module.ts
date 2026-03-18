@@ -6,14 +6,19 @@ import { EventEntity } from '../domain/entities/event.entity';
 // Commands
 import { CreateEventHandler } from './commands/create-event/create-event.handler';
 
+// Queries
+import { FindPaginatedEventsHandler } from './queries/find-paginated-events/find-paginated-events.handler';
+
 // Controllers
 import { CreateEventController } from './http/controllers/create-event.controller';
+import { FindPaginatedEventsController } from './http/controllers/find-paginated-events.controller';
 
 // Services
 import { EventSlugService } from './services/event-slug.service';
 
 const CommandHandlers = [CreateEventHandler];
-const Controllers = [CreateEventController];
+const QueryHandlers = [FindPaginatedEventsHandler];
+const Controllers = [CreateEventController, FindPaginatedEventsController];
 const Services = [EventSlugService];
 
 @Module({
@@ -22,7 +27,7 @@ const Services = [EventSlugService];
         TypeOrmModule.forFeature([EventEntity]),
     ],
     controllers: [...Controllers],
-    providers: [...CommandHandlers, ...Services],
+    providers: [...CommandHandlers, ...QueryHandlers, ...Services],
     exports: [],
 })
 export class EventsModule {}

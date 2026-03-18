@@ -1,0 +1,88 @@
+import { EventType } from '../../../domain/enums/event-type.enum';
+import { FindPaginatedEntityQueryLike } from '../../../shared/cqrs';
+
+/**
+ * Filtros personalizados para la búsqueda paginada de eventos.
+ */
+export interface FindPaginatedEventsFilters {
+    /**
+     * ID del usuario propietario de los eventos (obligatorio)
+     */
+    userId: string;
+
+    /**
+     * Texto de búsqueda (busca en título, descripción y ubicación)
+     */
+    search?: string;
+
+    /**
+     * Tipo de evento (wedding, birthday, etc)
+     */
+    eventType?: EventType;
+
+    /**
+     * Filtrar por estado de RSVP habilitado/deshabilitado
+     */
+    rsvpEnabled?: boolean;
+}
+
+/**
+ * Payload de la query para buscar eventos paginados.
+ */
+export interface FindPaginatedEventsQueryPayload {
+    page?: number;
+    limit?: number;
+    sortBy?: string;
+    sortOrder?: 'ASC' | 'DESC';
+    filters: FindPaginatedEventsFilters;
+}
+
+/**
+ * Query para buscar eventos paginados del usuario autenticado.
+ *
+ * Soporta:
+ * - Paginación con page y limit
+ * - Ordenamiento flexible
+ * - Filtros por tipo de evento, RSVP y búsqueda de texto
+ * - Solo retorna eventos del usuario autenticado
+ *
+ * @example
+ * ```typescript
+ * const result = await queryBus.execute(
+ *   new FindPaginatedEventsQuery({
+ *     page: 1,
+ *     limit: 10,
+ *     filters: {
+ *       userId: user.userId,
+ *       eventType: EventType.WEDDING,
+ *       search: 'boda'
+ *     }
+ *   })
+ * );
+ * ```
+ */
+export class FindPaginatedEventsQuery implements FindPaginatedEntityQueryLike {
+    constructor(
+        public readonly payload: Readonly<FindPaginatedEventsQueryPayload>,
+    ) {}
+
+    get page(): number | undefined {
+        return this.payload.page;
+    }
+
+    get limit(): number | undefined {
+        return this.payload.limit;
+    }
+
+    get sortBy(): string | undefined {
+        return this.payload.sortBy;
+    }
+
+    get sortOrder(): 'ASC' | 'DESC' | undefined {
+        return this.payload.sortOrder;
+    }
+
+    get filters(): FindPaginatedEventsFilters {
+        return this.payload.filters;
+    }
+}
