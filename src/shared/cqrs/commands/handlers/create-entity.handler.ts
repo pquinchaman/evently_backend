@@ -16,9 +16,10 @@ export interface CreateEntityCommandLike<TPayload> {
  *
  * Proporciona un flujo estándar de creación:
  * 1. Validar si la entidad puede ser creada (ensureCanCreate)
- * 2. Mapear el payload a datos de la entidad (mapToEntityData)
- * 3. Crear la instancia de la entidad
- * 4. Persistir en la base de datos
+ * 2. Resolver datos derivados o calculados (resolveCreationContext)
+ * 3. Mapear el payload y contexto a datos de la entidad (mapToEntityData)
+ * 4. Crear la instancia de la entidad
+ * 5. Persistir en la base de datos
  *
  * **Importante:**
  * - Esta clase es abstracta y NO debe tener @Injectable()
@@ -28,19 +29,26 @@ export interface CreateEntityCommandLike<TPayload> {
  * @template TEntity - Tipo de la entidad de dominio
  * @template TPayload - Tipo del payload del comando
  * @template TCommand - Tipo del comando (debe tener payload y entityManager opcional)
+ * @template TCreationContext - Tipo del contexto de creación (datos derivados)
  *
  * @example
  * ```typescript
+ * interface CreateEventCreationContext {
+ *   slug: string;
+ * }
+ *
  * @Injectable()
  * @CommandHandler(CreateEventCommand)
  * export class CreateEventHandler extends CreateEntityHandler<
  *   EventEntity,
  *   CreateEventPayload,
- *   CreateEventCommand
+ *   CreateEventCommand,
+ *   CreateEventCreationContext
  * > {
  *   constructor(
  *     @InjectRepository(EventEntity)
  *     repository: Repository<EventEntity>,
+ *     private readonly slugService: EventSlugService,
  *   ) {
  *     super(repository);
  *   }
@@ -49,21 +57,29 @@ export interface CreateEntityCommandLike<TPayload> {
  *     payload: CreateEventPayload,
  *     entityManager?: EntityManager,
  *   ): Promise<void> {
- *     const repository = this.getRepository(entityManager);
- *     const existing = await repository.findOne({
- *       where: { slug: payload.slug }
- *     });
- *     if (existing) {
- *       throw new ConflictException('Slug already exists');
+ *     if (payload.eventDate < new Date()) {
+ *       throw new BadRequestException('Event date cannot be in the past');
  *     }
+ *   }
+ *
+ *   protected async resolveCreationContext(
+ *     payload: CreateEventPayload,
+ *     entityManager?: EntityManager,
+ *   ): Promise<CreateEventCreationContext> {
+ *     const slug = await this.slugService.generateUniqueSlug(
+ *       payload.title,
+ *       entityManager,
+ *     );
+ *     return { slug };
  *   }
  *
  *   protected async mapToEntityData(
  *     payload: CreateEventPayload,
+ *     context: CreateEventCreationContext,
  *   ): Promise<DeepPartial<EventEntity>> {
  *     return {
  *       title: payload.title,
- *       slug: payload.slug,
+ *       slug: context.slug,
  *       eventType: payload.eventType,
  *       eventDate: payload.eventDate,
  *       userId: payload.userId,
@@ -76,6 +92,7 @@ export abstract class CreateEntityHandler<
     TEntity,
     TPayload,
     TCommand extends CreateEntityCommandLike<TPayload>,
+    TCreationContext = Record<string, never>,
 > extends TransactionalCommandHandler<TEntity>
 {
     constructor(repository: Repository<TEntity>) {
@@ -101,12 +118,8 @@ export abstract class CreateEntityHandler<
      *   payload: CreateEventPayload,
      *   entityManager?: EntityManager,
      * ): Promise<void> {
-     *   const repository = this.getRepository(entityManager);
-     *   const existingEvent = await repository.findOne({
-     *     where: { slug: payload.slug }
-     *   });
-     *   if (existingEvent) {
-     *     throw new ConflictException('Event with this slug already exists');
+     *   if (payload.eventDate < new Date()) {
+     *     throw new BadRequestException('Event date cannot be in the past');
      *   }
      * }
      * ```
@@ -120,27 +133,68 @@ export abstract class CreateEntityHandler<
     }
 
     /**
-     * Mapea el payload del comando a los datos de la entidad que se persistirán.
+     * Resuelve el contexto de creación, generando datos derivados o calculados
+     * que no vienen directamente del payload pero son necesarios para crear la entidad.
+     *
+     * Este método puede ser sobrescrito para:
+     * - Generar identificadores únicos (slugs, códigos, tokens)
+     * - Calcular valores derivados que requieren consultas a base de datos
+     * - Resolver referencias o metadata antes de la creación
+     * - Aplicar reglas de negocio complejas que producen datos
+     *
+     * Por defecto, retorna un objeto vacío.
+     *
+     * @param payload - Payload que contiene los datos de entrada
+     * @param entityManager - EntityManager opcional para consultas transaccionales
+     * @returns Contexto con datos derivados necesarios para la creación
+     *
+     * @example
+     * ```typescript
+     * protected async resolveCreationContext(
+     *   payload: CreateEventPayload,
+     *   entityManager?: EntityManager,
+     * ): Promise<{ slug: string; publicCode: string }> {
+     *   const slug = await this.slugService.generateUniqueSlug(
+     *     payload.title,
+     *     entityManager,
+     *   );
+     *   const publicCode = await this.codeService.generate();
+     *   return { slug, publicCode };
+     * }
+     * ```
+     */
+    protected async resolveCreationContext(
+        payload: TPayload,
+        entityManager?: EntityManager,
+    ): Promise<TCreationContext> {
+        return {} as TCreationContext;
+    }
+
+    /**
+     * Mapea el payload y el contexto de creación a los datos de la entidad que se persistirán.
      *
      * Este método DEBE ser implementado por las clases hijas para transformar
-     * el payload de entrada en los datos específicos de la entidad.
+     * el payload de entrada y el contexto derivado en los datos específicos de la entidad.
      *
      * **Importante:**
      * - Solo realiza transformaciones de datos
      * - No debe hacer consultas a la base de datos
-     * - Para validaciones o consultas, usar ensureCanCreate()
+     * - Los datos derivados deben calcularse en resolveCreationContext()
+     * - Para validaciones, usar ensureCanCreate()
      *
      * @param payload - Payload que contiene los datos de entrada
+     * @param context - Contexto con datos derivados del método resolveCreationContext
      * @returns Datos mapeados listos para crear la entidad
      *
      * @example
      * ```typescript
      * protected async mapToEntityData(
      *   payload: CreateEventPayload,
+     *   context: { slug: string },
      * ): Promise<DeepPartial<EventEntity>> {
      *   return {
      *     title: payload.title,
-     *     slug: generateSlug(payload.title),
+     *     slug: context.slug,
      *     eventType: payload.eventType,
      *     eventDate: new Date(payload.eventDate),
      *     userId: payload.userId,
@@ -151,6 +205,7 @@ export abstract class CreateEntityHandler<
      */
     protected abstract mapToEntityData(
         payload: TPayload,
+        context: TCreationContext,
     ): Promise<DeepPartial<TEntity>>;
 
     /**
@@ -158,10 +213,11 @@ export abstract class CreateEntityHandler<
      *
      * Implementa el flujo completo de creación:
      * 1. Valida si la entidad puede ser creada (ensureCanCreate)
-     * 2. Mapea el payload a datos de la entidad (mapToEntityData)
-     * 3. Crea la instancia de la entidad
-     * 4. Persiste en la base de datos
-     * 5. Retorna la entidad creada
+     * 2. Resuelve datos derivados (resolveCreationContext)
+     * 3. Mapea el payload y contexto a datos de la entidad (mapToEntityData)
+     * 4. Crea la instancia de la entidad
+     * 5. Persiste en la base de datos
+     * 6. Retorna la entidad creada
      *
      * @param command - Comando que contiene el payload y opcionalmente un EntityManager
      * @returns Promise con la entidad creada
@@ -172,7 +228,6 @@ export abstract class CreateEntityHandler<
      * const event = await commandBus.execute(
      *   new CreateEventCommand({
      *     title: 'My Event',
-     *     slug: 'my-event',
      *     eventType: EventType.WEDDING,
      *     eventDate: new Date('2026-06-15'),
      *     userId: 'user-123',
@@ -185,7 +240,6 @@ export abstract class CreateEntityHandler<
      *     new CreateEventCommand(
      *       {
      *         title: 'My Event',
-     *         slug: 'my-event',
      *         eventType: EventType.WEDDING,
      *         eventDate: new Date('2026-06-15'),
      *         userId: 'user-123',
@@ -203,10 +257,13 @@ export abstract class CreateEntityHandler<
         // 1. Validar si puede crear
         await this.ensureCanCreate(payload, entityManager);
 
-        // 2. Mapear payload a datos de entidad
-        const entityData = await this.mapToEntityData(payload);
+        // 2. Resolver contexto de creación (datos derivados)
+        const creationContext = await this.resolveCreationContext(payload, entityManager);
 
-        // 3. Crear y persistir la entidad
+        // 3. Mapear payload y contexto a datos de entidad
+        const entityData = await this.mapToEntityData(payload, creationContext);
+
+        // 4. Crear y persistir la entidad
         const entity = repository.create(entityData);
         return await repository.save(entity);
     }

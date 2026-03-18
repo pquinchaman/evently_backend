@@ -17,9 +17,10 @@ export interface UpdateEntityCommandLike<TPayload> {
  * Proporciona un flujo estándar de actualización:
  * 1. Buscar la entidad existente (findEntity)
  * 2. Validar si puede ser actualizada (ensureCanUpdate)
- * 3. Mapear el payload a datos de actualización (mapToEntityData)
- * 4. Aplicar los cambios a la entidad
- * 5. Persistir en la base de datos
+ * 3. Resolver datos derivados o calculados (resolveUpdateContext)
+ * 4. Mapear el payload y contexto a datos de actualización (mapToEntityData)
+ * 5. Aplicar los cambios a la entidad
+ * 6. Persistir en la base de datos
  *
  * **Importante:**
  * - Esta clase es abstracta y NO debe tener @Injectable()
@@ -29,15 +30,21 @@ export interface UpdateEntityCommandLike<TPayload> {
  * @template TEntity - Tipo de la entidad de dominio
  * @template TPayload - Tipo del payload del comando
  * @template TCommand - Tipo del comando (debe tener payload y entityManager opcional)
+ * @template TUpdateContext - Tipo del contexto de actualización (datos derivados)
  *
  * @example
  * ```typescript
+ * interface UpdateEventUpdateContext {
+ *   shouldNotifyGuests: boolean;
+ * }
+ *
  * @Injectable()
  * @CommandHandler(UpdateEventCommand)
  * export class UpdateEventHandler extends UpdateEntityHandler<
  *   EventEntity,
  *   UpdateEventPayload,
- *   UpdateEventCommand
+ *   UpdateEventCommand,
+ *   UpdateEventUpdateContext
  * > {
  *   constructor(
  *     @InjectRepository(EventEntity)
@@ -60,9 +67,19 @@ export interface UpdateEntityCommandLike<TPayload> {
  *     return event;
  *   }
  *
+ *   protected async resolveUpdateContext(
+ *     existingEntity: EventEntity,
+ *     payload: UpdateEventPayload,
+ *     entityManager?: EntityManager,
+ *   ): Promise<UpdateEventUpdateContext> {
+ *     const hasDateChanged = existingEntity.eventDate !== payload.eventDate;
+ *     return { shouldNotifyGuests: hasDateChanged };
+ *   }
+ *
  *   protected async mapToEntityData(
  *     existingEntity: EventEntity,
  *     payload: UpdateEventPayload,
+ *     context: UpdateEventUpdateContext,
  *   ): Promise<DeepPartial<EventEntity>> {
  *     return {
  *       title: payload.title,
@@ -77,6 +94,7 @@ export abstract class UpdateEntityHandler<
     TEntity,
     TPayload,
     TCommand extends UpdateEntityCommandLike<TPayload>,
+    TUpdateContext = Record<string, never>,
 > extends TransactionalCommandHandler<TEntity>
 {
     constructor(repository: Repository<TEntity>) {
@@ -160,19 +178,58 @@ export abstract class UpdateEntityHandler<
     }
 
     /**
-     * Mapea el payload del comando a los datos de actualización de la entidad.
+     * Resuelve el contexto de actualización, generando datos derivados o calculados
+     * que no vienen directamente del payload pero son necesarios para actualizar la entidad.
+     *
+     * Este método puede ser sobrescrito para:
+     * - Calcular valores derivados que dependen de cambios en los datos
+     * - Determinar si se deben ejecutar acciones adicionales
+     * - Resolver referencias o metadata antes de la actualización
+     * - Aplicar reglas de negocio complejas que producen datos
+     *
+     * Por defecto, retorna un objeto vacío.
+     *
+     * @param existingEntity - Entidad existente antes de la actualización
+     * @param payload - Payload que contiene los nuevos datos
+     * @param entityManager - EntityManager opcional para consultas transaccionales
+     * @returns Contexto con datos derivados necesarios para la actualización
+     *
+     * @example
+     * ```typescript
+     * protected async resolveUpdateContext(
+     *   existingEntity: EventEntity,
+     *   payload: UpdateEventPayload,
+     *   entityManager?: EntityManager,
+     * ): Promise<{ shouldNotifyGuests: boolean }> {
+     *   const hasDateChanged = existingEntity.eventDate.getTime() !== new Date(payload.eventDate).getTime();
+     *   return { shouldNotifyGuests: hasDateChanged };
+     * }
+     * ```
+     */
+    protected async resolveUpdateContext(
+        existingEntity: TEntity,
+        payload: TPayload,
+        entityManager?: EntityManager,
+    ): Promise<TUpdateContext> {
+        return {} as TUpdateContext;
+    }
+
+    /**
+     * Mapea el payload y el contexto de actualización a los datos de actualización de la entidad.
      *
      * Este método DEBE ser implementado por las clases hijas para transformar
-     * el payload de entrada en los datos específicos que se actualizarán.
+     * el payload de entrada y el contexto derivado en los datos específicos que se actualizarán.
      *
      * **Importante:**
      * - Solo realiza transformaciones de datos
      * - No debe hacer consultas a la base de datos
-     * - Para validaciones o consultas, usar ensureCanUpdate()
+     * - Los datos derivados deben calcularse en resolveUpdateContext()
+     * - Para validaciones, usar ensureCanUpdate()
      * - Recibe la entidad existente por si necesita datos actuales
      *
      * @param existingEntity - Entidad existente antes de la actualización
      * @param payload - Payload que contiene los nuevos datos
+     * @param context - Contexto con datos derivados del método resolveUpdateContext
      * @returns Datos mapeados para actualizar la entidad
      *
      * @example
@@ -180,6 +237,7 @@ export abstract class UpdateEntityHandler<
      * protected async mapToEntityData(
      *   existingEntity: EventEntity,
      *   payload: UpdateEventPayload,
+     *   context: { shouldNotifyGuests: boolean },
      * ): Promise<DeepPartial<EventEntity>> {
      *   return {
      *     title: payload.title ?? existingEntity.title,
@@ -193,6 +251,7 @@ export abstract class UpdateEntityHandler<
     protected abstract mapToEntityData(
         existingEntity: TEntity,
         payload: TPayload,
+        context: TUpdateContext,
     ): Promise<DeepPartial<TEntity>>;
 
     /**
@@ -201,10 +260,11 @@ export abstract class UpdateEntityHandler<
      * Implementa el flujo completo de actualización:
      * 1. Busca la entidad existente (findEntity)
      * 2. Valida si puede ser actualizada (ensureCanUpdate)
-     * 3. Mapea el payload a datos de actualización (mapToEntityData)
-     * 4. Aplica los cambios a la entidad
-     * 5. Persiste en la base de datos
-     * 6. Retorna la entidad actualizada
+     * 3. Resuelve datos derivados (resolveUpdateContext)
+     * 4. Mapea el payload y contexto a datos de actualización (mapToEntityData)
+     * 5. Aplica los cambios a la entidad
+     * 6. Persiste en la base de datos
+     * 7. Retorna la entidad actualizada
      *
      * @param command - Comando que contiene el payload y opcionalmente un EntityManager
      * @returns Promise con la entidad actualizada
@@ -244,10 +304,21 @@ export abstract class UpdateEntityHandler<
         // 2. Validar si puede actualizar
         await this.ensureCanUpdate(existingEntity, payload, entityManager);
 
-        // 3. Mapear payload a datos de actualización
-        const updateData = await this.mapToEntityData(existingEntity, payload);
+        // 3. Resolver contexto de actualización (datos derivados)
+        const updateContext = await this.resolveUpdateContext(
+            existingEntity,
+            payload,
+            entityManager,
+        );
 
-        // 4. Aplicar cambios y persistir
+        // 4. Mapear payload y contexto a datos de actualización
+        const updateData = await this.mapToEntityData(
+            existingEntity,
+            payload,
+            updateContext,
+        );
+
+        // 5. Aplicar cambios y persistir
         Object.assign(existingEntity, updateData);
         return await repository.save(existingEntity);
     }
