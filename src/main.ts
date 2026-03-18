@@ -1,21 +1,32 @@
 import { NestFactory, Reflector } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { ValidationPipe } from '@nestjs/common';
+import {
+    BadRequestException,
+    ValidationError,
+    ValidationPipe,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
     HttpResponseInterceptor,
     HttpExceptionFilter,
+    flattenValidationErrors,
 } from './shared/http';
 
 async function bootstrap() {
     const app = await NestFactory.create(AppModule);
 
-    // Habilitar validación global
+    // Habilitar validación global con formateo estructurado de errores
     app.useGlobalPipes(
         new ValidationPipe({
             whitelist: true,
             forbidNonWhitelisted: true,
             transform: true,
+            exceptionFactory: (errors: ValidationError[]) =>
+                new BadRequestException({
+                    statusCode: 400,
+                    message: 'Validation failed',
+                    errors: flattenValidationErrors(errors),
+                }),
         }),
     );
 

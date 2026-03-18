@@ -6,6 +6,7 @@
  * - Interceptor global para respuestas exitosas
  * - Exception filter global para errores
  * - Decorador para mensajes de éxito
+ * - Utilidades para formateo de errores de validación
  *
  * No contamina CQRS: toda la lógica vive en el borde HTTP.
  */
@@ -21,3 +22,6 @@ export * from './interceptors/http-response.interceptor';
 
 // Filters
 export * from './filters/http-exception.filter';
+
+// Utils
+export * from './utils/flatten-validation-errors.util';

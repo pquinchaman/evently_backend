@@ -8,7 +8,7 @@ import { UserEntity } from '../../../domain/entities/user.entity';
 import { TokenService } from '../../services/token.service';
 import { RefreshTokenHasherService } from '../../services/refresh-token-hasher.service';
 import { LoginResponseDto } from '../../http/responses/login.response.dto';
-import { TokenType } from '../../enums';
+import { TokenType } from '../../../shared/security/enums/token-type.enum';
 import { v4 as uuidv4 } from 'uuid';
 
 /**
