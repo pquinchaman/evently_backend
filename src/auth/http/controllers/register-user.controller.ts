@@ -3,6 +3,7 @@ import { CommandBus } from '@nestjs/cqrs';
 import { RegisterRequestDto } from '../requests/register.request.dto';
 import { RegisterUserResponseDto } from '../responses/register-user.response.dto';
 import { RegisterUserCommand } from '../../commands/register-user/register-user.command';
+import { SuccessMessage } from '../../../shared/http';
 
 @Controller('auth')
 export class RegisterUserController {
@@ -10,6 +11,7 @@ export class RegisterUserController {
 
     @Post('register')
     @HttpCode(HttpStatus.CREATED)
+    @SuccessMessage('User registered successfully')
     async register(@Body() registerDto: RegisterRequestDto): Promise<RegisterUserResponseDto> {
         const result = await this.commandBus.execute(
             new RegisterUserCommand({

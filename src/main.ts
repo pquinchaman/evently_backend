@@ -1,7 +1,11 @@
-import { NestFactory } from '@nestjs/core';
+import { NestFactory, Reflector } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import {
+    HttpResponseInterceptor,
+    HttpExceptionFilter,
+} from './shared/http';
 
 async function bootstrap() {
     const app = await NestFactory.create(AppModule);
@@ -13,6 +17,14 @@ async function bootstrap() {
             forbidNonWhitelisted: true,
             transform: true,
         }),
+    );
+
+    // Registrar exception filter global para estandarizar errores
+    app.useGlobalFilters(new HttpExceptionFilter());
+
+    // Registrar interceptor global para estandarizar respuestas exitosas
+    app.useGlobalInterceptors(
+        new HttpResponseInterceptor(app.get(Reflector)),
     );
 
     // Habilitar CORS
