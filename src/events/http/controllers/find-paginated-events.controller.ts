@@ -7,22 +7,26 @@ import {
 } from '../../../shared/security';
 import { SuccessMessage } from '../../../shared/http';
 import { PaginatedResult } from '../../../shared/cqrs';
-import { EventEntity } from '../../../domain/entities/event.entity';
 import { FindPaginatedEventsRequestDto } from '../requests/find-paginated-events.request.dto';
 import { FindPaginatedEventsQuery } from '../../queries/find-paginated-events/find-paginated-events.query';
+import { EventListItemResponseDto } from '../responses/event-list-item.response.dto';
+import { EventSerializer } from '../../services/event.serializer';
 
 @Controller('events')
 @UseGuards(JwtAuthGuard)
 export class FindPaginatedEventsController {
-    constructor(private readonly queryBus: QueryBus) {}
+    constructor(
+        private readonly queryBus: QueryBus,
+        private readonly eventSerializer: EventSerializer,
+    ) {}
 
     @Get()
     @SuccessMessage('Events retrieved successfully')
     async handle(
         @Query() dto: FindPaginatedEventsRequestDto,
         @CurrentUser() user: AuthenticatedUser,
-    ): Promise<PaginatedResult<EventEntity>> {
-        return this.queryBus.execute(
+    ): Promise<PaginatedResult<EventListItemResponseDto>> {
+        const result = await this.queryBus.execute(
             new FindPaginatedEventsQuery({
                 page: dto.page,
                 limit: dto.limit,
@@ -35,6 +39,11 @@ export class FindPaginatedEventsController {
                     rsvpEnabled: dto.rsvpEnabled,
                 },
             }),
+        );
+
+        return this.eventSerializer.serializePaginated(
+            result,
+            EventListItemResponseDto,
         );
     }
 }

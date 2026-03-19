@@ -25,3 +25,6 @@ export * from './filters/http-exception.filter';
 
 // Utils
 export * from './utils/flatten-validation-errors.util';
+
+// Serializers
+export * from './serializers';

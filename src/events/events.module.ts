@@ -15,11 +15,12 @@ import { FindPaginatedEventsController } from './http/controllers/find-paginated
 
 // Services
 import { EventSlugService } from './services/event-slug.service';
+import { EventSerializer } from './services/event.serializer';
 
 const CommandHandlers = [CreateEventHandler];
 const QueryHandlers = [FindPaginatedEventsHandler];
 const Controllers = [CreateEventController, FindPaginatedEventsController];
-const Services = [EventSlugService];
+const Services = [EventSlugService, EventSerializer];
 
 @Module({
     imports: [
