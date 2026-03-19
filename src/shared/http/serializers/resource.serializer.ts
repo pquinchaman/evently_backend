@@ -1,75 +1,112 @@
-import {
-    ClassConstructor,
-    ClassTransformOptions,
-    plainToInstance,
-} from 'class-transformer';
+import { Injectable } from '@nestjs/common';
+import { ClassConstructor, plainToInstance } from 'class-transformer';
 import { PaginatedResult } from '../../pagination/paginated-result.interface';
 
 /**
- * Clase base abstracta para serializar entidades a DTOs de respuesta HTTP.
+ * Servicio compartido para serializar entidades a DTOs de respuesta HTTP.
  *
  * Proporciona métodos reutilizables para transformar entidades de dominio
  * a DTOs de salida usando class-transformer con excludeExtraneousValues,
  * asegurando que solo se expongan las propiedades marcadas con @Expose().
+ *
+ * FILOSOFÍA DE DISEÑO:
+ * Este servicio es un wrapper simple sobre class-transformer. TODA la lógica
+ * de transformación debe vivir en los DTOs usando:
+ * - @Expose() para whitelist de campos
+ * - @Transform() para transformaciones de campos individuales
+ * - @Type() para conversión de tipos anidados
+ *
+ * NO crear serializers personalizados por módulo. Este servicio es suficiente
+ * para todos los casos de uso si los DTOs están bien diseñados.
  *
  * Soporta tres modos de serialización:
  * - Single: una entidad → un DTO
  * - Collection: array de entidades → array de DTOs
  * - Paginated: PaginatedResult<Entity> → PaginatedResult<DTO>
  *
- * Cada feature module debe crear un serializer concreto que extienda esta clase.
+ * @example
+ * ```typescript
+ * // En el controller
+ * constructor(private readonly serializer: ResourceSerializer) {}
  *
- * @template TEntity - Tipo de la entidad de dominio a serializar
+ * async handle() {
+ *     const result = await this.queryBus.execute(query);
+ *     return this.serializer.serializePaginated(
+ *         result,
+ *         EventListItemResponseDto,
+ *     );
+ * }
+ * ```
  *
  * @example
  * ```typescript
- * @Injectable()
- * export class EventSerializer extends ResourceSerializer<EventEntity> {
- *     // Opcional: agregar métodos específicos del módulo
- * }
+ * // En el DTO: toda la transformación vive aquí
+ * export class EventListItemResponseDto {
+ *     @Expose()
+ *     id: string;
  *
- * // En el controller
- * return this.eventSerializer.serializePaginated(
- *     result,
- *     EventListItemResponseDto,
- * );
+ *     @Expose()
+ *     @Transform(({ value }) => value?.toISOString())
+ *     eventDate: string;
+ *
+ *     @Expose()
+ *     @Transform(({ obj }) => `${obj.locationName} - ${obj.locationAddress}`.trim())
+ *     fullLocation: string;
+ * }
  * ```
  */
-export abstract class ResourceSerializer<TEntity> {
+@Injectable()
+export class ResourceSerializer {
     /**
      * Serializa una única entidad a un DTO de respuesta.
      *
-     * @param entity - Entidad de dominio a serializar
-     * @param dtoClass - Clase del DTO de destino
-     * @returns Instancia del DTO con solo los campos expuestos
+     * @param entity - Entidad de dominio a serializar (cualquier tipo)
+     * @param dtoClass - Clase del DTO de destino que define con @Expose qué exponer
+     * @returns Instancia del DTO con solo los campos expuestos, o null si entity es null/undefined
+     *
+     * @example
+     * ```typescript
+     * const dto = this.serializer.serialize(eventEntity, EventDetailResponseDto);
+     * ```
      */
-    serialize<TDto>(
-        entity: TEntity,
+    serialize<TEntity, TDto>(
+        entity: TEntity | null | undefined,
         dtoClass: ClassConstructor<TDto>,
-    ): TDto {
-        return plainToInstance(
-            dtoClass,
-            this.toPlain(entity, dtoClass),
-            this.getTransformOptions(dtoClass),
-        );
+    ): TDto | null {
+        if (entity == null) {
+            return null;
+        }
+
+        return plainToInstance(dtoClass, entity, {
+            excludeExtraneousValues: true,
+            enableImplicitConversion: false,
+        });
     }
 
     /**
      * Serializa un array de entidades a un array de DTOs.
      *
      * @param entities - Array de entidades de dominio
-     * @param dtoClass - Clase del DTO de destino
+     * @param dtoClass - Clase del DTO de destino que define con @Expose qué exponer
      * @returns Array de DTOs con solo los campos expuestos
+     *
+     * @example
+     * ```typescript
+     * const dtos = this.serializer.serializeCollection(events, EventListItemResponseDto);
+     * ```
      */
-    serializeCollection<TDto>(
-        entities: TEntity[],
+    serializeCollection<TEntity, TDto>(
+        entities: TEntity[] | null | undefined,
         dtoClass: ClassConstructor<TDto>,
     ): TDto[] {
-        return plainToInstance(
-            dtoClass,
-            entities.map((entity) => this.toPlain(entity, dtoClass)),
-            this.getTransformOptions(dtoClass),
-        );
+        if (entities == null) {
+            return [];
+        }
+
+        return plainToInstance(dtoClass, entities, {
+            excludeExtraneousValues: true,
+            enableImplicitConversion: false,
+        });
     }
 
     /**
@@ -77,63 +114,24 @@ export abstract class ResourceSerializer<TEntity> {
      * y preservando la metadata de paginación intacta.
      *
      * @param result - Resultado paginado con entidades
-     * @param dtoClass - Clase del DTO de destino
+     * @param dtoClass - Clase del DTO de destino que define con @Expose qué exponer
      * @returns Resultado paginado con DTOs serializados
+     *
+     * @example
+     * ```typescript
+     * const paginated = this.serializer.serializePaginated(
+     *     result,
+     *     EventListItemResponseDto,
+     * );
+     * ```
      */
-    serializePaginated<TDto>(
+    serializePaginated<TEntity, TDto>(
         result: PaginatedResult<TEntity>,
         dtoClass: ClassConstructor<TDto>,
     ): PaginatedResult<TDto> {
         return {
             items: this.serializeCollection(result.items, dtoClass),
             pagination: result.pagination,
-        };
-    }
-
-    /**
-     * Hook protegido para adaptar la entidad antes de serializar.
-     *
-     * Permite enriquecer, transformar o remodelar datos según el DTO de destino.
-     * Por defecto retorna la entidad sin modificar.
-     *
-     * @param entity - Entidad a adaptar
-     * @param dtoClass - Clase del DTO de destino (para lógica condicional)
-     * @returns Objeto plano listo para serializar
-     *
-     * @example
-     * ```typescript
-     * protected toPlain(entity: EventEntity, dtoClass: ClassConstructor<unknown>): object {
-     *     if (dtoClass === EventListItemResponseDto) {
-     *         return {
-     *             ...entity,
-     *             shortDescription: entity.description?.slice(0, 120) ?? null,
-     *         };
-     *     }
-     *     return entity;
-     * }
-     * ```
-     */
-    protected toPlain<TDto>(
-        entity: TEntity,
-        dtoClass: ClassConstructor<TDto>,
-    ): object {
-        return entity as object;
-    }
-
-    /**
-     * Hook protegido para ajustar opciones de class-transformer por DTO.
-     *
-     * Por defecto usa excludeExtraneousValues: true para asegurar que solo
-     * se incluyan propiedades marcadas con @Expose().
-     *
-     * @param dtoClass - Clase del DTO de destino
-     * @returns Opciones de transformación
-     */
-    protected getTransformOptions<TDto>(
-        dtoClass: ClassConstructor<TDto>,
-    ): ClassTransformOptions {
-        return {
-            excludeExtraneousValues: true,
         };
     }
 }

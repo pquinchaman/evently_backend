@@ -5,19 +5,18 @@ import {
     CurrentUser,
     AuthenticatedUser,
 } from '../../../shared/security';
-import { SuccessMessage } from '../../../shared/http';
+import { SuccessMessage, ResourceSerializer } from '../../../shared/http';
 import { PaginatedResult } from '../../../shared/cqrs';
 import { FindPaginatedEventsRequestDto } from '../requests/find-paginated-events.request.dto';
 import { FindPaginatedEventsQuery } from '../../queries/find-paginated-events/find-paginated-events.query';
 import { EventListItemResponseDto } from '../responses/event-list-item.response.dto';
-import { EventSerializer } from '../../services/event.serializer';
 
 @Controller('events')
 @UseGuards(JwtAuthGuard)
 export class FindPaginatedEventsController {
     constructor(
         private readonly queryBus: QueryBus,
-        private readonly eventSerializer: EventSerializer,
+        private readonly serializer: ResourceSerializer,
     ) {}
 
     @Get()
@@ -41,7 +40,7 @@ export class FindPaginatedEventsController {
             }),
         );
 
-        return this.eventSerializer.serializePaginated(
+        return this.serializer.serializePaginated(
             result,
             EventListItemResponseDto,
         );
