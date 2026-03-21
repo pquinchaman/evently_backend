@@ -78,8 +78,13 @@ export class UpdateEventHandler extends UpdateEntityHandler<
     ): Promise<UpdateEventUpdateContext> {
         const context: UpdateEventUpdateContext = {};
 
-        // Solo generar nuevo slug si el título ha cambiado
-        if (payload.title && payload.title !== existingEntity.title) {
+        const hasTitleChanged = this.hasChanged(
+            payload.title,
+            existingEntity.title,
+        );
+
+        // Solo generar nuevo slug si el título fue enviado y realmente cambió
+        if (hasTitleChanged) {
             const repository = this.getRepository(entityManager);
             const baseSlug = this.eventSlugService.generateBaseSlug(payload.title);
 

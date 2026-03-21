@@ -102,6 +102,73 @@ export abstract class UpdateEntityHandler<
     }
 
     /**
+     * Determina si un valor opcional ha sido proporcionado y es diferente al valor actual.
+     *
+     * Este método es útil para detectar cambios en campos opcionales del payload.
+     * Solo retorna true si el nuevo valor fue enviado (no es undefined) y es diferente
+     * al valor actual de la entidad.
+     *
+     * @param nextValue - Nuevo valor del campo (puede ser undefined si no fue enviado)
+     * @param currentValue - Valor actual de la entidad
+     * @returns true si el campo fue enviado y cambió, false en caso contrario
+     *
+     * @example
+     * ```typescript
+     * const hasTitleChanged = this.hasChanged(
+     *   payload.title,
+     *   existingEntity.title,
+     * );
+     *
+     * if (hasTitleChanged) {
+     *   // Ejecutar lógica derivada del cambio de título
+     * }
+     * ```
+     */
+    protected hasChanged<T>(
+        nextValue: T | undefined,
+        currentValue: T,
+    ): boolean {
+        return nextValue !== undefined && nextValue !== currentValue;
+    }
+
+    /**
+     * Determina si un valor Date opcional ha sido proporcionado y es diferente al valor actual.
+     *
+     * Este método compara fechas por su valor interno (getTime()) en lugar de por referencia,
+     * lo que permite detectar correctamente si dos instancias de Date representan el mismo momento.
+     *
+     * @param nextValue - Nueva fecha (puede ser undefined si no fue enviada)
+     * @param currentValue - Fecha actual de la entidad (puede ser undefined)
+     * @returns true si la fecha fue enviada y cambió, false en caso contrario
+     *
+     * @example
+     * ```typescript
+     * const hasEventDateChanged = this.hasDateChanged(
+     *   payload.eventDate,
+     *   existingEntity.eventDate,
+     * );
+     *
+     * if (hasEventDateChanged) {
+     *   // Notificar a los invitados sobre el cambio de fecha
+     * }
+     * ```
+     */
+    protected hasDateChanged(
+        nextValue: Date | undefined,
+        currentValue: Date | undefined,
+    ): boolean {
+        if (nextValue === undefined) {
+            return false;
+        }
+
+        if (currentValue === undefined) {
+            return true;
+        }
+
+        return nextValue.getTime() !== currentValue.getTime();
+    }
+
+    /**
      * Busca la entidad existente en la base de datos.
      *
      * Este método DEBE ser implementado por las clases hijas para definir
