@@ -2,7 +2,6 @@ import { EntityManager } from 'typeorm';
 import { EventType } from '../../../domain/enums/event-type.enum';
 
 export interface CreateEventCommandPayload {
-    userId: string;
     title: string;
     eventType: EventType;
     eventDate: Date;
@@ -10,6 +9,7 @@ export interface CreateEventCommandPayload {
     locationAddress?: string;
     description?: string;
     rsvpEnabled?: boolean;
+    userId: string;
 }
 
 export class CreateEventCommand {

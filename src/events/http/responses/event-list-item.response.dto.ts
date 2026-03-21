@@ -28,7 +28,13 @@ export class EventListItemResponseDto {
     eventType: string;
 
     @Expose()
-    @Transform(({ value }) => value?.toISOString())
+    @Transform(({ value }) => {
+        if (!value) return null;
+        // Si ya es string ISO, retornarlo
+        if (typeof value === 'string') return value;
+        // Si es Date, convertir a ISO
+        return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+    })
     eventDate: string; // Date → ISO string para consistencia en respuestas HTTP
 
     @Expose()
