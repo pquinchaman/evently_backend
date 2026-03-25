@@ -67,20 +67,53 @@ export class CreateEventsTable1710000000002 implements MigrationInterface {
                         onUpdate: 'CURRENT_TIMESTAMP',
                     },
                     {
-                        name: 'user_id',
+                        name: 'owner_id',
                         type: 'varchar',
                         length: '36',
+                    },
+                    {
+                        name: 'created_by_id',
+                        type: 'varchar',
+                        length: '36',
+                    },
+                    {
+                        name: 'updated_by_id',
+                        type: 'varchar',
+                        length: '36',
+                        isNullable: true,
                     },
                 ],
             }),
             true,
         );
 
-        // Foreign Key hacia users
+        // Foreign Key hacia users (owner)
         await queryRunner.createForeignKey(
             'events',
             new TableForeignKey({
-                columnNames: ['user_id'],
+                columnNames: ['owner_id'],
+                referencedColumnNames: ['id'],
+                referencedTableName: 'users',
+                onDelete: 'CASCADE',
+            }),
+        );
+
+        // Foreign Key hacia users (createdBy)
+        await queryRunner.createForeignKey(
+            'events',
+            new TableForeignKey({
+                columnNames: ['created_by_id'],
+                referencedColumnNames: ['id'],
+                referencedTableName: 'users',
+                onDelete: 'CASCADE',
+            }),
+        );
+
+        // Foreign Key hacia users (updatedBy)
+        await queryRunner.createForeignKey(
+            'events',
+            new TableForeignKey({
+                columnNames: ['updated_by_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'users',
                 onDelete: 'CASCADE',

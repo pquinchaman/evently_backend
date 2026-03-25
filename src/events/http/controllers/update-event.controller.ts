@@ -35,7 +35,8 @@ export class UpdateEventController {
         await this.commandBus.execute(
             new UpdateEventCommand({
                 id,
-                userId: user.userId,
+                ownerId: user.userId,
+                updatedById: user.userId,
                 title: dto.title,
                 eventType: dto.eventType,
                 eventDate: dto.eventDate ? new Date(dto.eventDate) : undefined,

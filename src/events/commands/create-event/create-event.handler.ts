@@ -68,7 +68,8 @@ export class CreateEventHandler extends CreateEntityHandler<
         context: CreateEventCreationContext,
     ): Promise<DeepPartial<EventEntity>> {
         return {
-            userId: payload.userId,
+            ownerId: payload.ownerId,
+            createdById: payload.ownerId,
             title: payload.title,
             slug: context.slug,
             eventType: payload.eventType,

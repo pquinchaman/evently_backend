@@ -14,7 +14,6 @@ export class EventSeeder extends Seeder<EventEntity> {
         if (environment === 'local' || environment === 'development') {
             events.push({
                 id: '660e8400-e29b-41d4-a716-446655440001',
-                userId: '550e8400-e29b-41d4-a716-446655440001',
                 title: 'Boda de José & María',
                 slug: 'jose-y-maria',
                 eventType: EventType.WEDDING,
@@ -23,6 +22,8 @@ export class EventSeeder extends Seeder<EventEntity> {
                 locationAddress: 'Carretera Principal KM 45, Ciudad',
                 description: 'Nos complace invitarte a nuestra boda',
                 rsvpEnabled: true,
+                ownerId: '550e8400-e29b-41d4-a716-446655440001',
+                createdById: '550e8400-e29b-41d4-a716-446655440001',
             });
         }
 

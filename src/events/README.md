@@ -62,7 +62,8 @@ Crea un nuevo evento asociado al usuario autenticado.
   "locationAddress": "Av. Principal 123, Ciudad",
   "description": "Celebración de nuestra boda",
   "rsvpEnabled": true,
-  "userId": "123e4567-e89b-12d3-a456-426614174000",
+  "ownerId": "123e4567-e89b-12d3-a456-426614174000",
+  "createdById": "123e4567-e89b-12d3-a456-426614174000",
   "createdAt": "2026-03-17T10:30:00.000Z"
 }
 ```

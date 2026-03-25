@@ -9,7 +9,7 @@ export interface CreateEventCommandPayload {
     locationAddress?: string;
     description?: string;
     rsvpEnabled?: boolean;
-    userId: string;
+    ownerId: string;
 }
 
 export class CreateEventCommand {

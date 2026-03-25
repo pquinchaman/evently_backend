@@ -52,12 +52,26 @@ export class EventEntity {
     @UpdateDateColumn({ name: 'updated_at' })
     updatedAt: Date;
 
-    @Column({ name: 'user_id', type: 'uuid' })
-    userId: string;
+    @Column({ name: 'owner_id', type: 'uuid' })
+    ownerId: string;
+
+    @Column({ name: 'created_by_id', type: 'uuid' })
+    createdById: string;
+
+    @Column({ name: 'updated_by_id', type: 'uuid', nullable: true })
+    updatedById: string;
 
     @ManyToOne(() => UserEntity, (user) => user.events, { onDelete: 'CASCADE' })
-    @JoinColumn({ name: 'user_id' })
-    user: UserEntity;
+    @JoinColumn({ name: 'owner_id' })
+    owner: UserEntity;
+
+    @ManyToOne(() => UserEntity, { onDelete: 'CASCADE' })
+    @JoinColumn({ name: 'created_by_id' })
+    createdBy: UserEntity;
+
+    @ManyToOne(() => UserEntity, { onDelete: 'CASCADE' })
+    @JoinColumn({ name: 'updated_by_id' })
+    updatedBy: UserEntity;
 
     @OneToMany(() => GuestEntity, (guest) => guest.event)
     guests: GuestEntity[];

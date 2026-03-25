@@ -29,7 +29,7 @@ export class UserEntity {
     @Column({ name: 'password', type: 'varchar', length: 255, select: false })
     passwordHash: string;
 
-    @OneToMany(() => EventEntity, (event) => event.user)
+    @OneToMany(() => EventEntity, (event) => event.owner)
     events: EventEntity[];
 
     @CreateDateColumn({ name: 'created_at' })

@@ -10,7 +10,8 @@ export interface UpdateEventCommandPayload {
     locationAddress?: string;
     description?: string;
     rsvpEnabled?: boolean;
-    userId: string;
+    ownerId: string;
+    updatedById: string;
 }
 
 export class UpdateEventCommand {

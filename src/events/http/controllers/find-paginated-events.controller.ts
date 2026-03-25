@@ -32,7 +32,7 @@ export class FindPaginatedEventsController {
                 sortBy: dto.sortBy,
                 sortOrder: dto.sortOrder,
                 filters: {
-                    userId: user.userId,
+                    ownerId: user.userId,
                     search: dto.search,
                     eventType: dto.eventType,
                     rsvpEnabled: dto.rsvpEnabled,

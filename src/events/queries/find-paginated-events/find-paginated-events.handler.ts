@@ -35,23 +35,23 @@ export class FindPaginatedEventsHandler extends FindPaginatedEntityHandler<
     /**
      * Aplica filtros personalizados al query builder.
      *
-     * Filtro obligatorio: userId (si no está presente, devuelve 0 resultados)
+     * Filtro obligatorio: ownerId (si no está presente, devuelve 0 resultados)
      * Filtros opcionales: eventType, rsvpEnabled, search
      */
     protected async applyCustomFilters(
         qb: SelectQueryBuilder<EventEntity>,
         filters?: FindPaginatedEventsFilters,
     ): Promise<void> {
-        // Validar que el userId esté presente (obligatorio)
-        if (!filters?.userId) {
-            // Si no hay userId, no retornar ningún resultado
+        // Validar que el ownerId esté presente (obligatorio)
+        if (!filters?.ownerId) {
+            // Si no hay ownerId, no retornar ningún resultado
             qb.andWhere('1 = 0');
             return;
         }
 
         // Filtrar por usuario autenticado (obligatorio)
-        qb.andWhere('event.userId = :userId', {
-            userId: filters.userId,
+        qb.andWhere('event.ownerId = :ownerId', {
+            ownerId: filters.ownerId,
         });
 
         // Filtrar por tipo de evento (opcional)

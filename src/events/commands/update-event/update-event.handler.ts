@@ -60,7 +60,7 @@ export class UpdateEventHandler extends UpdateEntityHandler<
         payload: UpdateEventCommandPayload,
         entityManager?: EntityManager,
     ): Promise<void> {
-        if (existingEntity.userId !== payload.userId) {
+        if (existingEntity.ownerId !== payload.ownerId) {
             throw new ForbiddenException(
                 'You can only update your own events',
             );
@@ -153,6 +153,9 @@ export class UpdateEventHandler extends UpdateEntityHandler<
         if (payload.rsvpEnabled !== undefined) {
             updateData.rsvpEnabled = payload.rsvpEnabled;
         }
+
+        // Actualizar updatedById
+        updateData.updatedById = payload.updatedById;
 
         return updateData;
     }

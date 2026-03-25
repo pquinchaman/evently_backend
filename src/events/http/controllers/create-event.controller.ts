@@ -26,7 +26,7 @@ export class CreateEventController {
                 locationName: dto.locationName,
                 locationAddress: dto.locationAddress,
                 rsvpEnabled: dto.rsvpEnabled,
-                userId: user.userId,
+                ownerId: user.userId,
             }),
         );
     }

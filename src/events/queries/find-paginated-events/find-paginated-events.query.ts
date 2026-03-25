@@ -8,7 +8,7 @@ export interface FindPaginatedEventsFilters {
     /**
      * ID del usuario propietario de los eventos (obligatorio)
      */
-    userId: string;
+    ownerId: string;
 
     /**
      * Texto de búsqueda (busca en título, descripción y ubicación)
@@ -53,7 +53,7 @@ export interface FindPaginatedEventsQueryPayload {
  *     page: 1,
  *     limit: 10,
  *     filters: {
- *       userId: user.userId,
+ *       ownerId: user.userId,
  *       eventType: EventType.WEDDING,
  *       search: 'boda'
  *     }
