@@ -1,49 +1,53 @@
-import { 
-    Entity, 
-    PrimaryGeneratedColumn, 
-    Column, 
-    CreateDateColumn, 
+import {
+    Entity,
+    PrimaryGeneratedColumn,
+    Column,
+    CreateDateColumn,
     UpdateDateColumn,
+    DeleteDateColumn,
     ManyToOne,
-    OneToOne,
-    JoinColumn 
+    JoinColumn,
+    Index,
 } from 'typeorm';
-import { EventEntity } from './event.entity';
-import { RsvpEntity } from './rsvp.entity';
+import { InvitationGroupEntity } from './invitation-group.entity';
+import { GuestAgeGroup } from '../enums/guest-age-group.enum';
 
 @Entity('guests')
+@Index('idx_guests_group_id', ['invitationGroupId'])
+@Index('idx_guests_removed_at', ['removedAt'])
+@Index('idx_guests_group_contact', ['invitationGroupId', 'isGroupContact'])
 export class GuestEntity {
     @PrimaryGeneratedColumn('uuid')
     id: string;
 
-    @Column({ name: 'event_id', type: 'uuid' })
-    eventId: string;
+    @Column({ name: 'full_name', type: 'varchar', length: 150 })
+    fullName: string;
 
-    @Column({ type: 'varchar', length: 150 })
-    name: string;
+    @Column({ name: 'age_group', type: 'enum', enum: GuestAgeGroup, default: GuestAgeGroup.ADULT })
+    ageGroup: GuestAgeGroup;
+
+    @Column({ name: 'is_group_contact', type: 'boolean', default: false })
+    isGroupContact: boolean;
 
     @Column({ type: 'varchar', length: 255, nullable: true })
-    email: string;
+    email: string | null;
 
     @Column({ type: 'varchar', length: 20, nullable: true })
-    phone: string;
-
-    @Column({ name: 'invitation_code', type: 'varchar', length: 20, unique: true })
-    invitationCode: string;
-
-    @Column({ name: 'max_companions', type: 'int', default: 0 })
-    maxCompanions: number;
-
-    @ManyToOne(() => EventEntity, (event) => event.guests, { onDelete: 'CASCADE' })
-    @JoinColumn({ name: 'event_id' })
-    event: EventEntity;
-
-    @OneToOne(() => RsvpEntity, (rsvp) => rsvp.guest)
-    rsvp: RsvpEntity;
+    phone: string | null;
 
     @CreateDateColumn({ name: 'created_at' })
     createdAt: Date;
 
     @UpdateDateColumn({ name: 'updated_at' })
     updatedAt: Date;
+
+    @DeleteDateColumn({ name: 'removed_at' })
+    removedAt: Date | null;
+
+    @Column({ name: 'invitation_group_id', type: 'uuid' })
+    invitationGroupId: string;
+
+    @ManyToOne(() => InvitationGroupEntity, (invitationGroup) => invitationGroup.guests, { onDelete: 'CASCADE' })
+    @JoinColumn({ name: 'invitation_group_id' })
+    invitationGroup: InvitationGroupEntity;
 }

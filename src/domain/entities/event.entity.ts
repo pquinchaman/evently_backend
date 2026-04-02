@@ -9,7 +9,7 @@ import {
     JoinColumn
 } from 'typeorm';
 import { UserEntity } from './user.entity';
-import { GuestEntity } from './guest.entity';
+import { InvitationGroupEntity } from './invitation-group.entity';
 import { EventType } from '../enums/event-type.enum';
 
 @Entity('events')
@@ -73,6 +73,6 @@ export class EventEntity {
     @JoinColumn({ name: 'updated_by_id' })
     updatedBy: UserEntity;
 
-    @OneToMany(() => GuestEntity, (guest) => guest.event)
-    guests: GuestEntity[];
+    @OneToMany(() => InvitationGroupEntity, (invitationGroup) => invitationGroup.event)
+    invitationGroups: InvitationGroupEntity[];
 }

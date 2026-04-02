@@ -5,37 +5,33 @@ import {
     CreateDateColumn,
     UpdateDateColumn,
     OneToOne,
-    JoinColumn
+    JoinColumn,
+    Index,
 } from 'typeorm';
-import { GuestEntity } from './guest.entity';
+import { InvitationGroupEntity } from './invitation-group.entity';
 import { RsvpStatus } from '../enums/rsvp-status.enum';
 
 @Entity('rsvps')
+@Index('idx_rsvps_status', ['status'])
 export class RsvpEntity {
     @PrimaryGeneratedColumn('uuid')
     id: string;
 
-    @Column({ name: 'guest_id', type: 'uuid', unique: true })
-    guestId: string;
-
-    @Column({ name: 'event_id', type: 'uuid' })
-    eventId: string;
-
     @Column({
         type: 'enum',
         enum: RsvpStatus,
-        default: RsvpStatus.PENDING
+        default: RsvpStatus.PENDING,
     })
     status: RsvpStatus;
 
-    @Column({ type: 'int', default: 0 })
-    companions: number;
+    @Column({ name: 'confirmed_guest_count', type: 'int', default: 0 })
+    confirmedGuestCount: number;
 
-    @Column({ type: 'text', nullable: true })
-    message: string;
+    @Column({ name: 'confirmed_open_companion_count', type: 'int', default: 0 })
+    confirmedOpenCompanionCount: number;
 
     @Column({ name: 'confirmed_at', type: 'timestamp', nullable: true })
-    confirmedAt: Date;
+    confirmedAt: Date | null;
 
     @CreateDateColumn({ name: 'created_at' })
     createdAt: Date;
@@ -43,7 +39,10 @@ export class RsvpEntity {
     @UpdateDateColumn({ name: 'updated_at' })
     updatedAt: Date;
 
-    @OneToOne(() => GuestEntity, (guest) => guest.rsvp, { onDelete: 'CASCADE' })
-    @JoinColumn({ name: 'guest_id' })
-    guest: GuestEntity;
+    @Column({ name: 'invitation_group_id', type: 'uuid', unique: true })
+    invitationGroupId: string;
+
+    @OneToOne(() => InvitationGroupEntity, (invitationGroup) => invitationGroup.rsvp, { onDelete: 'CASCADE' })
+    @JoinColumn({ name: 'invitation_group_id' })
+    invitationGroup: InvitationGroupEntity;
 }
