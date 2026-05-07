@@ -42,7 +42,7 @@ export class HttpResponseInterceptor<T>
 
     constructor(private readonly reflector: Reflector) {
         // Registro de estrategias por modo
-        this.strategies = new Map([
+        this.strategies = new Map<string, SuccessResponseStrategy>([
             ['envelope', new EnvelopeSuccessStrategy()],
             ['no-content', new NoContentSuccessStrategy()],
         ]);
