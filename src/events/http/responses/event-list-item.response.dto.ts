@@ -30,12 +30,18 @@ export class EventListItemResponseDto {
     @Expose()
     @Transform(({ value }) => {
         if (!value) return null;
-        // Si ya es string ISO, retornarlo
+        // Si ya es string, retornarlo
         if (typeof value === 'string') return value;
-        // Si es Date, convertir a ISO
-        return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+        // Si es Date, convertir a YYYY-MM-DD usando componentes locales
+        if (value instanceof Date) {
+            const year = value.getFullYear();
+            const month = String(value.getMonth() + 1).padStart(2, '0');
+            const day = String(value.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+        return value;
     })
-    eventDate: string; // Date → ISO string para consistencia en respuestas HTTP
+    eventDate: string; // Date → YYYY-MM-DD para consistencia en respuestas HTTP
 
     @Expose()
     locationName: string;

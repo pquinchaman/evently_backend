@@ -4,6 +4,7 @@ import { CreateEventRequestDto } from '../requests/create-event.request.dto';
 import { CreateEventCommand } from '../../commands/create-event/create-event.command';
 import { JwtAuthGuard, CurrentUser, AuthenticatedUser } from '../../../shared/security';
 import { SuccessMessage } from '../../../shared/http';
+import { parseDateOnly } from '../../../shared/utils/date.utils';
 
 @Controller('events')
 @UseGuards(JwtAuthGuard)
@@ -22,7 +23,7 @@ export class CreateEventController {
                 title: dto.title,
                 description: dto.description,
                 eventType: dto.eventType,
-                eventDate: new Date(dto.eventDate),
+                eventDate: parseDateOnly(dto.eventDate),
                 locationName: dto.locationName,
                 locationAddress: dto.locationAddress,
                 rsvpEnabled: dto.rsvpEnabled,

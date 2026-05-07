@@ -2,6 +2,7 @@ import { Repository, DeepPartial } from 'typeorm';
 import { Seeder } from '../config/seeder';
 import { EventEntity } from '../../../domain/entities/event.entity';
 import { EventType } from '../../../domain/enums/event-type.enum';
+import { parseDateOnly } from '../../../shared/utils/date.utils';
 
 export class EventSeeder extends Seeder<EventEntity> {
     protected entity = EventEntity;
@@ -17,7 +18,7 @@ export class EventSeeder extends Seeder<EventEntity> {
                 title: 'Boda de José & María',
                 slug: 'jose-y-maria',
                 eventType: EventType.WEDDING,
-                eventDate: new Date('2027-01-12'),
+                eventDate: parseDateOnly('2027-01-12'),
                 locationName: 'Hacienda Santa Rosa',
                 locationAddress: 'Carretera Principal KM 45, Ciudad',
                 description: 'Nos complace invitarte a nuestra boda',

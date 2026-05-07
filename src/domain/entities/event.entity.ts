@@ -11,6 +11,7 @@ import {
 import { UserEntity } from './user.entity';
 import { InvitationGroupEntity } from './invitation-group.entity';
 import { EventType } from '../enums/event-type.enum';
+import { dateOnlyTransformer } from '../../shared/utils/date.utils';
 
 @Entity('events')
 export class EventEntity {
@@ -34,7 +35,11 @@ export class EventEntity {
     })
     eventType: EventType;
 
-    @Column({ name: 'event_date', type: 'date' })
+    @Column({ 
+        name: 'event_date', 
+        type: 'date',
+        transformer: dateOnlyTransformer
+    })
     eventDate: Date;
 
     @Column({ name: 'location_name', type: 'varchar', length: 255, nullable: true })

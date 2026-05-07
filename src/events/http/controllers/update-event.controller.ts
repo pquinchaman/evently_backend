@@ -14,6 +14,7 @@ import {
     AuthenticatedUser,
 } from '../../../shared/security';
 import { NoContentSuccess } from '../../../shared/http';
+import { parseDateOnly } from '../../../shared/utils/date.utils';
 
 /**
  * Controller para actualizar un evento existente.
@@ -55,7 +56,7 @@ export class UpdateEventController {
                 updatedById: user.userId,
                 title: dto.title,
                 eventType: dto.eventType,
-                eventDate: dto.eventDate ? new Date(dto.eventDate) : undefined,
+                eventDate: dto.eventDate ? parseDateOnly(dto.eventDate) : undefined,
                 locationName: dto.locationName,
                 locationAddress: dto.locationAddress,
                 description: dto.description,
