@@ -42,6 +42,7 @@ Para el detalle vigente, ver [docs/07-status/implementation-status.md](./docs/07
 - [Guest Management Domain](./docs/03-domain/guest-management-domain.md)
 - [HTTP Response Contract](./docs/05-api/http-response-contract.md)
 - [Especificación MVP](../event-invitation-mvp-spec.md)
+- [**Guía de Versionado**](../VERSIONING-GUIDE.md) - Cuándo aumentar versión del package.json
 
 ## Alcance de este archivo
 

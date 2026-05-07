@@ -63,7 +63,7 @@ export class LoginHandler implements ICommandHandler<LoginCommand> {
         const refreshTokenHash = await this.refreshTokenHasher.hash(refreshToken);
 
         // Calcular fecha de expiración del refresh token (7 días por defecto)
-        const expiresIn = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
+        const expiresIn = process.env.JWT_REFRESH_EXPIRES_IN || '30d';
         const expiresAt = this.calculateExpirationDate(expiresIn);
 
         // Crear sesión en base de datos
@@ -85,7 +85,7 @@ export class LoginHandler implements ICommandHandler<LoginCommand> {
         });
 
         // Calcular tiempo de expiración del access token en segundos
-        const accessExpiresIn = process.env.JWT_ACCESS_EXPIRES_IN || '15m';
+        const accessExpiresIn = process.env.JWT_ACCESS_EXPIRES_IN || '8h';
         const expiresInSeconds = this.parseExpirationToSeconds(accessExpiresIn);
 
         return {

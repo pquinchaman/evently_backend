@@ -50,7 +50,7 @@ const HttpControllers = [
             useFactory: async (configService: ConfigService) => ({
                 secret: configService.get<string>('JWT_SECRET'),
                 signOptions: {
-                    expiresIn: configService.get<string>('JWT_EXPIRES_IN', '7d'),
+                    expiresIn: configService.get<string>('JWT_ACCESS_EXPIRES_IN', '8h'),
                 },
             }),
             inject: [ConfigService],

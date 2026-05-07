@@ -26,7 +26,7 @@ export class TokenService {
      * @returns Access token firmado
      */
     generateAccessToken(payload: Omit<AccessTokenPayload, 'tokenType'>): string {
-        const expiresIn = this.configService.get<string>('JWT_ACCESS_EXPIRES_IN', '15m');
+        const expiresIn = this.configService.get<string>('JWT_ACCESS_EXPIRES_IN', '8h');
 
         return this.jwtService.sign(
             {
@@ -44,7 +44,7 @@ export class TokenService {
      * @returns Refresh token firmado
      */
     generateRefreshToken(payload: Omit<RefreshTokenPayload, 'tokenType'>): string {
-        const expiresIn = this.configService.get<string>('JWT_REFRESH_EXPIRES_IN', '7d');
+        const expiresIn = this.configService.get<string>('JWT_REFRESH_EXPIRES_IN', '30d');
 
         return this.jwtService.sign(
             {
