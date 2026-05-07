@@ -8,96 +8,87 @@ import { Reflector } from '@nestjs/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { ApiSuccessResponse } from '../interfaces/api-response.interface';
-import { SUCCESS_MESSAGE_KEY } from '../decorators/success-message.decorator';
+import {
+    SuccessResponsePolicy,
+    SUCCESS_RESPONSE_POLICY_KEY,
+} from '../interfaces/success-response-policy.interface';
+import { SuccessResponseStrategy } from '../interfaces/success-response-strategy.interface';
+import {
+    EnvelopeSuccessStrategy,
+    NoContentSuccessStrategy,
+} from './strategies';
 
 /**
  * Interceptor global para estandarizar respuestas HTTP exitosas.
  *
  * Responsabilidades:
- * - Envolver cualquier resultado del controller en un envelope uniforme
- * - Leer el mensaje de éxito desde metadata del endpoint
- * - Traducir paginación interna (items/pagination) a formato HTTP (data/meta)
- * - Agregar timestamp y path a todas las respuestas
+ * - Leer la política de respuesta desde metadata del endpoint
+ * - Seleccionar la estrategia correspondiente (envelope o no-content)
+ * - Delegar el procesamiento a la estrategia
+ * - Aplicar política por defecto (envelope) si no hay metadata
+ *
+ * ARQUITECTURA:
+ * - Usa patrón Strategy para manejar diferentes modos de respuesta
+ * - Envelope: envuelve resultado en ApiSuccessResponse con data, message, timestamp, etc.
+ * - No Content: responde con 204 sin body para comandos sin representación
  *
  * No contamina CQRS: solo transforma resultados en el borde HTTP.
  */
 @Injectable()
 export class HttpResponseInterceptor<T>
-    implements NestInterceptor<T, ApiSuccessResponse<unknown>>
+    implements NestInterceptor<T, ApiSuccessResponse<unknown> | undefined>
 {
-    constructor(private readonly reflector: Reflector) {}
+    private readonly strategies: Map<string, SuccessResponseStrategy>;
+
+    constructor(private readonly reflector: Reflector) {
+        // Registro de estrategias por modo
+        this.strategies = new Map([
+            ['envelope', new EnvelopeSuccessStrategy()],
+            ['no-content', new NoContentSuccessStrategy()],
+        ]);
+    }
 
     intercept(
         context: ExecutionContext,
         next: CallHandler<T>,
-    ): Observable<ApiSuccessResponse<unknown>> {
-        const http = context.switchToHttp();
-        const request = http.getRequest();
-        const response = http.getResponse();
+    ): Observable<ApiSuccessResponse<unknown> | undefined> {
+        // Leer política desde metadata o usar envelope por defecto
+        const policy = this.resolvePolicy(context);
 
-        // Leer mensaje desde metadata del endpoint o usar uno por defecto
-        const message =
-            this.reflector.getAllAndOverride<string>(SUCCESS_MESSAGE_KEY, [
-                context.getHandler(),
-                context.getClass(),
-            ]) ?? 'Request processed successfully';
+        // Seleccionar estrategia
+        const strategy = this.strategies.get(policy.mode);
+        if (!strategy) {
+            throw new Error(
+                `Unknown success response mode: ${policy.mode}. ` +
+                    `Available modes: ${Array.from(this.strategies.keys()).join(', ')}`,
+            );
+        }
 
         return next.handle().pipe(
             map((result) => {
-                const normalized = this.normalizeResult(result);
-
-                return {
-                    success: true,
-                    statusCode: response.statusCode,
-                    message,
-                    data: normalized.data,
-                    meta: normalized.meta,
-                    timestamp: new Date().toISOString(),
-                    path: request.originalUrl ?? request.url,
-                };
+                return strategy.handle(context, result, policy);
             }),
         );
     }
 
     /**
-     * Normaliza el resultado del controller.
-     * Si es una respuesta paginada interna (items/pagination),
-     * la traduce a formato HTTP (data/meta).
+     * Resuelve la política de respuesta desde metadata del endpoint.
+     * Si no hay metadata, usa envelope como modo por defecto.
      */
-    private normalizeResult(result: unknown): {
-        data: unknown;
-        meta?: Record<string, unknown>;
-    } {
-        // Detectar si es un PaginatedResult interno
-        if (
-            result &&
-            typeof result === 'object' &&
-            'items' in (result as Record<string, unknown>) &&
-            'pagination' in (result as Record<string, unknown>)
-        ) {
-            const paginated = result as {
-                items: unknown[];
-                pagination: {
-                    totalItems: number;
-                    page: number;
-                    pageSize: number;
-                    totalPages: number;
-                };
-            };
+    private resolvePolicy(context: ExecutionContext): SuccessResponsePolicy {
+        const policy = this.reflector.getAllAndOverride<SuccessResponsePolicy>(
+            SUCCESS_RESPONSE_POLICY_KEY,
+            [context.getHandler(), context.getClass()],
+        );
 
-            // Traducir a formato REST estándar
+        // Política por defecto: envelope sin mensaje específico
+        if (!policy) {
             return {
-                data: paginated.items,
-                meta: {
-                    total: paginated.pagination.totalItems,
-                    page: paginated.pagination.page,
-                    limit: paginated.pagination.pageSize,
-                    totalPages: paginated.pagination.totalPages,
-                },
+                mode: 'envelope',
+                message: 'Request processed successfully',
             };
         }
 
-        // Respuesta simple: DTO plano como data
-        return { data: result };
+        return policy;
     }
 }

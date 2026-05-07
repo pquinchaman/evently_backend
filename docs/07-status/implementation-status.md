@@ -14,24 +14,29 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 
 ### Auth
 
-- `POST /api/auth/register`
-- `POST /api/auth/login`
-- `POST /api/auth/refresh`
-- `GET /api/auth/me`
+- `POST /api/auth/register` - Registro de usuario (201 envelope)
+- `POST /api/auth/login` - Login con JWT (200 envelope)
+- `POST /api/auth/refresh` - Refresh token (200 envelope)
+- `GET /api/auth/me` - Usuario actual (200 envelope)
 
 ### Events
 
-- `POST /api/events`
-- `GET /api/events`
-- `PATCH /api/events/:id`
+- `POST /api/events` - Crear evento (201 envelope)
+- `GET /api/events` - Listado paginado (200 envelope)
+- `GET /api/events/:id` - Detalle de evento (200 envelope)
+- `PATCH /api/events/:id` - Actualizar evento (204 no-content)
 
 ## Convenciones ya activas en código
 
 - Autenticación JWT con `JwtAuthGuard`
 - CQRS con commands y queries separados por módulo
-- Envelope HTTP de éxito mediante `SuccessMessage` e infraestructura compartida
+- Respuestas HTTP con dos políticas:
+  - **Envelope** (por defecto): `ApiSuccessResponse` con data, message, timestamp
+  - **No Content**: 204 sin body para comandos sin representación
+- Patrón Strategy para respuestas HTTP exitosas
 - Paginación para listado de eventos
 - Refresh tokens con rotación
+- Validaciones automáticas de configuración HTTP
 
 ## Modelo de dominio vigente para invitados
 

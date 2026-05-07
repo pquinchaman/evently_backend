@@ -11,7 +11,13 @@ La estandarización ocurre en el borde HTTP, no en la capa de aplicación.
 - controllers devuelven DTOs específicos
 - interceptor y filter global transforman la salida al contrato uniforme
 
-## Respuesta de éxito
+## Políticas de respuesta exitosa
+
+El backend soporta dos modos oficiales de respuesta exitosa:
+
+### 1. Envelope (modo por defecto)
+
+Envuelve el resultado en `ApiSuccessResponse` con metadata uniforme.
 
 ```json
 {
@@ -24,6 +30,28 @@ La estandarización ocurre en el borde HTTP, no en la capa de aplicación.
   "path": "/api/events"
 }
 ```
+
+**Cuándo usar:**
+- Endpoints que devuelven recursos (GET, POST con representación)
+- Operaciones de consulta
+- Cuando el frontend necesita el resultado en la misma respuesta
+
+**Decorador:** `@SuccessMessage('mensaje')`
+
+### 2. No Content (204)
+
+Responde con 204 No Content sin body.
+
+**Respuesta HTTP:**
+- Status: 204 No Content
+- Body: vacío (sin envelope)
+
+**Cuándo usar:**
+- Comandos de actualización donde el frontend navega tras guardar
+- Comandos de eliminación (DELETE)
+- Acciones de toggle o cambio de estado sin necesidad de refrescar recurso
+
+**Decorador:** `@NoContentSuccess()`
 
 ## Respuesta de error
 
@@ -46,17 +74,32 @@ La estandarización ocurre en el borde HTTP, no en la capa de aplicación.
 
 ## Componentes de infraestructura
 
-### Contrato HTTP
+### Interfaces
 
-Ubicado en `src/shared/http/interfaces`.
+Ubicadas en `src/shared/http/interfaces`:
 
-### Decorador
+- `ApiSuccessResponse<T>`: contrato de respuesta con envelope
+- `ApiErrorResponse`: contrato de respuesta de error
+- `SuccessResponsePolicy`: define el modo de respuesta (envelope o no-content)
+- `SuccessResponseStrategy`: interfaz para estrategias de respuesta
 
-`SuccessMessage` define el mensaje de éxito por endpoint.
+### Decoradores
 
-### Interceptor global
+- `@SuccessMessage('mensaje')`: aplica política envelope con mensaje personalizado
+- `@NoContentSuccess()`: aplica política no-content (204)
 
-`HttpResponseInterceptor` envuelve respuestas exitosas y traduce paginación interna a formato HTTP.
+### Interceptor global con patrón Strategy
+
+`HttpResponseInterceptor` usa el patrón Strategy para manejar diferentes modos de respuesta:
+
+1. Lee la política desde metadata del endpoint
+2. Selecciona la estrategia correspondiente
+3. Delega el procesamiento a la estrategia
+
+**Estrategias disponibles:**
+
+- `EnvelopeSuccessStrategy`: construye ApiSuccessResponse con data, message, timestamp, etc.
+- `NoContentSuccessStrategy`: valida y retorna respuesta vacía para 204
 
 ### Exception filter global
 
@@ -64,11 +107,12 @@ Ubicado en `src/shared/http/interfaces`.
 
 ## Reglas
 
-1. Los controllers siguen devolviendo DTOs de transporte.
-2. El wrapper uniforme se aplica en infraestructura global.
-3. La paginación interna se expone como `data + meta`.
-4. Los mensajes de éxito deben definirse con `SuccessMessage` cuando el endpoint lo requiera.
-5. Los errores de validación, negocio e inesperados se normalizan al mismo envelope.
+1. Los controllers siguen devolviendo DTOs de transporte (o void para no-content).
+2. El wrapper uniforme se aplica en infraestructura global según la política.
+3. La paginación interna se expone como `data + meta` en modo envelope.
+4. Los mensajes de éxito deben definirse con `@SuccessMessage` para modo envelope.
+5. Los endpoints con `@NoContentSuccess()` deben devolver `Promise<void>`.
+6. Los errores de validación, negocio e inesperados se normalizan al mismo envelope.
 
 ## Paginación
 
@@ -78,7 +122,7 @@ La aplicación puede devolver `PaginatedResult<T>` con `items` y `pagination`.
 
 ### Contrato HTTP
 
-El borde lo transforma a:
+El borde lo transforma a (solo en modo envelope):
 
 - `data`
 - `meta.total`
@@ -86,12 +130,52 @@ El borde lo transforma a:
 - `meta.limit`
 - `meta.totalPages`
 
+## Uso en controllers
+
+### Ejemplo: Endpoint con representación (envelope)
+
+```ts
+import { SuccessMessage } from '../../../shared/http';
+
+@Post()
+@HttpCode(HttpStatus.CREATED)
+@SuccessMessage('Event created successfully')
+async create(
+    @Body() dto: CreateEventRequestDto,
+    @CurrentUser() user: AuthenticatedUser,
+): Promise<void> {
+    await this.commandBus.execute(
+        new CreateEventCommand({ ...dto, userId: user.userId }),
+    );
+}
+```
+
+### Ejemplo: Comando sin representación (no-content)
+
+```ts
+import { NoContentSuccess } from '../../../shared/http';
+
+@Patch(':id')
+@NoContentSuccess()
+async update(
+    @Param('id') id: string,
+    @Body() dto: UpdateEventRequestDto,
+    @CurrentUser() user: AuthenticatedUser,
+): Promise<void> {
+    await this.commandBus.execute(
+        new UpdateEventCommand({ id, ...dto, userId: user.userId }),
+    );
+}
+```
+
 ## Beneficios
 
 - consistencia total para frontend
 - menor boilerplate en controllers
 - mejor observabilidad con `timestamp` y `path`
 - separación limpia entre aplicación y transporte
+- soporte explícito para comandos sin representación
+- validaciones automáticas de configuración (modo vs status code)
 
 ## Referencias
 
