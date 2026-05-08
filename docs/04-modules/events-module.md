@@ -10,15 +10,22 @@ El módulo `events` concentra los casos de uso del agregado Event disponibles en
 
 ### Endpoints implementados
 
-- `POST /api/events`
-- `GET /api/events`
-- `PATCH /api/events/:id`
+- `POST /api/events` - Crear evento
+- `GET /api/events` - Listado paginado
+- `GET /api/events/:id` - Detalle de evento
+- `PATCH /api/events/:id` - Actualizar evento
+- `POST /api/events/:id/publish` - Publicar evento (transición draft → published)
+- `POST /api/events/:id/cancel` - Cancelar evento (transición published → cancelled)
+- `POST /api/events/:id/archive` - Archivar evento (transición draft/published/cancelled → archived)
 
 ### Estado funcional
 
-- creación de eventos
-- actualización de eventos
-- listado paginado de eventos por usuario autenticado
+- Creación de eventos (con estado draft por defecto)
+- Actualización de eventos (edición de propiedades)
+- Listado paginado de eventos por usuario autenticado
+- Detalle de evento
+- **Sistema de estados del ciclo de vida**: draft, published, cancelled, archived
+- **Transiciones de estado controladas** con validaciones
 
 ## Estructura del módulo
 
@@ -41,6 +48,16 @@ src/events/
 2. El slug del evento debe ser único.
 3. La creación y actualización se resuelven mediante commands.
 4. El listado se resuelve mediante query paginada.
+5. **Estados del evento**: Los eventos tienen un ciclo de vida controlado:
+   - `draft` (por defecto): borrador inicial, editable, no visible públicamente
+   - `published`: publicado y visible, información final
+   - `cancelled`: evento cancelado, información visible pero marcado como cancelado
+   - `archived`: archivado después del evento o cancelación, solo lectura
+6. **Transiciones de estado permitidas**:
+   - draft → published (mediante `POST /events/:id/publish`)
+   - published → cancelled (mediante `POST /events/:id/cancel`)
+   - draft/published/cancelled → archived (mediante `POST /events/:id/archive`)
+7. Solo el propietario del evento puede realizar transiciones de estado.
 
 ## Convenciones aplicadas
 
@@ -51,9 +68,13 @@ src/events/
 
 ## Backlog inmediato del módulo
 
-- `GET /api/events/:id`
-- `DELETE /api/events/:id`
-- `GET /api/events/:id/dashboard`
+- Eliminación de eventos (`DELETE /api/events/:id`)
+- Dashboard de eventos (`GET /api/events/:id/dashboard`)
+- Página pública del evento (`GET /public/events/:slug`)
+- Aplicar restricciones de estado:
+  - Eventos en draft no deben ser visibles públicamente
+  - Eventos publicados deben ser inmutables (solo cancelar o archivar)
+  - RSVP solo debe permitirse en eventos publicados (no cancelados ni archivados)
 
 ## Referencias
 

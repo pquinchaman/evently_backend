@@ -5,6 +5,38 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.5.0] - 2026-05-08
+
+### Agregado
+
+- Sistema de estados del ciclo de vida de eventos con cuatro estados: `draft`, `published`, `cancelled`, `archived`
+- Campo `status` en la entidad `EventEntity` con valor por defecto `draft`
+- Enum `EventStatus` para representar los estados del evento
+- Migración `1710000000007-AddStatusToEventsTable` para agregar columna status
+- Comando `PublishEventCommand` para publicar eventos (transición draft → published)
+- Comando `CancelEventCommand` para cancelar eventos (transición published → cancelled)
+- Comando `ArchiveEventCommand` para archivar eventos (transición draft/published/cancelled → archived)
+- Handler `PublishEventHandler` con validaciones de estado y propiedad
+- Handler `CancelEventHandler` con validaciones de estado y propiedad
+- Handler `ArchiveEventHandler` con validaciones de estado y propiedad
+- Endpoint `POST /api/events/:id/publish` para publicar eventos
+- Endpoint `POST /api/events/:id/cancel` para cancelar eventos
+- Endpoint `POST /api/events/:id/archive` para archivar eventos
+- Campo `status` en DTOs `EventDetailResponseDto` y `EventListItemResponseDto`
+- Documento `docs/03-domain/event-lifecycle-states.md` con descripción completa del sistema de estados
+
+### Cambiado
+
+- Los eventos ahora se crean por defecto en estado `draft` en lugar de no tener estado
+- Actualizado `docs/04-modules/events-module.md` con nuevos endpoints y reglas de negocio
+- Actualizado `docs/07-status/implementation-status.md` con funcionalidad pendiente
+
+### Mejorado
+
+- Control granular sobre el ciclo de vida de eventos con transiciones validadas
+- Mayor seguridad mediante validación de propiedad en transiciones de estado
+- Mejor separación de responsabilidades entre edición (PATCH) y transiciones de estado (POST)
+
 ## [1.4.0] - 2026-05-06
 
 ### Agregado

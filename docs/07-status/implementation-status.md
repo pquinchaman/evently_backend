@@ -5,10 +5,10 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 ## Estado general
 
 - Auth: implementado
-- Events: implementado parcialmente
+- Events: implementado (CRUD + estados del ciclo de vida)
 - Guests: pendiente
 - RSVP: pendiente
-- Public: pendiente
+- Public: pendiente (página pública del evento y RSVP público)
 
 ## Endpoints implementados
 
@@ -21,10 +21,13 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 
 ### Events
 
-- `POST /api/events` - Crear evento (201 envelope)
+- `POST /api/events` - Crear evento con estado draft (201 envelope)
 - `GET /api/events` - Listado paginado (200 envelope)
 - `GET /api/events/:id` - Detalle de evento (200 envelope)
 - `PATCH /api/events/:id` - Actualizar evento (204 no-content)
+- `POST /api/events/:id/publish` - Publicar evento (200 envelope)
+- `POST /api/events/:id/cancel` - Cancelar evento (200 envelope)
+- `POST /api/events/:id/archive` - Archivar evento (200 envelope)
 
 ## Convenciones ya activas en código
 
@@ -55,8 +58,18 @@ Fuente canónica actual:
 - Guest Groups / Invitation Groups
 - Guests
 - RSVP administrativo
-- Public event page
-- Public RSVP
+- Public event page (con restricción de solo eventos publicados)
+- Public RSVP (solo para eventos publicados, no cancelados ni archivados)
+
+## Funcionalidad pendiente en Events
+
+- **Eliminación de eventos**: `DELETE /api/events/:id`
+- **Dashboard de eventos**: `GET /api/events/:id/dashboard`
+- **Restricciones de estado**:
+  - Validar que PATCH /events/:id no pueda modificar eventos publicados (excepto campos específicos si se define)
+  - Prevenir operaciones en eventos archivados
+  - Filtrado de eventos por estado en el listado
+- **Visibilidad pública**: Solo eventos published deben ser accesibles vía slug público
 
 ## Riesgos documentales identificados
 
@@ -78,3 +91,11 @@ Este documento debe actualizarse cuando ocurra cualquiera de estos cambios:
 - [README del backend](../../README.md)
 - [Arquitectura de módulos](../02-architecture/module-architecture.md)
 - [Estructura del proyecto](../02-architecture/project-structure.md)
+
+## Funcionalidades Futuras
+
+### Eventos
+
+- Modelado de zonas horarias para soportar eventos en múltiples regiones.
+- Centralización de cálculos de fechas en el backend para garantizar consistencia entre clientes.
+- Soporte para horarios recurrentes y excepciones en eventos.
