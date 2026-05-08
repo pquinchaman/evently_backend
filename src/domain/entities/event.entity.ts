@@ -11,6 +11,7 @@ import {
 import { UserEntity } from './user.entity';
 import { InvitationGroupEntity } from './invitation-group.entity';
 import { EventType } from '../enums/event-type.enum';
+import { EventStatus } from '../enums/event-status.enum';
 import { dateOnlyTransformer } from '../../shared/utils/date.utils';
 
 @Entity('events')
@@ -35,8 +36,16 @@ export class EventEntity {
     })
     eventType: EventType;
 
-    @Column({ 
-        name: 'event_date', 
+    @Column({
+        name: 'status',
+        type: 'enum',
+        enum: EventStatus,
+        default: EventStatus.DRAFT
+    })
+    status: EventStatus;
+
+    @Column({
+        name: 'event_date',
         type: 'date',
         transformer: dateOnlyTransformer
     })

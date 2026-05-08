@@ -42,6 +42,12 @@ export class EventDetailResponseDto {
     eventType: string;
 
     /**
+     * Estado del evento (draft, published, cancelled, archived)
+     */
+    @Expose()
+    status: string;
+
+    /**
      * Fecha del evento en formato YYYY-MM-DD (fecha calendario sin hora)
      */
     @Expose()

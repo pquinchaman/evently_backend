@@ -28,6 +28,9 @@ export class EventListItemResponseDto {
     eventType: string;
 
     @Expose()
+    status: string;
+
+    @Expose()
     @Transform(({ value }) => {
         if (!value) return null;
         // Si ya es string, retornarlo

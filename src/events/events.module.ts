@@ -6,6 +6,9 @@ import { EventEntity } from '../domain/entities/event.entity';
 // Commands
 import { CreateEventHandler } from './commands/create-event/create-event.handler';
 import { UpdateEventHandler } from './commands/update-event/update-event.handler';
+import { PublishEventHandler } from './commands/publish-event/publish-event.handler';
+import { CancelEventHandler } from './commands/cancel-event/cancel-event.handler';
+import { ArchiveEventHandler } from './commands/archive-event/archive-event.handler';
 
 // Queries
 import { FindOneEventHandler } from './queries/find-one-event/find-one-event.handler';
@@ -16,14 +19,31 @@ import { CreateEventController } from './http/controllers/create-event.controlle
 import { FindOneEventController } from './http/controllers/find-one-event.controller';
 import { FindPaginatedEventsController } from './http/controllers/find-paginated-events.controller';
 import { UpdateEventController } from './http/controllers/update-event.controller';
+import { PublishEventController } from './http/controllers/publish-event.controller';
+import { CancelEventController } from './http/controllers/cancel-event.controller';
+import { ArchiveEventController } from './http/controllers/archive-event.controller';
 
 // Services
 import { EventSlugService } from './services/event-slug.service';
 import { ResourceSerializer } from '../shared/http';
 
-const CommandHandlers = [CreateEventHandler, UpdateEventHandler];
+const CommandHandlers = [
+    CreateEventHandler, 
+    UpdateEventHandler,
+    PublishEventHandler,
+    CancelEventHandler,
+    ArchiveEventHandler,
+];
 const QueryHandlers = [FindOneEventHandler, FindPaginatedEventsHandler];
-const Controllers = [CreateEventController, FindOneEventController, FindPaginatedEventsController, UpdateEventController];
+const Controllers = [
+    CreateEventController,
+    FindOneEventController,
+    FindPaginatedEventsController,
+    UpdateEventController,
+    PublishEventController,
+    CancelEventController,
+    ArchiveEventController,
+];
 const Services = [EventSlugService, ResourceSerializer];
 
 @Module({
