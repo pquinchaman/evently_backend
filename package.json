@@ -1,6 +1,6 @@
 {
   "name": "evently-backend",
-  "version": "1.5.0",
+  "version": "2.0.0",
   "description": "Backend for Evently - Event Invitation Platform",
   "author": "",
   "private": true,
@@ -37,6 +37,8 @@
     "bcrypt": "^5.1.1",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
+    "date-fns": "^4.1.0",
+    "date-fns-tz": "^3.2.0",
     "dotenv": "^16.4.5",
     "mysql2": "^3.11.5",
     "passport": "^0.7.0",

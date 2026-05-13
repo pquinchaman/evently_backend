@@ -40,7 +40,7 @@ export class FindPaginatedEventsRequestDto {
 
     /**
      * Campo por el cual ordenar
-     * Ejemplos: 'eventDate', 'title', 'createdAt'
+     * Ejemplos: 'startsAt', 'title', 'createdAt'
      */
     @IsOptional()
     @IsString()

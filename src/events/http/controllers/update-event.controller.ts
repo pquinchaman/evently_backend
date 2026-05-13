@@ -14,7 +14,7 @@ import {
     AuthenticatedUser,
 } from '../../../shared/security';
 import { NoContentSuccess } from '../../../shared/http';
-import { parseDateOnly } from '../../../shared/utils/date.utils';
+import { EventSchedulePayloadResolver } from '../resolvers/event-schedule-payload.resolver';
 
 /**
  * Controller para actualizar un evento existente.
@@ -40,6 +40,7 @@ import { parseDateOnly } from '../../../shared/utils/date.utils';
 export class UpdateEventController {
     constructor(
         private readonly commandBus: CommandBus,
+        private readonly scheduleResolver: EventSchedulePayloadResolver,
     ) {}
 
     @Patch(':id')
@@ -49,6 +50,16 @@ export class UpdateEventController {
         @Body() dto: UpdateEventRequestDto,
         @CurrentUser() user: AuthenticatedUser,
     ): Promise<void> {
+        // Resolver y validar el scheduling
+        const schedule = this.scheduleResolver.resolveUpdate({
+            startDate: dto.startDate,
+            startTime: dto.startTime,
+            timeZone: dto.timeZone,
+            hasEndSchedule: dto.hasEndSchedule,
+            endDate: dto.endDate,
+            endTime: dto.endTime,
+        });
+
         await this.commandBus.execute(
             new UpdateEventCommand({
                 id,
@@ -56,7 +67,9 @@ export class UpdateEventController {
                 updatedById: user.userId,
                 title: dto.title,
                 eventType: dto.eventType,
-                eventDate: dto.eventDate ? parseDateOnly(dto.eventDate) : undefined,
+                startsAt: schedule?.startsAt,
+                endsAt: schedule?.endsAt,
+                timeZone: schedule?.timeZone,
                 locationName: dto.locationName,
                 locationAddress: dto.locationAddress,
                 description: dto.description,

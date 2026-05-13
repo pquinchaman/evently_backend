@@ -12,7 +12,6 @@ import { UserEntity } from './user.entity';
 import { InvitationGroupEntity } from './invitation-group.entity';
 import { EventType } from '../enums/event-type.enum';
 import { EventStatus } from '../enums/event-status.enum';
-import { dateOnlyTransformer } from '../../shared/utils/date.utils';
 
 @Entity('events')
 export class EventEntity {
@@ -44,12 +43,14 @@ export class EventEntity {
     })
     status: EventStatus;
 
-    @Column({
-        name: 'event_date',
-        type: 'date',
-        transformer: dateOnlyTransformer
-    })
-    eventDate: Date;
+    @Column({ name: 'starts_at', type: 'datetime' })
+    startsAt: Date;
+
+    @Column({ name: 'ends_at', type: 'datetime', nullable: true })
+    endsAt: Date | null;
+
+    @Column({ name: 'time_zone', type: 'varchar', length: 100 })
+    timeZone: string;
 
     @Column({ name: 'location_name', type: 'varchar', length: 255, nullable: true })
     locationName: string;

@@ -134,8 +134,16 @@ export class UpdateEventHandler extends UpdateEntityHandler<
             updateData.eventType = payload.eventType;
         }
 
-        if (payload.eventDate !== undefined) {
-            updateData.eventDate = payload.eventDate;
+        if (payload.startsAt !== undefined) {
+            updateData.startsAt = payload.startsAt;
+        }
+
+        if (payload.endsAt !== undefined) {
+            updateData.endsAt = payload.endsAt;
+        }
+
+        if (payload.timeZone !== undefined) {
+            updateData.timeZone = payload.timeZone;
         }
 
         if (payload.locationName !== undefined) {

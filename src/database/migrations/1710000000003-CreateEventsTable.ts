@@ -36,8 +36,24 @@ export class CreateEventsTable1710000000002 implements MigrationInterface {
                         default: "'wedding'",
                     },
                     {
-                        name: 'event_date',
-                        type: 'date',
+                        name: 'status',
+                        type: 'enum',
+                        enum: ['draft', 'published', 'cancelled', 'archived'],
+                        default: "'draft'",
+                    },
+                    {
+                        name: 'starts_at',
+                        type: 'datetime',
+                    },
+                    {
+                        name: 'ends_at',
+                        type: 'datetime',
+                        isNullable: true,
+                    },
+                    {
+                        name: 'time_zone',
+                        type: 'varchar',
+                        length: '100',
                     },
                     {
                         name: 'location_name',

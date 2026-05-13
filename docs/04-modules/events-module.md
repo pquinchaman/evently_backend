@@ -24,6 +24,7 @@ El módulo `events` concentra los casos de uso del agregado Event disponibles en
 - Actualización de eventos (edición de propiedades)
 - Listado paginado de eventos por usuario autenticado
 - Detalle de evento
+- **Scheduling con timezone**: fecha y hora de inicio obligatorias, fin opcional y persistencia en UTC
 - **Sistema de estados del ciclo de vida**: draft, published, cancelled, archived
 - **Transiciones de estado controladas** con validaciones
 
@@ -36,6 +37,7 @@ src/events/
 ├── http/
 │   ├── controllers/
 │   ├── requests/
+│   ├── resolvers/
 │   └── responses/
 ├── services/
 ├── events.module.ts
@@ -48,20 +50,26 @@ src/events/
 2. El slug del evento debe ser único.
 3. La creación y actualización se resuelven mediante commands.
 4. El listado se resuelve mediante query paginada.
-5. **Estados del evento**: Los eventos tienen un ciclo de vida controlado:
+5. El scheduling del evento se persiste en UTC y conserva la zona horaria IANA original en `timeZone`.
+6. Crear un evento requiere `startDate`, `startTime` y `timeZone`.
+7. Si `hasEndSchedule` es `true`, entonces `endDate` y `endTime` son obligatorios y el fin debe ser posterior al inicio.
+8. Las actualizaciones que modifican scheduling deben enviar una combinación coherente de campos y se validan en `EventSchedulePayloadResolver`.
+9. **Estados del evento**: Los eventos tienen un ciclo de vida controlado:
    - `draft` (por defecto): borrador inicial, editable, no visible públicamente
    - `published`: publicado y visible, información final
    - `cancelled`: evento cancelado, información visible pero marcado como cancelado
    - `archived`: archivado después del evento o cancelación, solo lectura
-6. **Transiciones de estado permitidas**:
+10. **Transiciones de estado permitidas**:
    - draft → published (mediante `POST /events/:id/publish`)
    - published → cancelled (mediante `POST /events/:id/cancel`)
    - draft/published/cancelled → archived (mediante `POST /events/:id/archive`)
-7. Solo el propietario del evento puede realizar transiciones de estado.
+11. Solo el propietario del evento puede realizar transiciones de estado.
 
 ## Convenciones aplicadas
 
 - Request DTO y Response DTO por caso de uso.
+- `EventSchedulePayloadResolver` centraliza validación HTTP y composición del payload temporal.
+- `date-fns` y `date-fns-tz` se usan como base de conversión entre hora local del evento y UTC.
 - Declaración local de `EventEntity` en el módulo.
 - Uso de CQRS con handlers específicos.
 - Serialización paginada en el borde HTTP.
@@ -71,6 +79,7 @@ src/events/
 - Eliminación de eventos (`DELETE /api/events/:id`)
 - Dashboard de eventos (`GET /api/events/:id/dashboard`)
 - Página pública del evento (`GET /public/events/:slug`)
+- Tests unitarios e integración del flujo de scheduling con timezone y DST
 - Aplicar restricciones de estado:
   - Eventos en draft no deben ser visibles públicamente
   - Eventos publicados deben ser inmutables (solo cancelar o archivar)

@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, MinLength, MaxLength, IsEnum, IsDateString, IsOptional, IsBoolean } from 'class-validator';
+import { IsNotEmpty, IsString, MinLength, MaxLength, IsEnum, IsDateString, IsOptional, IsBoolean, Matches } from 'class-validator';
 import { EventType } from '../../../domain/enums/event-type.enum';
 
 export class CreateEventRequestDto {
@@ -14,7 +14,35 @@ export class CreateEventRequestDto {
 
     @IsNotEmpty()
     @IsDateString()
-    eventDate: string;
+    startDate: string;
+
+    @IsNotEmpty()
+    @IsString()
+    @Matches(/^([01]\d|2[0-3]):([0-5]\d)$/, {
+        message: 'startTime must be in HH:mm format (24-hour)',
+    })
+    startTime: string;
+
+    @IsNotEmpty()
+    @IsString()
+    @MinLength(1)
+    @MaxLength(100)
+    timeZone: string;
+
+    @IsOptional()
+    @IsBoolean()
+    hasEndSchedule?: boolean;
+
+    @IsOptional()
+    @IsDateString()
+    endDate?: string;
+
+    @IsOptional()
+    @IsString()
+    @Matches(/^([01]\d|2[0-3]):([0-5]\d)$/, {
+        message: 'endTime must be in HH:mm format (24-hour)',
+    })
+    endTime?: string;
 
     @IsOptional()
     @IsString()

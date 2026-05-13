@@ -4,6 +4,8 @@ Backend de Evently construido con NestJS, TypeScript, TypeORM y MySQL.
 
 Este README ahora funciona como punto de entrada breve. La documentación operativa y técnica se está centralizando en `docs/`.
 
+Versión actual del backend: `2.0.0`.
+
 ## Inicio rápido
 
 ```bash
@@ -26,12 +28,14 @@ Base URL local:
 ## Estado actual
 
 - Auth: implementado
-- Events: implementado parcialmente
+- Events: implementado (CRUD + estados + scheduling con timezone)
 - Guests: pendiente
 - RSVP: pendiente
 - Public: pendiente
 
 Para el detalle vigente, ver [docs/07-status/implementation-status.md](./docs/07-status/implementation-status.md).
+
+Los seeders locales crean un usuario administrador y un usuario organizador de desarrollo. Ver [docs/06-operations/database-and-seeders.md](./docs/06-operations/database-and-seeders.md).
 
 ## Documentación
 

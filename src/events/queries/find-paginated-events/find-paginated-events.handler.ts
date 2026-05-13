@@ -95,7 +95,7 @@ export class FindPaginatedEventsHandler extends FindPaginatedEntityHandler<
     protected applyDefaultSorting(
         qb: SelectQueryBuilder<EventEntity>,
     ): void {
-        qb.orderBy('event.eventDate', 'DESC').addOrderBy(
+        qb.orderBy('event.startsAt', 'DESC').addOrderBy(
             'event.createdAt',
             'DESC',
         );

@@ -10,6 +10,7 @@ export class UserSeeder extends Seeder<UserEntity> {
         const environment = process.env.NODE_ENV || 'local';
         const users: DeepPartial<UserEntity>[] = [];
 
+
         // Usuario de prueba para desarrollo
         if (environment === 'local' || environment === 'development') {
             const hashedPassword = await bcrypt.hash('8t=RCVL)', 10);
@@ -20,6 +21,17 @@ export class UserSeeder extends Seeder<UserEntity> {
                 fullName: 'Admin User',
                 email: 'admin@evently.com',
                 passwordHash: hashedPassword,
+            });
+
+            // Usuario organizador de ejemplo
+            const organizerPassword = await bcrypt.hash('organizador123', 10);
+            users.push({
+                id: '550e8400-e29b-41d4-a716-446655440002',
+                firstName: 'Patricio',
+                lastName: 'Quinchaman',
+                fullName: 'Patricio Quinchaman',
+                email: 'patricio.quinchaman@evently.com',
+                passwordHash: organizerPassword,
             });
         }
 

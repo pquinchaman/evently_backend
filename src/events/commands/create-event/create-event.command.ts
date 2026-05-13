@@ -4,7 +4,9 @@ import { EventType } from '../../../domain/enums/event-type.enum';
 export interface CreateEventCommandPayload {
     title: string;
     eventType: EventType;
-    eventDate: Date;
+    startsAt: Date;
+    endsAt: Date | null;
+    timeZone: string;
     locationName?: string;
     locationAddress?: string;
     description?: string;

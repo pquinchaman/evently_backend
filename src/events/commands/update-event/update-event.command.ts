@@ -5,7 +5,9 @@ export interface UpdateEventCommandPayload {
     id: string;
     title?: string;
     eventType?: EventType;
-    eventDate?: Date;
+    startsAt?: Date;
+    endsAt?: Date | null;
+    timeZone?: string;
     locationName?: string;
     locationAddress?: string;
     description?: string;

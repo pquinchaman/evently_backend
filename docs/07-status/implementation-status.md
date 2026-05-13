@@ -5,7 +5,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 ## Estado general
 
 - Auth: implementado
-- Events: implementado (CRUD + estados del ciclo de vida)
+- Events: implementado (CRUD + estados del ciclo de vida + scheduling con timezone)
 - Guests: pendiente
 - RSVP: pendiente
 - Public: pendiente (página pública del evento y RSVP público)
@@ -21,10 +21,10 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 
 ### Events
 
-- `POST /api/events` - Crear evento con estado draft (201 envelope)
+- `POST /api/events` - Crear evento con scheduling y estado draft (201 envelope)
 - `GET /api/events` - Listado paginado (200 envelope)
 - `GET /api/events/:id` - Detalle de evento (200 envelope)
-- `PATCH /api/events/:id` - Actualizar evento (204 no-content)
+- `PATCH /api/events/:id` - Actualizar evento y su scheduling (204 no-content)
 - `POST /api/events/:id/publish` - Publicar evento (200 envelope)
 - `POST /api/events/:id/cancel` - Cancelar evento (200 envelope)
 - `POST /api/events/:id/archive` - Archivar evento (200 envelope)
@@ -40,6 +40,16 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 - Paginación para listado de eventos
 - Refresh tokens con rotación
 - Validaciones automáticas de configuración HTTP
+- `EventSchedulePayloadResolver` para centralizar validación y normalización temporal en Events
+- Persistencia temporal en UTC con conservación de `timeZone` IANA por evento
+- Conversión de timezone basada en `date-fns` y `date-fns-tz`
+
+## Contrato vigente de scheduling en Events
+
+- `POST /api/events` requiere `startDate`, `startTime` y `timeZone`
+- `hasEndSchedule` habilita fin opcional mediante `endDate` y `endTime`
+- El backend responde con `startsAt`, `endsAt` y `timeZone` como representación canónica del scheduling
+- El scheduling se valida en el borde HTTP y se persiste en UTC para consistencia transversal
 
 ## Modelo de dominio vigente para invitados
 
@@ -96,6 +106,5 @@ Este documento debe actualizarse cuando ocurra cualquiera de estos cambios:
 
 ### Eventos
 
-- Modelado de zonas horarias para soportar eventos en múltiples regiones.
-- Centralización de cálculos de fechas en el backend para garantizar consistencia entre clientes.
+- Cobertura automatizada del scheduling con casos de timezone y DST.
 - Soporte para horarios recurrentes y excepciones en eventos.

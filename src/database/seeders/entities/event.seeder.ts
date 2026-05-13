@@ -2,7 +2,8 @@ import { Repository, DeepPartial } from 'typeorm';
 import { Seeder } from '../config/seeder';
 import { EventEntity } from '../../../domain/entities/event.entity';
 import { EventType } from '../../../domain/enums/event-type.enum';
-import { parseDateOnly } from '../../../shared/utils/date.utils';
+import { composeScheduleDateTime } from '../../../shared/utils/scheduling.utils';
+import { EventStatus } from '../../../domain/enums/event-status.enum';
 
 export class EventSeeder extends Seeder<EventEntity> {
     protected entity = EventEntity;
@@ -18,7 +19,10 @@ export class EventSeeder extends Seeder<EventEntity> {
                 title: 'Boda de José & María',
                 slug: 'jose-y-maria',
                 eventType: EventType.WEDDING,
-                eventDate: parseDateOnly('2027-01-12'),
+                status: EventStatus.PUBLISHED,
+                startsAt: composeScheduleDateTime('2027-01-12', '18:00', 'America/Lima'),
+                endsAt: composeScheduleDateTime('2027-01-12', '23:30', 'America/Lima'),
+                timeZone: 'America/Lima',
                 locationName: 'Hacienda Santa Rosa',
                 locationAddress: 'Carretera Principal KM 45, Ciudad',
                 description: 'Nos complace invitarte a nuestra boda',

@@ -27,6 +27,9 @@ import { ArchiveEventController } from './http/controllers/archive-event.control
 import { EventSlugService } from './services/event-slug.service';
 import { ResourceSerializer } from '../shared/http';
 
+// Resolvers
+import { EventSchedulePayloadResolver } from './http/resolvers/event-schedule-payload.resolver';
+
 const CommandHandlers = [
     CreateEventHandler, 
     UpdateEventHandler,
@@ -45,6 +48,7 @@ const Controllers = [
     ArchiveEventController,
 ];
 const Services = [EventSlugService, ResourceSerializer];
+const Resolvers = [EventSchedulePayloadResolver];
 
 @Module({
     imports: [
@@ -52,7 +56,7 @@ const Services = [EventSlugService, ResourceSerializer];
         TypeOrmModule.forFeature([EventEntity]),
     ],
     controllers: [...Controllers],
-    providers: [...CommandHandlers, ...QueryHandlers, ...Services],
+    providers: [...CommandHandlers, ...QueryHandlers, ...Services, ...Resolvers],
     exports: [],
 })
 export class EventsModule {}

@@ -5,6 +5,30 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [2.0.0] - 2026-05-13
+
+Release mayor por cambio incompatible en el contrato de scheduling del módulo de eventos.
+
+### Agregado
+
+- Scheduling de eventos con fecha, hora y zona horaria IANA en los endpoints `POST /api/events` y `PATCH /api/events/:id`
+- Persistencia de `starts_at`, `ends_at` y `time_zone` en la entidad de eventos
+- Resolver `EventSchedulePayloadResolver` para centralizar validación, normalización y composición del payload de scheduling
+- Utilidades timezone-aware basadas en `date-fns` y `date-fns-tz` para conversión UTC/local
+- Usuario organizador de desarrollo en el seeder local del backend
+
+### Cambiado
+
+- El contrato de eventos deja de usar el enfoque date-only y ahora normaliza scheduling a UTC conservando la timezone IANA del evento
+- Los DTOs de respuesta de eventos exponen `startsAt`, `endsAt` y `timeZone` como representación canónica temporal
+- La migración base de eventos consolida columnas de scheduling y `status` desde la creación de la tabla
+- Documentación operativa y del módulo de eventos actualizada para reflejar reglas de scheduling, timezone y seeders
+
+### Removido
+
+- Uso del campo legado `event_date` en la creación y actualización de eventos
+- Conversión manual de scheduling apoyada en `Intl` dentro del flujo principal del backend
+
 ## [1.5.0] - 2026-05-08
 
 ### Agregado
