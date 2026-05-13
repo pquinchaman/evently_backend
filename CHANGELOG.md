@@ -5,6 +5,45 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [2.1.0] - 2026-05-13
+
+Release minor con nueva funcionalidad de cálculo temporal en DTOs de respuesta.
+
+### Agregado
+
+- Función `calculateDaysRemaining()` en `src/shared/utils/scheduling.utils.ts`
+  - Calcula días de calendario restantes hasta el inicio del evento
+  - Usa la timezone del evento como referencia única para ambas fechas
+  - Normaliza fechas a inicio de día para cálculo consistente
+  - Puede retornar valores negativos si el evento ya pasó
+  - Parámetro opcional `now` para facilitar testing
+
+- Campo `daysRemaining: number` en DTOs de respuesta de eventos
+  - Agregado a `EventListItemResponseDto`
+  - Agregado a `EventDetailResponseDto`
+  - Cálculo automático vía decorador `@Transform`
+  - Siempre presente en respuestas (no nullable)
+
+### Cambiado
+
+- Imports de `date-fns` en `scheduling.utils.ts` ahora incluyen:
+  - `startOfDay`: Para normalizar fechas a inicio de día
+  - `differenceInDays`: Para calcular diferencia en días de calendario
+
+### Mejorado
+
+- **Consistencia temporal**: Eliminación de discrepancias cuando cliente y evento están en zonas horarias diferentes
+- **Centralización**: Lógica de cálculo temporal ahora vive exclusivamente en backend
+- **Precisión**: Cálculo de días siempre usa la misma referencia temporal (timezone del evento)
+- **Separación de responsabilidades**: Frontend consume valores temporales sin lógica de negocio
+
+### Técnico
+
+- La función `calculateDaysRemaining` usa `toZonedTime` para convertir tanto `startsAt` como `now` a la timezone del evento antes de calcular
+- El cálculo considera días de calendario, no tiempo real transcurrido
+- Compatible con eventos pasados, presentes y futuros
+- No requiere cambios en entidades ni migraciones (campo derivado, no persistido)
+
 ## [2.0.0] - 2026-05-13
 
 Release mayor por cambio incompatible en el contrato de scheduling del módulo de eventos.

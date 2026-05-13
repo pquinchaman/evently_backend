@@ -54,22 +54,24 @@ src/events/
 6. Crear un evento requiere `startDate`, `startTime` y `timeZone`.
 7. Si `hasEndSchedule` es `true`, entonces `endDate` y `endTime` son obligatorios y el fin debe ser posterior al inicio.
 8. Las actualizaciones que modifican scheduling deben enviar una combinación coherente de campos y se validan en `EventSchedulePayloadResolver`.
-9. **Estados del evento**: Los eventos tienen un ciclo de vida controlado:
+9. **Días restantes calculados**: Los DTOs de respuesta (`EventListItemResponseDto` y `EventDetailResponseDto`) incluyen el campo `daysRemaining` calculado automáticamente en el backend usando la timezone del evento como referencia única.
+10. **Estados del evento**: Los eventos tienen un ciclo de vida controlado:
    - `draft` (por defecto): borrador inicial, editable, no visible públicamente
    - `published`: publicado y visible, información final
    - `cancelled`: evento cancelado, información visible pero marcado como cancelado
    - `archived`: archivado después del evento o cancelación, solo lectura
-10. **Transiciones de estado permitidas**:
+11. **Transiciones de estado permitidas**:
    - draft → published (mediante `POST /events/:id/publish`)
    - published → cancelled (mediante `POST /events/:id/cancel`)
    - draft/published/cancelled → archived (mediante `POST /events/:id/archive`)
-11. Solo el propietario del evento puede realizar transiciones de estado.
+12. Solo el propietario del evento puede realizar transiciones de estado.
 
 ## Convenciones aplicadas
 
 - Request DTO y Response DTO por caso de uso.
 - `EventSchedulePayloadResolver` centraliza validación HTTP y composición del payload temporal.
 - `date-fns` y `date-fns-tz` se usan como base de conversión entre hora local del evento y UTC.
+- **Cálculo de días restantes**: Utilidad `calculateDaysRemaining()` en `scheduling.utils.ts` calcula días de calendario usando la timezone del evento, integrada vía decorador `@Transform` en DTOs de respuesta.
 - Declaración local de `EventEntity` en el módulo.
 - Uso de CQRS con handlers específicos.
 - Serialización paginada en el borde HTTP.

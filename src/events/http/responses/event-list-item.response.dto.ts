@@ -1,4 +1,5 @@
 import { Expose, Transform } from 'class-transformer';
+import { calculateDaysRemaining } from '../../../shared/utils/scheduling.utils';
 
 /**
  * DTO de respuesta para items de evento en listados y paginación.
@@ -74,4 +75,15 @@ export class EventListItemResponseDto {
 
     @Expose()
     rsvpEnabled: boolean;
+
+    /**
+     * Días de calendario restantes hasta el inicio del evento.
+     * Calculado en la timezone del evento para consistencia temporal.
+     * Puede ser negativo si el evento ya pasó.
+     */
+    @Expose()
+    @Transform(({ obj }) => {
+        return calculateDaysRemaining(obj.startsAt, obj.timeZone);
+    })
+    daysRemaining: number;
 }

@@ -111,7 +111,17 @@ Este documento contiene ejemplos representativos del contrato HTTP uniforme.
   "data": [
     {
       "id": "evt_1",
-      "title": "Evento 1"
+      "title": "Boda de Ana y Luis",
+      "slug": "boda-ana-luis",
+      "eventType": "wedding",
+      "status": "published",
+      "startsAt": "2026-06-15T23:00:00.000Z",
+      "endsAt": "2026-06-16T04:00:00.000Z",
+      "timeZone": "America/Santiago",
+      "locationName": "Hacienda Los Alamos",
+      "rsvpEnabled": true,
+      "createdAt": "2026-03-18T14:00:00.000Z",
+      "daysRemaining": 89
     }
   ],
   "meta": {
@@ -124,6 +134,14 @@ Este documento contiene ejemplos representativos del contrato HTTP uniforme.
   "path": "/api/events?page=1&limit=10"
 }
 ```
+
+### Nota sobre daysRemaining
+
+El campo `daysRemaining` es calculado automáticamente por el backend:
+- Usa la timezone del evento como referencia única
+- Representa días de calendario hasta el evento
+- Puede ser negativo si el evento ya pasó
+- Garantiza consistencia temporal independiente del cliente
 
 ## Referencias
 

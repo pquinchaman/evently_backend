@@ -1,5 +1,5 @@
 import { toZonedTime, fromZonedTime } from 'date-fns-tz';
-import { format, parse } from 'date-fns';
+import { format, parse, startOfDay, differenceInDays } from 'date-fns';
 
 /**
  * Utilidades para manejo de scheduling de eventos con zonas horarias.
@@ -148,4 +148,43 @@ export function extractLocalDateTime(
     const timeStr = format(zonedDate, 'HH:mm');
 
     return { date: dateStr, time: timeStr };
+}
+
+/**
+ * Calcula días de calendario restantes hasta el inicio del evento.
+ * 
+ * Usa la timezone del evento como referencia para normalizar ambas fechas
+ * (startsAt y now) a inicio del día y calcular diferencia en días.
+ * 
+ * Esto garantiza consistencia temporal: independientemente de la timezone
+ * del cliente que consulte, el cálculo siempre usa la timezone del evento.
+ *
+ * @param startsAt - Date UTC del inicio del evento
+ * @param timeZone - Zona horaria IANA del evento
+ * @param now - Date de referencia (por defecto: new Date())
+ * @returns Número de días de calendario hasta el evento (puede ser negativo si ya pasó)
+ *
+ * @example
+ * ```typescript
+ * // Evento el 2026-05-20 18:30 America/Lima
+ * // Consultado el 2026-05-15 10:00 America/Lima
+ * const days = calculateDaysRemaining(startsAt, 'America/Lima');
+ * // Retorna 5 (días de calendario: 15, 16, 17, 18, 19 → 20)
+ * ```
+ */
+export function calculateDaysRemaining(
+    startsAt: Date,
+    timeZone: string,
+    now: Date = new Date(),
+): number {
+    // Convertir ambas fechas a la timezone del evento
+    const eventDateInZone = toZonedTime(startsAt, timeZone);
+    const nowInZone = toZonedTime(now, timeZone);
+    
+    // Normalizar ambas a inicio del día
+    const eventDayStart = startOfDay(eventDateInZone);
+    const todayStart = startOfDay(nowInZone);
+    
+    // Calcular diferencia en días de calendario
+    return differenceInDays(eventDayStart, todayStart);
 }

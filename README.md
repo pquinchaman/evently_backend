@@ -4,7 +4,7 @@ Backend de Evently construido con NestJS, TypeScript, TypeORM y MySQL.
 
 Este README ahora funciona como punto de entrada breve. La documentación operativa y técnica se está centralizando en `docs/`.
 
-Versión actual del backend: `2.0.0`.
+Versión actual del backend: `2.1.0`.
 
 ## Inicio rápido
 

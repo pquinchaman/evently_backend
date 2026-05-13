@@ -43,6 +43,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 - `EventSchedulePayloadResolver` para centralizar validación y normalización temporal en Events
 - Persistencia temporal en UTC con conservación de `timeZone` IANA por evento
 - Conversión de timezone basada en `date-fns` y `date-fns-tz`
+- **Cálculo de días restantes**: Campo `daysRemaining` calculado automáticamente en DTOs de respuesta usando timezone del evento
 
 ## Contrato vigente de scheduling en Events
 
@@ -50,6 +51,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 - `hasEndSchedule` habilita fin opcional mediante `endDate` y `endTime`
 - El backend responde con `startsAt`, `endsAt` y `timeZone` como representación canónica del scheduling
 - El scheduling se valida en el borde HTTP y se persiste en UTC para consistencia transversal
+- **Desde v2.1.0**: Los DTOs de respuesta incluyen `daysRemaining` (número entero de días de calendario hasta el evento, calculado en timezone del evento)
 
 ## Modelo de dominio vigente para invitados
 
