@@ -71,7 +71,10 @@ export class CreateInvitationGroupHandler
 
             await this.createInitialRsvp(invitationGroup, manager);
 
-            return invitationGroup;
+            return manager.findOne(InvitationGroupEntity, {
+                where: { id: invitationGroup.id },
+                relations: { guests: true, rsvp: true },
+            }) as Promise<InvitationGroupEntity>;
         });
     }
 

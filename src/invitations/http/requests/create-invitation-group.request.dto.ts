@@ -8,6 +8,7 @@ import {
     IsString,
     MaxLength,
     Min,
+    ValidateIf,
     ValidateNested,
 } from 'class-validator';
 import { GuestAgeGroup } from '../../../domain/enums/guest-age-group.enum';
@@ -22,12 +23,14 @@ export class PrimaryGuestRequestDto {
     @IsEnum(GuestAgeGroup)
     ageGroup?: GuestAgeGroup;
 
-    @IsOptional()
+    @ValidateIf((o) => !o.phone)
+    @IsNotEmpty({ message: 'Provide at least one contact method: email or phone' })
     @IsEmail()
     @MaxLength(255)
     email?: string;
 
-    @IsOptional()
+    @ValidateIf((o) => !o.email)
+    @IsNotEmpty({ message: 'Provide at least one contact method: email or phone' })
     @IsString()
     @MaxLength(20)
     phone?: string;

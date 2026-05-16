@@ -5,6 +5,26 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [3.0.0] - 2026-05-16
+
+Alineación del contrato de respuesta del módulo de invitaciones y endurecimiento de la validación de contacto del grupo.
+
+### Breaking Changes
+
+- `POST /events/:eventId/invitation-groups` ahora retorna el mismo shape que `GET /events/:eventId/invitation-groups`: incluye `primaryGuestName`, `rsvpStatus` y `guestCount`; ya no retorna `updatedAt` ni `archivedAt`
+- `primaryGuest.email` y `primaryGuest.phone` dejan de ser independientemente opcionales: se requiere al menos uno de los dos; enviar ambos vacíos retorna 400
+
+### Cambiado
+
+- `InvitationGroupResponseDto` unificado: absorbe los campos y transforms del antiguo `InvitationGroupListItemResponseDto`
+- `FindInvitationGroupsController` usa `InvitationGroupResponseDto` en lugar del DTO de lista eliminado
+- `CreateInvitationGroupHandler` recarga la entidad con relaciones `{ guests, rsvp }` al final de la transacción para que los `@Transform` del DTO puedan derivar `primaryGuestName`, `rsvpStatus` y `guestCount`
+- `PrimaryGuestRequestDto`: `email` y `phone` usan `@ValidateIf` para requerir al menos uno; eliminado `@IsOptional` individual
+
+### Removido
+
+- `InvitationGroupListItemResponseDto` y su archivo `invitation-group-list-item.response.dto.ts` (fusionado en `InvitationGroupResponseDto`)
+
 ## [2.2.0] - 2026-05-15
 
 Refactoring de diseño del módulo de invitaciones: simplificación del modelo de datos, alineación terminológica y renaming del módulo.

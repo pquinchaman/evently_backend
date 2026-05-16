@@ -1,13 +1,6 @@
 import { Expose, Transform } from 'class-transformer';
 import { toIsoTimestamp } from '../../../shared/utils/date.utils';
 
-/**
- * DTO de respuesta para grupo de invitación.
- *
- * Representa la vista del grupo de invitación después de su creación o consulta.
- * Solo incluye propiedades marcadas con @Expose() gracias a excludeExtraneousValues
- * en el serializador.
- */
 export class InvitationGroupResponseDto {
     @Expose()
     id: string;
@@ -25,14 +18,25 @@ export class InvitationGroupResponseDto {
     openCompanionCapacity: number;
 
     @Expose()
+    @Transform(({ obj }) => {
+        if (!obj.guests || obj.guests.length === 0) return null;
+        const primary = obj.guests.find((g: any) => g.isGroupContact);
+        return primary?.fullName ?? obj.guests[0]?.fullName ?? null;
+    })
+    primaryGuestName: string | null;
+
+    @Expose()
+    @Transform(({ obj }) => obj.rsvp?.status ?? 'pending')
+    rsvpStatus: string;
+
+    @Expose()
+    @Transform(({ obj }) => {
+        if (!obj.guests) return 0;
+        return obj.guests.filter((g: any) => !g.removedAt).length;
+    })
+    guestCount: number;
+
+    @Expose()
     @Transform(toIsoTimestamp)
     createdAt: string;
-
-    @Expose()
-    @Transform(toIsoTimestamp)
-    updatedAt: string;
-
-    @Expose()
-    @Transform(toIsoTimestamp)
-    archivedAt: string | null;
 }

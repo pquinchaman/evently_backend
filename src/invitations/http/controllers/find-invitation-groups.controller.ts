@@ -14,7 +14,7 @@ import {
 } from '../../../shared/security';
 import { ResourceSerializer, SuccessMessage } from '../../../shared/http';
 import { FindInvitationGroupsQuery } from '../../queries/find-invitation-groups/find-invitation-groups.query';
-import { InvitationGroupListItemResponseDto } from '../responses/invitation-group-list-item.response.dto';
+import { InvitationGroupResponseDto } from '../responses/invitation-group.response.dto';
 
 @Controller('events/:eventId/invitation-groups')
 @UseGuards(JwtAuthGuard)
@@ -30,7 +30,7 @@ export class FindInvitationGroupsController {
     async findAll(
         @Param('eventId') eventId: string,
         @CurrentUser() user: AuthenticatedUser,
-    ): Promise<InvitationGroupListItemResponseDto[]> {
+    ): Promise<InvitationGroupResponseDto[]> {
         const invitationGroups = await this.queryBus.execute(
             new FindInvitationGroupsQuery({
                 eventId,
@@ -40,7 +40,7 @@ export class FindInvitationGroupsController {
 
         return this.serializer.serializeCollection(
             invitationGroups,
-            InvitationGroupListItemResponseDto,
-        ) as InvitationGroupListItemResponseDto[];
+            InvitationGroupResponseDto,
+        ) as InvitationGroupResponseDto[];
     }
 }
