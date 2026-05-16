@@ -24,8 +24,6 @@ Campos relevantes:
 
 - `invitationCode`
 - `invitationLabel`
-- `contactEmail`
-- `contactPhone`
 - `openCompanionCapacity`
 - `archivedAt`
 

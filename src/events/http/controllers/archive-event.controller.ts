@@ -11,7 +11,7 @@ import {
     CurrentUser,
     AuthenticatedUser,
 } from '../../../shared/security';
-import { ResourceSerializer } from '../../../shared/http';
+import { ResourceSerializer, SuccessMessage } from '../../../shared/http';
 import { EventDetailResponseDto } from '../responses/event-detail.response.dto';
 
 /**
@@ -33,6 +33,7 @@ export class ArchiveEventController {
     ) {}
 
     @Post(':id/archive')
+    @SuccessMessage('Event archived successfully')
     async archive(
         @Param('id') id: string,
         @CurrentUser() user: AuthenticatedUser,

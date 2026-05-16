@@ -5,6 +5,28 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [2.2.0] - 2026-05-15
+
+Refactoring de diseño del módulo de invitaciones: simplificación del modelo de datos, alineación terminológica y renaming del módulo.
+
+### Cambiado
+
+- Módulo renombrado de `GuestsModule` (`src/guests/`) a `InvitationsModule` (`src/invitations/`) para reflejar correctamente su propósito: gestionar la unidad completa de invitación (grupo, guests y RSVP)
+- Método `createPrimaryGuest` renombrado a `createGroupContact` en `CreateInvitationGroupHandler` para alinear con la terminología del dominio (`isGroupContact`)
+- Comentarios del handler actualizados para hacer explícita la correspondencia entre `primaryGuest` (API) e `isGroupContact` (dominio)
+- Documentación del módulo actualizada: `docs/04-modules/guests-module.md` → `docs/04-modules/invitations-module.md`
+
+### Removido
+
+- Campos `contactEmail` y `contactPhone` de `InvitationGroupEntity`, migration, request DTO, response DTOs y payload del comando
+- Lógica de fallback silencioso que copiaba email/phone del `primaryGuest` al grupo cuando los campos de contacto del grupo no se proveían
+- Sección "Canal de Contacto del Grupo" del formulario de creación en el frontend
+- Campos `contactEmail` y `contactPhone` de los tipos frontend `InvitationGroup` y `CreateInvitationGroupPayload`
+
+### Decisión de diseño
+
+`contactEmail` y `contactPhone` eran redundantes: el dominio define que el contacto del grupo es el `Guest` con `isGroupContact: true`, que ya posee sus propios campos `email` y `phone`. Mantener ambos creaba dos fuentes de verdad que podían divergir silenciosamente.
+
 ## [2.1.0] - 2026-05-13
 
 Release minor con nueva funcionalidad de cálculo temporal en DTOs de respuesta.

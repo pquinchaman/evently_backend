@@ -6,7 +6,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 
 - Auth: implementado
 - Events: implementado (CRUD + estados del ciclo de vida + scheduling con timezone)
-- Guests: pendiente
+- Invitations: implementado MVP (creación y listado de invitation groups)
 - RSVP: pendiente
 - Public: pendiente (página pública del evento y RSVP público)
 
@@ -28,6 +28,11 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 - `POST /api/events/:id/publish` - Publicar evento (200 envelope)
 - `POST /api/events/:id/cancel` - Cancelar evento (200 envelope)
 - `POST /api/events/:id/archive` - Archivar evento (200 envelope)
+
+### Invitations
+
+- `POST /api/events/:eventId/invitation-groups` - Crear grupo de invitación con guest contacto y RSVP inicial (201 envelope)
+- `GET /api/events/:eventId/invitation-groups` - Listar grupos de invitación del evento con información resumida (200 envelope)
 
 ## Convenciones ya activas en código
 
@@ -53,7 +58,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 - El scheduling se valida en el borde HTTP y se persiste en UTC para consistencia transversal
 - **Desde v2.1.0**: Los DTOs de respuesta incluyen `daysRemaining` (número entero de días de calendario hasta el evento, calculado en timezone del evento)
 
-## Modelo de dominio vigente para invitados
+## Modelo de dominio vigente para invitaciones
 
 El modelo vigente documentado hoy es:
 
@@ -61,17 +66,20 @@ El modelo vigente documentado hoy es:
 - `InvitationGroup` 1:N `Guest`
 - `InvitationGroup` 1:1 `Rsvp`
 
-Fuente canónica actual:
+Implementación activa hoy en código:
 
-- [Guest Management Domain](../03-domain/guest-management-domain.md)
+- Creación autenticada de grupos de invitación por evento (POST)
+- Listado de grupos de invitación por evento (GET)
+- Creación transaccional del guest contacto del grupo (`isGroupContact: true`)
+- Creación automática del RSVP inicial en estado `pending`
 
-## Próximos módulos previstos
+Documentación MVP:
 
-- Guest Groups / Invitation Groups
-- Guests
-- RSVP administrativo
-- Public event page (con restricción de solo eventos publicados)
-- Public RSVP (solo para eventos publicados, no cancelados ni archivados)
+- [Guest Management MVP](../06-operations/guest-management-mvp.md)
+
+Fuente canónica del módulo:
+
+- [Invitations Module](../04-modules/invitations-module.md)
 
 ## Funcionalidad pendiente en Events
 

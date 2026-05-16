@@ -1,0 +1,182 @@
+import {
+    ForbiddenException,
+    Injectable,
+    NotFoundException,
+} from '@nestjs/common';
+import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
+import { DataSource, EntityManager } from 'typeorm';
+import { EventEntity } from '../../../domain/entities/event.entity';
+import { GuestEntity } from '../../../domain/entities/guest.entity';
+import { InvitationGroupEntity } from '../../../domain/entities/invitation-group.entity';
+import { RsvpEntity } from '../../../domain/entities/rsvp.entity';
+import { GuestAgeGroup } from '../../../domain/enums/guest-age-group.enum';
+import { RsvpStatus } from '../../../domain/enums/rsvp-status.enum';
+import {
+    CreateInvitationGroupCommand,
+    CreateInvitationGroupCommandPayload,
+} from './create-invitation-group.command';
+import { InvitationCodeService } from '../../services/invitation-code.service';
+
+interface CreateInvitationGroupContext {
+    invitationCode: string;
+    openCompanionCapacity: number;
+}
+
+/**
+ * Handler para crear un grupo de invitación con su guest contacto y RSVP inicial.
+ *
+ * Este handler implementa un caso de uso compuesto que crea una unidad de invitación
+ * válida completa en una sola transacción:
+ * 1. Valida que el evento exista y pertenezca al usuario autenticado
+ * 2. Genera un código de invitación único
+ * 3. Crea el grupo de invitación
+ * 4. Crea el guest contacto del grupo (isGroupContact: true) — corresponde al campo primaryGuest del request
+ * 5. Crea el RSVP inicial en estado pending
+ *
+ * Este es un custom handler, no usa CreateEntityHandler base porque el caso de uso
+ * no es crear una entidad aislada sino un agregado inicial válido que debe cumplir
+ * las invariantes del dominio desde su creación.
+ */
+@Injectable()
+@CommandHandler(CreateInvitationGroupCommand)
+export class CreateInvitationGroupHandler
+    implements
+        ICommandHandler<CreateInvitationGroupCommand, InvitationGroupEntity>
+{
+    constructor(
+        private readonly invitationCodeService: InvitationCodeService,
+        private readonly dataSource: DataSource,
+    ) {}
+
+    async execute(
+        command: CreateInvitationGroupCommand,
+    ): Promise<InvitationGroupEntity> {
+        const { payload } = command;
+
+        return this.dataSource.transaction(async (manager) => {
+            await this.ensureCanCreate(payload, manager);
+
+            const context = await this.resolveCreationContext(
+                payload,
+                manager,
+            );
+
+            const invitationGroup = await this.createInvitationGroup(
+                payload,
+                context,
+                manager,
+            );
+
+            await this.createGroupContact(payload, invitationGroup, manager);
+
+            await this.createInitialRsvp(invitationGroup, manager);
+
+            return invitationGroup;
+        });
+    }
+
+    /**
+     * Valida que el evento exista y pertenezca al usuario autenticado.
+     */
+    private async ensureCanCreate(
+        payload: CreateInvitationGroupCommandPayload,
+        entityManager: EntityManager,
+    ): Promise<void> {
+        const repository = entityManager.getRepository(EventEntity);
+
+        const event = await repository.findOne({
+            where: { id: payload.eventId },
+        });
+
+        if (!event) {
+            throw new NotFoundException(
+                `Event with id ${payload.eventId} not found`,
+            );
+        }
+
+        if (event.ownerId !== payload.ownerId) {
+            throw new ForbiddenException(
+                'You can only create invitation groups for your own events',
+            );
+        }
+    }
+
+    /**
+     * Resuelve el contexto de creación generando el código único de invitación.
+     */
+    private async resolveCreationContext(
+        payload: CreateInvitationGroupCommandPayload,
+        entityManager: EntityManager,
+    ): Promise<CreateInvitationGroupContext> {
+        const invitationCode =
+            await this.invitationCodeService.generateUnique(entityManager);
+
+        return {
+            invitationCode,
+            openCompanionCapacity: payload.openCompanionCapacity ?? 0,
+        };
+    }
+
+    /**
+     * Crea el grupo de invitación con los datos proporcionados.
+     */
+    private async createInvitationGroup(
+        payload: CreateInvitationGroupCommandPayload,
+        context: CreateInvitationGroupContext,
+        entityManager: EntityManager,
+    ): Promise<InvitationGroupEntity> {
+        const repository = entityManager.getRepository(InvitationGroupEntity);
+
+        const entity = repository.create({
+            eventId: payload.eventId,
+            invitationCode: context.invitationCode,
+            invitationLabel: payload.invitationLabel ?? null,
+            openCompanionCapacity: context.openCompanionCapacity,
+        });
+
+        return repository.save(entity);
+    }
+
+    /**
+     * Crea el guest contacto del grupo (isGroupContact: true).
+     * Corresponde al campo primaryGuest del request.
+     */
+    private async createGroupContact(
+        payload: CreateInvitationGroupCommandPayload,
+        invitationGroup: InvitationGroupEntity,
+        entityManager: EntityManager,
+    ): Promise<GuestEntity> {
+        const repository = entityManager.getRepository(GuestEntity);
+
+        const guest = repository.create({
+            invitationGroupId: invitationGroup.id,
+            fullName: payload.primaryGuest.fullName,
+            ageGroup: payload.primaryGuest.ageGroup ?? GuestAgeGroup.ADULT,
+            email: payload.primaryGuest.email ?? null,
+            phone: payload.primaryGuest.phone ?? null,
+            isGroupContact: true,
+        });
+
+        return repository.save(guest);
+    }
+
+    /**
+     * Crea el RSVP inicial en estado pending con contadores en cero.
+     */
+    private async createInitialRsvp(
+        invitationGroup: InvitationGroupEntity,
+        entityManager: EntityManager,
+    ): Promise<RsvpEntity> {
+        const repository = entityManager.getRepository(RsvpEntity);
+
+        const rsvp = repository.create({
+            invitationGroupId: invitationGroup.id,
+            status: RsvpStatus.PENDING,
+            confirmedGuestCount: 0,
+            confirmedOpenCompanionCount: 0,
+            confirmedAt: null,
+        });
+
+        return repository.save(rsvp);
+    }
+}

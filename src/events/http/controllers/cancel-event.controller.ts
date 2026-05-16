@@ -11,7 +11,7 @@ import {
     CurrentUser,
     AuthenticatedUser,
 } from '../../../shared/security';
-import { ResourceSerializer } from '../../../shared/http';
+import { ResourceSerializer, SuccessMessage } from '../../../shared/http';
 import { EventDetailResponseDto } from '../responses/event-detail.response.dto';
 
 /**
@@ -33,6 +33,7 @@ export class CancelEventController {
     ) {}
 
     @Post(':id/cancel')
+    @SuccessMessage('Event cancelled successfully')
     async cancel(
         @Param('id') id: string,
         @CurrentUser() user: AuthenticatedUser,

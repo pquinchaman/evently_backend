@@ -29,7 +29,7 @@ Base URL local:
 
 - Auth: implementado
 - Events: implementado (CRUD + estados + scheduling con timezone)
-- Guests: pendiente
+- Guests: implementado MVP (creación y listado de invitation groups)
 - RSVP: pendiente
 - Public: pendiente
 
@@ -44,6 +44,7 @@ Los seeders locales crean un usuario administrador y un usuario organizador de d
 - [Arquitectura de módulos](./docs/02-architecture/module-architecture.md)
 - [Estructura del proyecto](./docs/02-architecture/project-structure.md)
 - [Guest Management Domain](./docs/03-domain/guest-management-domain.md)
+- [Guests Module](./docs/04-modules/guests-module.md)
 - [HTTP Response Contract](./docs/05-api/http-response-contract.md)
 - [Especificación MVP](../event-invitation-mvp-spec.md)
 - [**Guía de Versionado**](../VERSIONING-GUIDE.md) - Cuándo aumentar versión del package.json

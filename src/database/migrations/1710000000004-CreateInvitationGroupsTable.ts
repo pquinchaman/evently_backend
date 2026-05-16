@@ -32,18 +32,6 @@ export class CreateInvitationGroupsTable1710000000004 implements MigrationInterf
                         isNullable: true,
                     },
                     {
-                        name: 'contact_email',
-                        type: 'varchar',
-                        length: '255',
-                        isNullable: true,
-                    },
-                    {
-                        name: 'contact_phone',
-                        type: 'varchar',
-                        length: '20',
-                        isNullable: true,
-                    },
-                    {
                         name: 'open_companion_capacity',
                         type: 'int',
                         default: 0,

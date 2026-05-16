@@ -82,6 +82,7 @@ export function formatDateOnly(date: Date): string {
  * eventDate: Date;
  * ```
  */
+
 export const dateOnlyTransformer = {
     /**
      * Transforma Date a string YYYY-MM-DD antes de guardar en DB
@@ -90,7 +91,7 @@ export const dateOnlyTransformer = {
         if (!value) return null;
         return formatDateOnly(value);
     },
-    
+
     /**
      * Transforma string YYYY-MM-DD de DB a Date
      */
@@ -98,4 +99,10 @@ export const dateOnlyTransformer = {
         if (!value) return null;
         return parseDateOnly(value);
     },
+};
+
+export const toIsoTimestamp = ({ value }: { value: unknown }): string | null => {
+    if (!value) return null;
+    if (typeof value === 'string') return value;
+    return value instanceof Date ? value.toISOString() : new Date(value as string).toISOString();
 };

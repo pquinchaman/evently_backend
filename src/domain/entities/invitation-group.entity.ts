@@ -28,12 +28,6 @@ export class InvitationGroupEntity {
     @Column({ name: 'invitation_label', type: 'varchar', length: 150, nullable: true })
     invitationLabel: string | null;
 
-    @Column({ name: 'contact_email', type: 'varchar', length: 255, nullable: true })
-    contactEmail: string | null;
-
-    @Column({ name: 'contact_phone', type: 'varchar', length: 20, nullable: true })
-    contactPhone: string | null;
-
     @Column({ name: 'open_companion_capacity', type: 'int', default: 0 })
     openCompanionCapacity: number;
 
