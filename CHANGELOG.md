@@ -5,6 +5,31 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [3.1.0] - 2026-05-17
+
+Edición de grupos de invitación y guests — dos nuevos endpoints PATCH en el módulo de invitaciones.
+
+### Agregado
+
+- Endpoint `PATCH /api/invitation-groups/:id` — Edición de grupo de invitación
+  - Actualiza `invitationLabel` y `openCompanionCapacity`
+  - Valida ownership del evento a través de la relación `invitationGroup → event`
+  - Valida invariante de dominio: no permite reducir `openCompanionCapacity` por debajo de `rsvp.confirmedOpenCompanionCount` cuando el RSVP está confirmado
+- Endpoint `PATCH /api/guests/:id` — Edición de invitado nominal
+  - Actualiza `fullName`, `ageGroup`, `email` y `phone`
+  - Valida ownership a través de la cadena `guest → invitationGroup → event`
+  - Si el guest es `isGroupContact`, valida que el resultado final conserve al menos un medio de contacto (`email` o `phone`)
+  - Reutilizable para futuros guests adicionales (no es exclusivo del contacto principal)
+- `UpdateInvitationGroupCommand` y `UpdateInvitationGroupHandler` — extiende `UpdateEntityHandler`
+- `UpdateGuestCommand` y `UpdateGuestHandler` — extiende `UpdateEntityHandler`
+- `UpdateInvitationGroupController`, `UpdateInvitationGroupRequestDto`
+- `UpdateGuestController`, `UpdateGuestRequestDto`
+- `GuestResponseDto` — DTO de respuesta reutilizable para entidades `Guest`
+
+### Cambiado
+
+- `InvitationGroupResponseDto` ahora expone `primaryGuest` con datos completos del contacto del grupo (`id`, `fullName`, `ageGroup`, `email`, `phone`). Campo aditivo — no rompe consumidores existentes.
+
 ## [3.0.0] - 2026-05-16
 
 Alineación del contrato de respuesta del módulo de invitaciones y endurecimiento de la validación de contacto del grupo.

@@ -26,6 +26,27 @@ export class InvitationGroupResponseDto {
     primaryGuestName: string | null;
 
     @Expose()
+    @Transform(({ obj }) => {
+        if (!obj.guests || obj.guests.length === 0) return null;
+        const primary = obj.guests.find((g: any) => g.isGroupContact) ?? obj.guests[0];
+        if (!primary) return null;
+        return {
+            id: primary.id,
+            fullName: primary.fullName,
+            ageGroup: primary.ageGroup,
+            email: primary.email ?? null,
+            phone: primary.phone ?? null,
+        };
+    })
+    primaryGuest: {
+        id: string;
+        fullName: string;
+        ageGroup: string;
+        email: string | null;
+        phone: string | null;
+    } | null;
+
+    @Expose()
     @Transform(({ obj }) => obj.rsvp?.status ?? 'pending')
     rsvpStatus: string;
 

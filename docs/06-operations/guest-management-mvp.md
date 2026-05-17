@@ -53,7 +53,7 @@
   - `FindInvitationGroupsController`: GET endpoint
 - **Servicios:**
   - `InvitationCodeService`: Generación de códigos únicos
-- **Documentación:** Módulo documentado en `/evently_backend/docs/04-modules/guests-module.md`
+- **Documentación:** Módulo documentado en `/evently_backend/docs/04-modules/invitations-module.md`
 
 ---
 

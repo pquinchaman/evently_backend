@@ -12,6 +12,8 @@ El módulo `invitations` concentra los casos de uso para grupos de invitación, 
 
 - `POST /api/events/:eventId/invitation-groups` - Crear grupo de invitación
 - `GET /api/events/:eventId/invitation-groups` - Listar grupos de invitación del evento
+- `PATCH /api/invitation-groups/:id` - Editar grupo de invitación
+- `PATCH /api/guests/:id` - Editar invitado nominal
 
 ### Estado funcional
 
@@ -22,12 +24,17 @@ El módulo `invitations` concentra los casos de uso para grupos de invitación, 
 - Creación automática del RSVP inicial en estado `pending`
 - Persistencia transaccional del agregado inicial
 - Listado de grupos con relaciones cargadas (guests, rsvp)
+- Edición de grupos de invitación (`invitationLabel`, `openCompanionCapacity`) con validación de invariante de capacidad vs RSVP confirmado
+- Edición de invitados nominales (`fullName`, `ageGroup`, `email`, `phone`) con validación de contacto mínimo para el group contact
 
 ## Estructura del módulo
 
 ```text
 src/invitations/
 ├── commands/
+│   ├── create-invitation-group/
+│   ├── update-invitation-group/
+│   └── update-guest/
 ├── http/
 │   ├── controllers/
 │   ├── requests/
@@ -63,7 +70,7 @@ src/invitations/
 ## Reglas de negocio activas
 
 1. El acceso es autenticado mediante JWT.
-2. Solo el propietario del evento puede crear o listar invitation groups.
+2. Solo el propietario del evento puede crear, listar o editar invitation groups y guests.
 3. No se puede crear un invitation group para un evento inexistente.
 4. El payload requiere `primaryGuest.fullName`.
 5. `primaryGuest.ageGroup` es opcional y por defecto se resuelve como `adult`.
@@ -71,6 +78,9 @@ src/invitations/
 7. Cada creación inicializa exactamente un RSVP asociado al grupo.
 8. El RSVP inicial se crea con estado `pending` y contadores en cero.
 9. El listado excluye grupos archivados (`archivedAt IS NOT NULL`).
+10. No se puede reducir `openCompanionCapacity` por debajo de `rsvp.confirmedOpenCompanionCount` cuando el RSVP está confirmado.
+11. El guest con `isGroupContact: true` debe conservar al menos un medio de contacto (`email` o `phone`) después de una edición.
+12. La edición de guests verifica ownership a través de la cadena `guest → invitationGroup → event`.
 
 ## Convenciones aplicadas
 
@@ -81,11 +91,9 @@ src/invitations/
 
 ## Backlog inmediato del módulo
 
-- `PATCH /api/invitation-groups/:id` - Edición de grupo de invitación
 - Baja lógica o archivado de invitation groups
 - `POST /api/invitation-groups/:groupId/guests` - Alta de invitados nominales adicionales
 - `GET /api/invitation-groups/:groupId/guests` - Listado de invitados del grupo
-- `PATCH /api/guests/:id` - Edición de invitado
 - Baja lógica de invitados
 - RSVP administrativo para organizador
 - Validaciones de RSVP público condicionadas por estado del evento y `rsvpEnabled`

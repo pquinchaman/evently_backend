@@ -6,7 +6,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 
 - Auth: implementado
 - Events: implementado (CRUD + estados del ciclo de vida + scheduling con timezone)
-- Invitations: implementado MVP (creación y listado de invitation groups)
+- Invitations: implementado (creación, listado y edición de invitation groups y guests)
 - RSVP: pendiente
 - Public: pendiente (página pública del evento y RSVP público)
 
@@ -33,6 +33,8 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 
 - `POST /api/events/:eventId/invitation-groups` - Crear grupo de invitación con guest contacto y RSVP inicial (201 envelope)
 - `GET /api/events/:eventId/invitation-groups` - Listar grupos de invitación del evento con información resumida (200 envelope)
+- `PATCH /api/invitation-groups/:id` - Editar alias y capacidad de acompañantes del grupo (200 envelope)
+- `PATCH /api/guests/:id` - Editar datos de un invitado nominal (200 envelope)
 
 ## Convenciones ya activas en código
 
@@ -70,6 +72,8 @@ Implementación activa hoy en código:
 
 - Creación autenticada de grupos de invitación por evento (POST)
 - Listado de grupos de invitación por evento (GET)
+- Edición de grupo de invitación: `invitationLabel` y `openCompanionCapacity` (PATCH)
+- Edición de invitado nominal: `fullName`, `ageGroup`, `email`, `phone` (PATCH)
 - Creación transaccional del guest contacto del grupo (`isGroupContact: true`)
 - Creación automática del RSVP inicial en estado `pending`
 
