@@ -83,9 +83,10 @@ No forma parte del alcance base actual salvo en `EventEntity`, donde ya existe `
 
 1. Un `InvitationGroup` debe tener al menos un `Guest` activo.
 2. Solo un `Guest` activo por grupo puede ser `isGroupContact = true`.
-3. Existe un único `Rsvp` por grupo.
-4. Si `status = confirmed`, los contadores confirmados deben respetar los límites del grupo.
-5. Si `status = pending` o `declined`, los contadores confirmados deben ser cero.
+3. El guest con `isGroupContact = true` debe tener al menos un medio de contacto (`email` o `phone`).
+4. Existe un único `Rsvp` por grupo.
+5. Si `status = confirmed`, los contadores confirmados deben respetar los límites del grupo.
+6. Si `status = pending` o `declined`, los contadores confirmados deben ser cero.
 
 ## Flujos representativos
 
@@ -100,6 +101,47 @@ No forma parte del alcance base actual salvo en `EventEntity`, donde ya existe `
 - crear grupo con `openCompanionCapacity > 0`
 - crear guest nominal
 - crear RSVP inicial
+
+### Agregar guests adicionales a un grupo
+
+El group contact (`isGroupContact: true`) se crea automáticamente al crear el grupo. Los guests adicionales se agregan después como personas nominales del mismo grupo (pareja, hijos, etc.).
+
+Validaciones del handler:
+
+- el grupo debe existir y no estar archivado (`archivedAt IS NULL`)
+- el evento del grupo debe pertenecer al usuario autenticado
+- `fullName` es obligatorio
+- `ageGroup` es opcional; default `adult`
+- `email` y `phone` son completamente opcionales sin validación cruzada entre sí — los guests adicionales no son el punto de comunicación del grupo, solo se registran para control de asistencia nominal
+- no existe límite de guests nominales por grupo; la invariante del RSVP actúa como regulador natural al confirmar asistencia
+- se puede agregar a un grupo cuyo RSVP ya está confirmado — no viola ninguna invariante, solo amplía el techo para una futura actualización del RSVP
+
+Diferencia con el group contact:
+
+| | Group contact | Guest adicional |
+|---|---|---|
+| `isGroupContact` | `true` | `false` |
+| `fullName` | obligatorio | obligatorio |
+| `email` / `phone` | al menos uno requerido | completamente opcionales |
+| Creado por | `CreateInvitationGroupHandler` | `AddGuestHandler` |
+
+### Cambiar el contacto principal del grupo
+
+El contacto principal (`isGroupContact: true`) es el guest de referencia para coordinar el grupo. Puede cambiarse en cualquier momento mediante una operación dedicada.
+
+Validaciones:
+
+- el guest candidato debe pertenecer a un grupo del evento del usuario autenticado
+- el guest candidato debe tener al menos `email` o `phone`
+- la operación es atómica: se demota al contacto actual y se promueve al nuevo en la misma transacción
+- la operación es idempotente: si el guest ya es el contacto, no genera error ni efecto secundario
+
+Diferencia con la edición de datos:
+
+| Operación | Comando | Endpoint | Afecta |
+|---|---|---|---|
+| Editar datos | `UpdateGuestCommand` | `PATCH /guests/:id` | 1 guest |
+| Cambiar contacto | `PromoteGuestToContactCommand` | `PATCH /guests/:id/promote` | 2 guests (swap) |
 
 ### Confirmar RSVP público
 

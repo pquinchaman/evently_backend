@@ -13,7 +13,10 @@ El módulo `invitations` concentra los casos de uso para grupos de invitación, 
 - `POST /api/events/:eventId/invitation-groups` - Crear grupo de invitación
 - `GET /api/events/:eventId/invitation-groups` - Listar grupos de invitación del evento
 - `PATCH /api/invitation-groups/:id` - Editar grupo de invitación
+- `POST /api/invitation-groups/:groupId/guests` - Agregar invitado nominal al grupo
+- `GET /api/invitation-groups/:groupId/guests` - Listar invitados del grupo
 - `PATCH /api/guests/:id` - Editar invitado nominal
+- `PATCH /api/guests/:id/promote` - Promover invitado a contacto principal del grupo
 
 ### Estado funcional
 
@@ -24,8 +27,11 @@ El módulo `invitations` concentra los casos de uso para grupos de invitación, 
 - Creación automática del RSVP inicial en estado `pending`
 - Persistencia transaccional del agregado inicial
 - Listado de grupos con relaciones cargadas (guests, rsvp)
-- Edición de grupos de invitación (`invitationLabel`, `openCompanionCapacity`) con validación de invariante de capacidad vs RSVP confirmado
+- Alta de invitados nominales adicionales al grupo (`isGroupContact: false`)
+- Listado de guests del grupo (activos, ordenados por `isGroupContact DESC, createdAt ASC`)
 - Edición de invitados nominales (`fullName`, `ageGroup`, `email`, `phone`) con validación de contacto mínimo para el group contact
+- Edición de grupos de invitación (`invitationLabel`, `openCompanionCapacity`) con validación de invariante de capacidad vs RSVP confirmado
+- Promoción atómica de contacto principal del grupo con swap transaccional
 
 ## Estructura del módulo
 
@@ -34,12 +40,16 @@ src/invitations/
 ├── commands/
 │   ├── create-invitation-group/
 │   ├── update-invitation-group/
-│   └── update-guest/
+│   ├── add-guest/
+│   ├── update-guest/
+│   └── promote-guest-to-contact/
 ├── http/
 │   ├── controllers/
 │   ├── requests/
 │   └── responses/
 ├── queries/
+│   ├── find-invitation-groups/
+│   └── find-group-guests/
 ├── services/
 ├── invitations.module.ts
 └── index.ts
@@ -67,6 +77,23 @@ src/invitations/
 4. Se retornan los grupos activos (`archivedAt IS NULL`) con relaciones `guests` y `rsvp` cargadas.
 5. Orden: fecha de creación descendente.
 
+### Add guest to group
+
+1. El endpoint usa `JwtAuthGuard`.
+2. Se recibe `groupId` y el payload del nuevo guest.
+3. El handler valida que el grupo exista y no esté archivado (`archivedAt IS NULL`).
+4. El handler verifica ownership a través de `invitationGroup → event → ownerId`.
+5. Se crea el `GuestEntity` con `isGroupContact: false`.
+6. Se retorna el guest creado serializado con `GuestResponseDto`.
+
+### Find guests of group
+
+1. El endpoint usa `JwtAuthGuard`.
+2. Se recibe `groupId`.
+3. El handler verifica ownership a través de `invitationGroup → event → ownerId`.
+4. Se retornan solo los guests activos del grupo (`removedAt IS NULL`).
+5. Orden: `isGroupContact DESC, createdAt ASC` — el contacto principal aparece primero.
+
 ## Reglas de negocio activas
 
 1. El acceso es autenticado mediante JWT.
@@ -81,6 +108,28 @@ src/invitations/
 10. No se puede reducir `openCompanionCapacity` por debajo de `rsvp.confirmedOpenCompanionCount` cuando el RSVP está confirmado.
 11. El guest con `isGroupContact: true` debe conservar al menos un medio de contacto (`email` o `phone`) después de una edición.
 12. La edición de guests verifica ownership a través de la cadena `guest → invitationGroup → event`.
+13. Los guests adicionales (`isGroupContact: false`) solo requieren `fullName`; `email` y `phone` son completamente opcionales sin validación cruzada.
+14. No existe límite de guests nominales por grupo.
+15. Se pueden agregar guests a un grupo cuyo RSVP ya está en estado `confirmed` — no viola invariantes; solo amplía el techo nominal para una futura actualización del RSVP.
+16. El alta de guests solo es posible en grupos no archivados (`archivedAt IS NULL`).
+17. El listado de guests de un grupo retorna solo guests activos (`removedAt IS NULL`), ordenados por `isGroupContact DESC, createdAt ASC`.
+18. Para promover un guest a contacto principal: el guest debe tener al menos un medio de contacto (`email` o `phone`).
+19. La promoción es atómica: el contacto anterior pierde `isGroupContact` y el nuevo lo adquiere en la misma transacción.
+20. La promoción es idempotente: si el guest ya es el contacto principal, retorna sin error ni efecto secundario.
+21. Solo existe un guest con `isGroupContact: true` por grupo en todo momento.
+
+### Promote guest to group contact
+
+1. El endpoint usa `JwtAuthGuard`.
+2. Se recibe `guestId` vía path param.
+3. El handler busca el guest con relaciones `invitationGroup → event`.
+4. Valida ownership a través de `event.ownerId`.
+5. Si el guest ya es `isGroupContact: true`, retorna el guest sin efecto (idempotente).
+6. Valida que el guest candidato tenga al menos `email` o `phone`.
+7. Dentro de una transacción:
+   - Demota al contacto actual del grupo (`isGroupContact → false`).
+   - Promueve al guest indicado (`isGroupContact → true`).
+8. Retorna el guest actualizado serializado con `GuestResponseDto`.
 
 ## Convenciones aplicadas
 
@@ -88,15 +137,17 @@ src/invitations/
 - Declaración local de entidades en el módulo: `EventEntity`, `InvitationGroupEntity`, `GuestEntity`, `RsvpEntity`.
 - Serialización HTTP mediante `ResourceSerializer`.
 - Construcción del agregado inicial dentro de una transacción TypeORM.
+- Operaciones que afectan múltiples entidades de forma atómica (promote, create group) usan `DataSource.transaction()` directamente y no extienden los handlers base abstractos.
 
 ## Backlog inmediato del módulo
 
-- Baja lógica o archivado de invitation groups
-- `POST /api/invitation-groups/:groupId/guests` - Alta de invitados nominales adicionales
-- `GET /api/invitation-groups/:groupId/guests` - Listado de invitados del grupo
-- Baja lógica de invitados
+- Baja lógica de invitados nominales (`removedAt`)
 - RSVP administrativo para organizador
 - Validaciones de RSVP público condicionadas por estado del evento y `rsvpEnabled`
+
+## Backlog diferido
+
+- Baja lógica o archivado de invitation groups (`archivedAt`) — diferido, no bloquea ningún flujo activo
 
 ## Referencias
 

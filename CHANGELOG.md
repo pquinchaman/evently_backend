@@ -5,6 +5,26 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [3.2.0] - 2026-05-18
+
+Acción dedicada para cambio de contacto principal del grupo de invitación.
+
+### Agregado
+
+- Endpoint `PATCH /api/guests/:id/promote` — Promover invitado a contacto principal del grupo
+  - Swap atómico dentro de una transacción: demota al contacto actual (`isGroupContact: false`) y promueve al guest indicado (`isGroupContact: true`)
+  - Valida ownership a través de la cadena `guest → invitationGroup → event`
+  - Valida que el candidato tenga al menos un medio de contacto (`email` o `phone`)
+  - Idempotente: si el guest ya es el contacto principal, retorna el guest sin error
+- `PromoteGuestToContactCommand` y `PromoteGuestToContactHandler` — custom handler con transacción propia, no extiende la base abstracta
+- `PromoteGuestToContactController` registrado en `guests/:id/promote`
+
+### Decisión de diseño
+
+El cambio de contacto principal se modela como un comando propio en lugar de un campo en `UpdateGuestCommand` o `AddGuestCommand`. La operación afecta a dos entidades simultáneamente, tiene validaciones propias y es semánticamente distinta de editar datos de un invitado. Encapsularla en su propio comando refleja el lenguaje del dominio y mantiene `UpdateGuestCommand` y `AddGuestCommand` con responsabilidades simples.
+
+---
+
 ## [3.1.0] - 2026-05-17
 
 Edición de grupos de invitación y guests — dos nuevos endpoints PATCH en el módulo de invitaciones.

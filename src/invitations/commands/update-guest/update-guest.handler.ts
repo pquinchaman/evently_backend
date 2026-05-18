@@ -65,7 +65,7 @@ export class UpdateGuestHandler extends UpdateEntityHandler<
     }
 
     protected async mapToEntityData(
-        existingEntity: GuestEntity,
+        _existingEntity: GuestEntity,
         payload: UpdateGuestCommandPayload,
     ): Promise<DeepPartial<GuestEntity>> {
         const updateData: DeepPartial<GuestEntity> = {};

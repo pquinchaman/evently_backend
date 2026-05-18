@@ -26,5 +26,9 @@ export class GuestResponseDto {
 
     @Expose()
     @Transform(toIsoTimestamp)
+    createdAt: string;
+
+    @Expose()
+    @Transform(toIsoTimestamp)
     updatedAt: string;
 }

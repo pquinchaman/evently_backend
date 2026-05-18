@@ -11,15 +11,21 @@ import { ResourceSerializer } from '../shared/http';
 import { CreateInvitationGroupHandler } from './commands/create-invitation-group/create-invitation-group.handler';
 import { UpdateInvitationGroupHandler } from './commands/update-invitation-group/update-invitation-group.handler';
 import { UpdateGuestHandler } from './commands/update-guest/update-guest.handler';
+import { AddGuestHandler } from './commands/add-guest/add-guest.handler';
+import { PromoteGuestToContactHandler } from './commands/promote-guest-to-contact/promote-guest-to-contact.handler';
 
 // Queries
 import { FindInvitationGroupsHandler } from './queries/find-invitation-groups/find-invitation-groups.handler';
+import { FindGroupGuestsHandler } from './queries/find-group-guests/find-group-guests.handler';
 
 // Controllers
 import { CreateInvitationGroupController } from './http/controllers/create-invitation-group.controller';
 import { FindInvitationGroupsController } from './http/controllers/find-invitation-groups.controller';
 import { UpdateInvitationGroupController } from './http/controllers/update-invitation-group.controller';
 import { UpdateGuestController } from './http/controllers/update-guest.controller';
+import { AddGuestController } from './http/controllers/add-guest.controller';
+import { FindGroupGuestsController } from './http/controllers/find-group-guests.controller';
+import { PromoteGuestToContactController } from './http/controllers/promote-guest-to-contact.controller';
 
 // Services
 import { InvitationCodeService } from './services/invitation-code.service';
@@ -28,13 +34,18 @@ const CommandHandlers = [
     CreateInvitationGroupHandler,
     UpdateInvitationGroupHandler,
     UpdateGuestHandler,
+    AddGuestHandler,
+    PromoteGuestToContactHandler,
 ];
-const QueryHandlers = [FindInvitationGroupsHandler];
+const QueryHandlers = [FindInvitationGroupsHandler, FindGroupGuestsHandler];
 const Controllers = [
     CreateInvitationGroupController,
     FindInvitationGroupsController,
     UpdateInvitationGroupController,
     UpdateGuestController,
+    AddGuestController,
+    FindGroupGuestsController,
+    PromoteGuestToContactController,
 ];
 const Services = [InvitationCodeService, ResourceSerializer];
 
