@@ -49,8 +49,7 @@ export class CreateGuestsTable1710000000005 implements MigrationInterface {
                     },
                     {
                         name: 'will_attend',
-                        type: 'tinyint',
-                        width: 1,
+                        type: 'boolean',
                         isNullable: true,
                         default: null,
                     },

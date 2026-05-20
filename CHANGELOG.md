@@ -5,25 +5,37 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
-## [3.3.0] - 2026-05-19
+## [3.3.0] - 2026-05-20
 
-Módulo RSVP inicial, campo `willAttend` en invitados y filtros temporales/estado en listado de eventos.
+Módulo RSVP con endpoints de overview y detalle, registro de asistencia de invitados y filtros server-side en listado de eventos.
 
 ### Agregado
 
 - **Módulo `RsvpModule`** (`src/rsvp/`) — nuevo módulo de gestión de RSVP del organizador
-  - Endpoint `GET /api/rsvp/overview` — Resumen de RSVP de todos los eventos habilitados del usuario autenticado
+  - Endpoint `GET /api/rsvp/overview` — Resumen agregado de RSVP cross-event del usuario autenticado
     - Retorna eventos con `rsvpEnabled: true` en estado distinto de `archived`, ordenados por `startsAt DESC`
-    - Cada evento incluye sus invitation groups activos con guests no removidos y el RSVP del grupo
-    - Por cada guest expone: `guestId`, `fullName`, `ageGroup`, `isGroupContact`, `willAttend`
-    - Filtra grupos sin guests (solo expone eventos con al menos un grupo activo)
-  - `GetRsvpOverviewQuery` + `GetRsvpOverviewHandler`
-  - `RsvpOverviewEventItem`, `RsvpOverviewGroupItem`, `RsvpOverviewGuestItem` (interfaces de respuesta)
+    - Respuesta en formato de conteos agregados: `totalGuests`, `confirmedGuests`, `declinedGuests`, `pendingGuests`, `confirmedOpenCompanions`, `confirmationRate`
+    - Solo incluye eventos con al menos un grupo activo (`HAVING COUNT(group) > 0`)
+    - Consulta SQL agregada con `getRawMany()` — no carga entidades completas
+  - Endpoint `GET /api/rsvp/overview/:eventId` — Detalle de RSVP de un evento específico
+    - Retorna el evento con sus invitation groups activos, guests no removidos y el RSVP de cada grupo
+    - Valida ownership: solo el propietario del evento puede acceder al detalle
+    - Retorna 403 si el evento no pertenece al usuario autenticado, 404 si no existe
+  - `GetRsvpOverviewHandler` — query SQL agregada con `createQueryBuilder` + `getRawMany`
+  - `GetRsvpEventDetailHandler` — query ORM con relaciones completas (groups, guests, rsvp)
+  - Interfaces de respuesta: `RsvpEventSummaryItem` (overview), `RsvpEventDetailItem`, `RsvpOverviewGroupItem`, `RsvpOverviewGuestItem` (detail)
+
+- **Endpoint `PATCH /api/guests/:id/attendance`** — Registro de asistencia del invitado por el organizador
+  - Actualiza `willAttend: boolean | null` en el invitado indicado
+  - `null` revierte a "sin respuesta", `true` confirma asistencia, `false` rechaza
+  - Valida ownership a través de `guest → invitationGroup → event`
+  - `ConfirmGuestAttendanceCommand` + `ConfirmGuestAttendanceHandler`
+  - `ConfirmGuestAttendanceController` en `guests/:id/attendance`
+  - Retorna `GuestResponseDto` completo tras la actualización
 
 - **Campo `willAttend: boolean | null`** en `GuestEntity`
-  - Columna `will_attend` (`tinyint`, nullable, default `null`) en migración `CreateGuestsTable`
+  - Columna `will_attend` (`boolean`, nullable, default `null`) en migración `CreateGuestsTable`
   - `GuestResponseDto` ahora expone `willAttend` vía `@Expose()`
-  - `null` indica respuesta pendiente; `true`/`false` indica confirmación/rechazo
 
 - **Filtros opcionales en `GET /api/events`**
   - `?status=<EventStatus>` — filtra eventos por estado del ciclo de vida (`draft`, `published`, `cancelled`, `archived`)

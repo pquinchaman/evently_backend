@@ -7,7 +7,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 - Auth: implementado
 - Events: implementado (CRUD + estados del ciclo de vida + scheduling con timezone + filtros status/period)
 - Invitations: implementado (creación, listado y edición de invitation groups y guests)
-- RSVP: implementado parcialmente (resumen del organizador; flujo de respuesta del invitado pendiente)
+- RSVP: implementado (overview con conteos, detalle por evento, registro de asistencia del organizador; flujo público del invitado pendiente)
 - Public: pendiente (página pública del evento y RSVP público)
 
 ## Endpoints implementados
@@ -36,10 +36,12 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 - `PATCH /api/invitation-groups/:id` - Editar alias y capacidad de acompañantes del grupo (200 envelope)
 - `PATCH /api/guests/:id` - Editar datos de un invitado nominal (200 envelope)
 - `PATCH /api/guests/:id/promote` - Promover invitado a contacto principal del grupo (200 envelope)
+- `PATCH /api/guests/:id/attendance` - Registrar asistencia del invitado (`willAttend: boolean | null`) (200 envelope)
 
 ### RSVP
 
-- `GET /api/rsvp/overview` - Resumen de RSVP por organizador: eventos habilitados con sus grupos, guests y estado de RSVP (200 envelope)
+- `GET /api/rsvp/overview` - Resumen agregado cross-event: conteos de asistencia por evento (`totalGuests`, `confirmedGuests`, `declinedGuests`, `pendingGuests`, `confirmationRate`) (200 envelope)
+- `GET /api/rsvp/overview/:eventId` - Detalle de RSVP de un evento: grupos activos con guests y estado de RSVP por grupo (200 envelope)
 
 ## Convenciones ya activas en código
 
@@ -102,7 +104,7 @@ Fuente canónica del módulo:
 
 ## Funcionalidad pendiente en RSVP
 
-- **Respuesta del invitado**: `PATCH /api/rsvp/:code` para registrar confirmación/rechazo desde la vista pública
+- **Respuesta pública del invitado**: `PATCH /api/rsvp/:code` — confirmación/rechazo desde la página pública (sin autenticación)
 - **Vista pública del evento**: `GET /public/events/:slug` con información del evento y formulario de RSVP
 - **Tests de integración** del flujo completo de RSVP
 

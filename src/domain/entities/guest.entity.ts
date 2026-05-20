@@ -35,7 +35,7 @@ export class GuestEntity {
     @Column({ type: 'varchar', length: 20, nullable: true })
     phone: string | null;
 
-    @Column({ name: 'will_attend', type: 'tinyint', width: 1, nullable: true, default: null })
+    @Column({ name: 'will_attend', type: 'boolean', nullable: true, default: null })
     willAttend: boolean | null;
 
     @CreateDateColumn({ name: 'created_at' })

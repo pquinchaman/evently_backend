@@ -4,31 +4,38 @@ Este documento es la fuente canónica del módulo de RSVP.
 
 ## Propósito
 
-El módulo `rsvp` concentra los casos de uso de consulta y gestión de RSVP desde la perspectiva del organizador del evento.
+El módulo `rsvp` concentra los casos de uso de consulta y gestión de RSVP desde la perspectiva del organizador del evento. El flujo de respuesta pública del invitado pertenecerá al módulo `public` (pendiente).
 
 ## Alcance actual
 
 ### Endpoints implementados
 
-- `GET /api/rsvp/overview` - Resumen de RSVP de todos los eventos habilitados del usuario autenticado
+- `GET /api/rsvp/overview` — Resumen agregado cross-event con conteos de asistencia
+- `GET /api/rsvp/overview/:eventId` — Detalle de RSVP de un evento con grupos y guests
+
+El registro de asistencia del organizador (`PATCH /api/guests/:id/attendance`) vive en el módulo `invitations` junto al resto de operaciones sobre guests.
 
 ### Estado funcional
 
-- Consulta agregada de RSVP por organizador: retorna todos los eventos con `rsvpEnabled: true` en estado distinto de `archived`, ordenados por fecha de inicio descendente
-- Por cada evento expone los invitation groups activos con sus guests no removidos y el estado de RSVP del grupo
-- El campo `willAttend` de cada guest refleja la intención de asistencia registrada
+- Consulta de lista resumida: conteos de asistencia por evento (`totalGuests`, `confirmedGuests`, `declinedGuests`, `pendingGuests`, `confirmedOpenCompanions`, `confirmationRate`) — implementada como SQL agregado con `getRawMany()`
+- Consulta de detalle por evento: grupos activos con guests no removidos y estado de RSVP del grupo
+- El campo `willAttend` de cada guest refleja la intención de asistencia registrada por el organizador
 
 ## Estructura del módulo
 
 ```text
 src/rsvp/
 ├── queries/
-│   └── get-rsvp-overview/
-│       ├── get-rsvp-overview.query.ts
-│       └── get-rsvp-overview.handler.ts
+│   ├── get-rsvp-overview/
+│   │   ├── get-rsvp-overview.query.ts
+│   │   └── get-rsvp-overview.handler.ts
+│   └── get-rsvp-event-detail/
+│       ├── get-rsvp-event-detail.query.ts
+│       └── get-rsvp-event-detail.handler.ts
 ├── http/
 │   ├── controllers/
-│   │   └── get-rsvp-overview.controller.ts
+│   │   ├── get-rsvp-overview.controller.ts
+│   │   └── get-rsvp-event-detail.controller.ts
 │   └── responses/
 │       └── rsvp-overview.response.dto.ts
 └── rsvp.module.ts
@@ -37,11 +44,29 @@ src/rsvp/
 ## Contrato de respuesta — `GET /api/rsvp/overview`
 
 ```typescript
-RsvpOverviewEventItem {
+RsvpEventSummaryItem {
     eventId: string
     eventTitle: string
-    eventStartsAt: string          // ISO 8601 UTC
-    eventTimeZone: string          // IANA timezone
+    eventStartsAt: string              // ISO 8601 UTC
+    eventTimeZone: string              // IANA timezone
+    eventLocationName: string | null
+    totalGuests: number
+    confirmedGuests: number            // willAttend === true
+    declinedGuests: number             // willAttend === false
+    pendingGuests: number              // willAttend === null
+    confirmedOpenCompanions: number    // sum(rsvp.confirmedOpenCompanionCount) de grupos confirmed
+    confirmationRate: number           // round(confirmed / total * 100), 0 si total === 0
+}
+```
+
+## Contrato de respuesta — `GET /api/rsvp/overview/:eventId`
+
+```typescript
+RsvpEventDetailItem {
+    eventId: string
+    eventTitle: string
+    eventStartsAt: string
+    eventTimeZone: string
     eventLocationName: string | null
     groups: RsvpOverviewGroupItem[]
 }
@@ -51,9 +76,9 @@ RsvpOverviewGroupItem {
     invitationLabel: string | null
     invitationCode: string
     openCompanionCapacity: number
-    rsvpStatus: RsvpStatus         // pending | confirmed | declined
+    rsvpStatus: RsvpStatus             // pending | confirmed | declined
     confirmedOpenCompanionCount: number
-    confirmedAt: string | null     // ISO 8601 UTC
+    confirmedAt: string | null         // ISO 8601 UTC
     guests: RsvpOverviewGuestItem[]
 }
 
@@ -62,27 +87,35 @@ RsvpOverviewGuestItem {
     fullName: string
     ageGroup: GuestAgeGroup
     isGroupContact: boolean
-    willAttend: boolean | null     // null = sin respuesta, true = asistirá, false = no asistirá
+    willAttend: boolean | null         // null = sin respuesta, true = asistirá, false = no asistirá
 }
 ```
 
 ## Reglas de negocio activas
 
+### `GET /api/rsvp/overview`
 1. El acceso es autenticado mediante JWT.
 2. Solo se retornan eventos del usuario autenticado (`ownerId`).
 3. Solo se retornan eventos con `rsvpEnabled: true`.
-4. Los eventos en estado `archived` quedan excluidos del overview.
-5. Solo se exponen invitation groups no archivados (`archivedAt IS NULL`).
-6. Solo se exponen guests no removidos (`removedAt IS NULL`).
-7. Los eventos sin grupos activos quedan excluidos de la respuesta.
-8. El orden es `startsAt DESC` por evento y `createdAt ASC` por grupo e invitado.
-9. Si un grupo no tiene RSVP asociado, `rsvpStatus` se resuelve como `pending` y `confirmedOpenCompanionCount` como `0`.
+4. Los eventos en estado `archived` quedan excluidos.
+5. Solo se incluyen eventos con al menos un invitation group activo (`HAVING COUNT(group) > 0`).
+6. El orden es `startsAt DESC`.
+7. Implementado como SQL agregado — no carga entidades completas.
+
+### `GET /api/rsvp/overview/:eventId`
+1. El acceso es autenticado mediante JWT.
+2. Valida ownership: retorna 403 si el evento no pertenece al usuario autenticado.
+3. Retorna 404 si el evento no existe o está archivado.
+4. Solo expone invitation groups no archivados (`archivedAt IS NULL`).
+5. Solo expone guests no removidos (`removedAt IS NULL`).
+6. El orden es `createdAt ASC` para grupos e invitados.
+7. Si un grupo no tiene RSVP asociado, `rsvpStatus` se resuelve como `pending` y `confirmedOpenCompanionCount` como `0`.
 
 ## Backlog inmediato del módulo
 
-- Registro de respuesta de RSVP desde el invitado (`PATCH /api/rsvp/:code`)
-- Resumen público del evento con código de invitación
-- Tests de integración del flujo de RSVP (pendiente → confirmado / rechazado)
+- Respuesta pública del invitado: `PATCH /api/rsvp/:code` (sin autenticación, módulo `public`)
+- Página pública del evento: `GET /public/events/:slug`
+- Tests de integración del flujo de RSVP
 
 ## Referencias
 

@@ -17,6 +17,7 @@ El módulo `invitations` concentra los casos de uso para grupos de invitación, 
 - `GET /api/invitation-groups/:groupId/guests` - Listar invitados del grupo
 - `PATCH /api/guests/:id` - Editar invitado nominal
 - `PATCH /api/guests/:id/promote` - Promover invitado a contacto principal del grupo
+- `PATCH /api/guests/:id/attendance` - Registrar asistencia del invitado (`willAttend: boolean | null`)
 
 ### Estado funcional
 
@@ -32,6 +33,7 @@ El módulo `invitations` concentra los casos de uso para grupos de invitación, 
 - Edición de invitados nominales (`fullName`, `ageGroup`, `email`, `phone`) con validación de contacto mínimo para el group contact
 - Edición de grupos de invitación (`invitationLabel`, `openCompanionCapacity`) con validación de invariante de capacidad vs RSVP confirmado
 - Promoción atómica de contacto principal del grupo con swap transaccional
+- Registro de asistencia del invitado (`willAttend`) con validación de ownership
 
 ## Estructura del módulo
 
@@ -42,7 +44,8 @@ src/invitations/
 │   ├── update-invitation-group/
 │   ├── add-guest/
 │   ├── update-guest/
-│   └── promote-guest-to-contact/
+│   ├── promote-guest-to-contact/
+│   └── confirm-guest-attendance/
 ├── http/
 │   ├── controllers/
 │   ├── requests/

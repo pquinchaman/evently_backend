@@ -26,4 +26,5 @@ export class UpdateGuestRequestDto {
     @IsString()
     @MaxLength(20)
     phone?: string | null;
+
 }
