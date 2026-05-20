@@ -27,7 +27,7 @@ export class CreateGuestsTable1710000000005 implements MigrationInterface {
                     {
                         name: 'age_group',
                         type: 'enum',
-                        enum: ['adult', 'child'],
+                        enum: ['child', 'teen', 'adult', 'senior'],
                         default: "'adult'",
                     },
                     {

@@ -41,7 +41,7 @@ Representa una persona nominal invitada.
 Campos relevantes:
 
 - `fullName`
-- `ageGroup`
+- `ageGroup` — `child` (0–12) | `teen` (13–17) | `adult` (18–64) | `senior` (65+); default `adult`
 - `isGroupContact`
 - `email`
 - `phone`
@@ -111,7 +111,7 @@ Validaciones del handler:
 - el grupo debe existir y no estar archivado (`archivedAt IS NULL`)
 - el evento del grupo debe pertenecer al usuario autenticado
 - `fullName` es obligatorio
-- `ageGroup` es opcional; default `adult`
+- `ageGroup` es opcional; default `adult` si no se provee
 - `email` y `phone` son completamente opcionales sin validación cruzada entre sí — los guests adicionales no son el punto de comunicación del grupo, solo se registran para control de asistencia nominal
 - no existe límite de guests nominales por grupo; la invariante del RSVP actúa como regulador natural al confirmar asistencia
 - se puede agregar a un grupo cuyo RSVP ya está confirmado — no viola ninguna invariante, solo amplía el techo para una futura actualización del RSVP

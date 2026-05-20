@@ -5,6 +5,26 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [3.4.0] - 2026-05-20
+
+Granularidad de rangos etarios en invitados y analítica avanzada del dashboard.
+
+### Agregado
+
+- **Enum `GuestAgeGroup` expandido a 4 valores** — `child` (0–12), `teen` (13–17), `adult` (18–64), `senior` (65+)
+  - Migración `CreateGuestsTable` actualizada para aceptar los 4 valores en la columna `age_group`
+  - Permite segmentación etaria completa en el formulario de invitados
+- **Campos de desglose etario en `DashboardEventItem`** — `seniorsCount`, `teensCount` (se suman a los existentes `adultsCount`, `childrenCount`, `confirmedOpenCompanions`)
+  - Calculados con `SUM(CASE WHEN guest.age_group = '...' ...)` en `GetDashboardHandler`
+- **Endpoint `GET /api/dashboard/response-speed`** — velocidad de respuesta promedio por evento
+  - Devuelve el tiempo promedio en horas entre la creación del grupo y la confirmación del RSVP
+- **Endpoint `GET /api/dashboard/weekday-activity`** — distribución de RSVPs por día de la semana
+  - Retorna conteo de respuestas RSVP agrupadas por día (Lunes–Domingo)
+- **Endpoint `GET /api/dashboard/guest-growth`** — crecimiento diario de invitados en los últimos 30 días
+  - Serie temporal con `date` y `count` por cada día con al menos un invitado creado
+
+---
+
 ## [3.3.0] - 2026-05-20
 
 Módulo RSVP con endpoints de overview y detalle, registro de asistencia de invitados y filtros server-side en listado de eventos.
