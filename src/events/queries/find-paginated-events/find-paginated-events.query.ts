@@ -1,4 +1,5 @@
 import { EventType } from '../../../domain/enums/event-type.enum';
+import { EventStatus } from '../../../domain/enums/event-status.enum';
 import { FindPaginatedEntityQueryLike } from '../../../shared/cqrs';
 
 /**
@@ -24,6 +25,16 @@ export interface FindPaginatedEventsFilters {
      * Filtrar por estado de RSVP habilitado/deshabilitado
      */
     rsvpEnabled?: boolean;
+
+    /**
+     * Filtrar por estado del ciclo de vida del evento
+     */
+    status?: EventStatus;
+
+    /**
+     * Filtrar por dimensión temporal: upcoming (startsAt > NOW()) o past (startsAt <= NOW())
+     */
+    period?: 'upcoming' | 'past';
 }
 
 /**

@@ -10,6 +10,7 @@ import {
     Min,
 } from 'class-validator';
 import { EventType } from '../../../domain/enums/event-type.enum';
+import { EventStatus } from '../../../domain/enums/event-status.enum';
 
 /**
  * DTO para los parámetros de query de la búsqueda paginada de eventos.
@@ -79,4 +80,20 @@ export class FindPaginatedEventsRequestDto {
     })
     @IsBoolean()
     rsvpEnabled?: boolean;
+
+    /**
+     * Filtrar por estado del ciclo de vida del evento
+     * Valores: draft, published, cancelled, archived
+     */
+    @IsOptional()
+    @IsEnum(EventStatus)
+    status?: EventStatus;
+
+    /**
+     * Filtrar por dimensión temporal relativa al momento actual
+     * upcoming: startsAt > NOW(), past: startsAt <= NOW()
+     */
+    @IsOptional()
+    @IsIn(['upcoming', 'past'])
+    period?: 'upcoming' | 'past';
 }

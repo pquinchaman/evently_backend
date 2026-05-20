@@ -22,7 +22,7 @@ El módulo `events` concentra los casos de uso del agregado Event disponibles en
 
 - Creación de eventos (con estado draft por defecto)
 - Actualización de eventos (edición de propiedades)
-- Listado paginado de eventos por usuario autenticado
+- Listado paginado de eventos por usuario autenticado con filtros: `search`, `eventType`, `rsvpEnabled`, `status`, `period`
 - Detalle de evento
 - **Scheduling con timezone**: fecha y hora de inicio obligatorias, fin opcional y persistencia en UTC
 - **Sistema de estados del ciclo de vida**: draft, published, cancelled, archived
@@ -55,16 +55,17 @@ src/events/
 7. Si `hasEndSchedule` es `true`, entonces `endDate` y `endTime` son obligatorios y el fin debe ser posterior al inicio.
 8. Las actualizaciones que modifican scheduling deben enviar una combinación coherente de campos y se validan en `EventSchedulePayloadResolver`.
 9. **Días restantes calculados**: Los DTOs de respuesta (`EventListItemResponseDto` y `EventDetailResponseDto`) incluyen el campo `daysRemaining` calculado automáticamente en el backend usando la timezone del evento como referencia única.
-10. **Estados del evento**: Los eventos tienen un ciclo de vida controlado:
+10. **Filtros opcionales en listado**: `GET /api/events` acepta `?status=<EventStatus>` para filtrar por estado del ciclo de vida y `?period=upcoming|past` para filtrar por dimensión temporal relativa (upcoming: startsAt > NOW, past: startsAt ≤ NOW). Ambos son combinables con `search`, `eventType` y `rsvpEnabled`.
+11. **Estados del evento**: Los eventos tienen un ciclo de vida controlado:
    - `draft` (por defecto): borrador inicial, editable, no visible públicamente
    - `published`: publicado y visible, información final
    - `cancelled`: evento cancelado, información visible pero marcado como cancelado
    - `archived`: archivado después del evento o cancelación, solo lectura
-11. **Transiciones de estado permitidas**:
+12. **Transiciones de estado permitidas**:
    - draft → published (mediante `POST /events/:id/publish`)
    - published → cancelled (mediante `POST /events/:id/cancel`)
    - draft/published/cancelled → archived (mediante `POST /events/:id/archive`)
-12. Solo el propietario del evento puede realizar transiciones de estado.
+13. Solo el propietario del evento puede realizar transiciones de estado.
 
 ## Convenciones aplicadas
 

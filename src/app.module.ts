@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
 import { EventsModule } from './events/events.module';
 import { InvitationsModule } from './invitations/invitations.module';
+import { RsvpModule } from './rsvp/rsvp.module';
 
 @Module({
     imports: [
@@ -28,6 +29,7 @@ import { InvitationsModule } from './invitations/invitations.module';
         AuthModule,
         EventsModule,
         InvitationsModule,
+        RsvpModule,
     ],
 })
 export class AppModule {}

@@ -5,6 +5,33 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [3.3.0] - 2026-05-19
+
+Módulo RSVP inicial, campo `willAttend` en invitados y filtros temporales/estado en listado de eventos.
+
+### Agregado
+
+- **Módulo `RsvpModule`** (`src/rsvp/`) — nuevo módulo de gestión de RSVP del organizador
+  - Endpoint `GET /api/rsvp/overview` — Resumen de RSVP de todos los eventos habilitados del usuario autenticado
+    - Retorna eventos con `rsvpEnabled: true` en estado distinto de `archived`, ordenados por `startsAt DESC`
+    - Cada evento incluye sus invitation groups activos con guests no removidos y el RSVP del grupo
+    - Por cada guest expone: `guestId`, `fullName`, `ageGroup`, `isGroupContact`, `willAttend`
+    - Filtra grupos sin guests (solo expone eventos con al menos un grupo activo)
+  - `GetRsvpOverviewQuery` + `GetRsvpOverviewHandler`
+  - `RsvpOverviewEventItem`, `RsvpOverviewGroupItem`, `RsvpOverviewGuestItem` (interfaces de respuesta)
+
+- **Campo `willAttend: boolean | null`** en `GuestEntity`
+  - Columna `will_attend` (`tinyint`, nullable, default `null`) en migración `CreateGuestsTable`
+  - `GuestResponseDto` ahora expone `willAttend` vía `@Expose()`
+  - `null` indica respuesta pendiente; `true`/`false` indica confirmación/rechazo
+
+- **Filtros opcionales en `GET /api/events`**
+  - `?status=<EventStatus>` — filtra eventos por estado del ciclo de vida (`draft`, `published`, `cancelled`, `archived`)
+  - `?period=upcoming|past` — filtra por dimensión temporal relativa: `upcoming` (startsAt > NOW) / `past` (startsAt ≤ NOW)
+  - Ambos filtros son independientes y combinables con los filtros existentes (`search`, `eventType`, `rsvpEnabled`)
+
+---
+
 ## [3.2.0] - 2026-05-18
 
 Acción dedicada para cambio de contacto principal del grupo de invitación.

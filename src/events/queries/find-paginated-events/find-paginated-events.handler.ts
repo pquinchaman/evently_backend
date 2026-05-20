@@ -68,6 +68,20 @@ export class FindPaginatedEventsHandler extends FindPaginatedEntityHandler<
             });
         }
 
+        // Filtrar por estado del ciclo de vida (opcional)
+        if (filters.status) {
+            qb.andWhere('event.status = :status', {
+                status: filters.status,
+            });
+        }
+
+        // Filtrar por dimensión temporal relativa al momento actual (opcional)
+        if (filters.period === 'upcoming') {
+            qb.andWhere('event.startsAt > :now', { now: new Date() });
+        } else if (filters.period === 'past') {
+            qb.andWhere('event.startsAt <= :now', { now: new Date() });
+        }
+
         // Búsqueda de texto (opcional)
         if (filters.search) {
             qb.andWhere(

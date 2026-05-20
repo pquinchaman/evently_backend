@@ -36,6 +36,8 @@ export class FindPaginatedEventsController {
                     search: dto.search,
                     eventType: dto.eventType,
                     rsvpEnabled: dto.rsvpEnabled,
+                    status: dto.status,
+                    period: dto.period,
                 },
             }),
         );

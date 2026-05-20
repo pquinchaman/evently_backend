@@ -5,9 +5,9 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 ## Estado general
 
 - Auth: implementado
-- Events: implementado (CRUD + estados del ciclo de vida + scheduling con timezone)
+- Events: implementado (CRUD + estados del ciclo de vida + scheduling con timezone + filtros status/period)
 - Invitations: implementado (creación, listado y edición de invitation groups y guests)
-- RSVP: pendiente
+- RSVP: implementado parcialmente (resumen del organizador; flujo de respuesta del invitado pendiente)
 - Public: pendiente (página pública del evento y RSVP público)
 
 ## Endpoints implementados
@@ -22,7 +22,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 ### Events
 
 - `POST /api/events` - Crear evento con scheduling y estado draft (201 envelope)
-- `GET /api/events` - Listado paginado (200 envelope)
+- `GET /api/events` - Listado paginado con filtros: `search`, `eventType`, `rsvpEnabled`, `status`, `period` (200 envelope)
 - `GET /api/events/:id` - Detalle de evento (200 envelope)
 - `PATCH /api/events/:id` - Actualizar evento y su scheduling (204 no-content)
 - `POST /api/events/:id/publish` - Publicar evento (200 envelope)
@@ -35,6 +35,11 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 - `GET /api/events/:eventId/invitation-groups` - Listar grupos de invitación del evento con información resumida (200 envelope)
 - `PATCH /api/invitation-groups/:id` - Editar alias y capacidad de acompañantes del grupo (200 envelope)
 - `PATCH /api/guests/:id` - Editar datos de un invitado nominal (200 envelope)
+- `PATCH /api/guests/:id/promote` - Promover invitado a contacto principal del grupo (200 envelope)
+
+### RSVP
+
+- `GET /api/rsvp/overview` - Resumen de RSVP por organizador: eventos habilitados con sus grupos, guests y estado de RSVP (200 envelope)
 
 ## Convenciones ya activas en código
 
@@ -51,6 +56,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 - Persistencia temporal en UTC con conservación de `timeZone` IANA por evento
 - Conversión de timezone basada en `date-fns` y `date-fns-tz`
 - **Cálculo de días restantes**: Campo `daysRemaining` calculado automáticamente en DTOs de respuesta usando timezone del evento
+- Campo `willAttend: boolean | null` en `GuestEntity` y `GuestResponseDto` para registrar intención de asistencia del invitado
 
 ## Contrato vigente de scheduling en Events
 
@@ -92,8 +98,13 @@ Fuente canónica del módulo:
 - **Restricciones de estado**:
   - Validar que PATCH /events/:id no pueda modificar eventos publicados (excepto campos específicos si se define)
   - Prevenir operaciones en eventos archivados
-  - Filtrado de eventos por estado en el listado
 - **Visibilidad pública**: Solo eventos published deben ser accesibles vía slug público
+
+## Funcionalidad pendiente en RSVP
+
+- **Respuesta del invitado**: `PATCH /api/rsvp/:code` para registrar confirmación/rechazo desde la vista pública
+- **Vista pública del evento**: `GET /public/events/:slug` con información del evento y formulario de RSVP
+- **Tests de integración** del flujo completo de RSVP
 
 ## Riesgos documentales identificados
 

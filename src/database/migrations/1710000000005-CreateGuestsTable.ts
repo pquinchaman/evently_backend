@@ -48,6 +48,13 @@ export class CreateGuestsTable1710000000005 implements MigrationInterface {
                         isNullable: true,
                     },
                     {
+                        name: 'will_attend',
+                        type: 'tinyint',
+                        width: 1,
+                        isNullable: true,
+                        default: null,
+                    },
+                    {
                         name: 'created_at',
                         type: 'timestamp',
                         default: 'CURRENT_TIMESTAMP',

@@ -25,6 +25,9 @@ export class GuestResponseDto {
     phone: string | null;
 
     @Expose()
+    willAttend: boolean | null;
+
+    @Expose()
     @Transform(toIsoTimestamp)
     createdAt: string;
 

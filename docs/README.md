@@ -39,6 +39,7 @@ La migración documental principal del backend quedó consolidada en `docs/`.
 - [Auth Module](./04-modules/auth-module.md)
 - [Events Module](./04-modules/events-module.md)
 - [Invitations Module](./04-modules/invitations-module.md)
+- [RSVP Module](./04-modules/rsvp-module.md)
 
 ### Shared
 
