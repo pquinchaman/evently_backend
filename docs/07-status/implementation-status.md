@@ -7,8 +7,8 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 - Auth: implementado
 - Events: implementado (CRUD + estados del ciclo de vida + scheduling con timezone + filtros status/period)
 - Invitations: implementado (creación, listado y edición de invitation groups y guests)
-- RSVP: implementado (overview con conteos, detalle por evento, registro de asistencia del organizador; flujo público del invitado pendiente)
-- Public: pendiente (página pública del evento y RSVP público)
+- RSVP: implementado (overview con conteos, detalle por evento, registro de asistencia del organizador)
+- Public: implementado (consulta de invitación por código y confirmación pública de RSVP sin autenticación)
 
 ## Endpoints implementados
 
@@ -42,6 +42,11 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 
 - `GET /api/rsvp/overview` - Resumen agregado cross-event: conteos de asistencia por evento (`totalGuests`, `confirmedGuests`, `declinedGuests`, `pendingGuests`, `confirmationRate`) (200 envelope)
 - `GET /api/rsvp/overview/:eventId` - Detalle de RSVP de un evento: grupos activos con guests y estado de RSVP por grupo (200 envelope)
+
+### Public (sin autenticación)
+
+- `GET /api/public/invite/:invitationCode` - Consulta de invitación pública por código único; valida evento publicado y RSVP habilitado (200 envelope)
+- `POST /api/public/invite/:invitationCode/rsvp` - Confirmación o rechazo de asistencia desde el flujo del invitado; upsert de RsvpEntity y actualización de willAttend por guest (200 envelope)
 
 ## Convenciones ya activas en código
 
@@ -102,11 +107,10 @@ Fuente canónica del módulo:
   - Prevenir operaciones en eventos archivados
 - **Visibilidad pública**: Solo eventos published deben ser accesibles vía slug público
 
-## Funcionalidad pendiente en RSVP
+## Funcionalidad pendiente en RSVP / Public
 
-- **Respuesta pública del invitado**: `PATCH /api/rsvp/:code` — confirmación/rechazo desde la página pública (sin autenticación)
-- **Vista pública del evento**: `GET /public/events/:slug` con información del evento y formulario de RSVP
-- **Tests de integración** del flujo completo de RSVP
+- **Tests de integración** del flujo completo de RSVP público
+- **Rate limiting** en endpoints del módulo `public` para prevenir abuso
 
 ## Riesgos documentales identificados
 

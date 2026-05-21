@@ -111,11 +111,13 @@ RsvpOverviewGuestItem {
 6. El orden es `createdAt ASC` para grupos e invitados.
 7. Si un grupo no tiene RSVP asociado, `rsvpStatus` se resuelve como `pending` y `confirmedOpenCompanionCount` como `0`.
 
-## Backlog inmediato del módulo
+## Módulo relacionado
 
-- Respuesta pública del invitado: `PATCH /api/rsvp/:code` (sin autenticación, módulo `public`)
-- Página pública del evento: `GET /public/events/:slug`
-- Tests de integración del flujo de RSVP
+El flujo de confirmación pública del invitado (sin autenticación) está implementado en el módulo `public` (`src/public/`). Ver [Public Module](./public-module.md).
+
+## Backlog
+
+- Tests de integración del flujo completo de RSVP
 
 ## Referencias
 

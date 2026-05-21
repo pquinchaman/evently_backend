@@ -27,6 +27,7 @@ La migración documental principal del backend quedó consolidada en `docs/`.
 ### Arquitectura
 
 - [ADR-001: centralización documental](./02-architecture/adr/ADR-001-documentation-centralization.md)
+- [ADR-003: modelo de organizador — B2C base, evolución gradual a B2B](./02-architecture/adr/ADR-003-b2c-to-b2b-product-evolution.md)
 - [Arquitectura de módulos](./02-architecture/module-architecture.md)
 - [Estructura del proyecto](./02-architecture/project-structure.md)
 

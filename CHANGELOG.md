@@ -5,6 +5,35 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [3.5.0] - 2026-05-21
+
+Módulo `public` con flujo de confirmación pública de RSVP sin autenticación.
+
+### Agregado
+
+- **Módulo `PublicModule`** (`src/public/`) — nuevo módulo sin JWT para el flujo del invitado
+  - Endpoint `GET /api/public/invite/:invitationCode` — obtiene información del evento e invitación por código único
+    - Retorna datos del evento (`title`, `eventType`, `startsAt`, `timeZone`, `locationName`, `locationAddress`) y del grupo (`invitationCode`, `invitationLabel`, `openCompanionCapacity`, `rsvp`, `guests`)
+    - Valida que el grupo no esté archivado (`archivedAt IS NULL`)
+    - Valida que el evento esté en estado `published`
+    - Valida que el evento tenga `rsvpEnabled: true`
+    - Retorna 404 en todos los casos de acceso inválido (sin revelar existencia del recurso)
+  - Endpoint `POST /api/public/invite/:invitationCode/rsvp` — registra la respuesta del invitado
+    - Acepta `status: 'confirmed' | 'declined'`, `confirmedOpenCompanionCount` y `guestAttendance[]`
+    - Retorna 400 si `confirmedOpenCompanionCount` supera `openCompanionCapacity`
+    - Retorna 400 si algún `guestId` no pertenece al grupo
+    - Al confirmar: actualiza `willAttend` por invitado según `guestAttendance`; calcula `confirmedGuestCount` como total de entradas con `willAttend: true`
+    - Al declinar: fuerza `willAttend: false` en todos los guests del grupo; `confirmedGuestCount = 0`, `confirmedOpenCompanionCount = 0`
+    - Upsert del `RsvpEntity`: crea si no existe, actualiza si ya hay una respuesta previa
+    - Retorna la misma estructura que el GET para que el cliente actualice su estado directamente
+- **`GetPublicInviteQuery`** y **`GetPublicInviteHandler`** — handler de consulta sin restricción de owner
+- **`SubmitPublicRsvpCommand`** y **`SubmitPublicRsvpHandler`** — handler de comando sin restricción de owner; `GetPublicInviteHandler` inyectado para reutilizar la serialización de respuesta
+- **`GetPublicInviteController`** y **`SubmitPublicRsvpController`** — controladores sin `JwtAuthGuard`
+- **`SubmitPublicRsvpRequestDto`** — DTO con validaciones: `@IsEnum`, `@IsInt`, `@Min`, `@IsArray`, `@ValidateNested`
+- **Tipos de respuesta** en `public-invite.response.ts`: `PublicInviteResponse`, `PublicRsvpInfo`, `PublicGuestItem`
+
+---
+
 ## [3.4.0] - 2026-05-20
 
 Granularidad de rangos etarios en invitados y analítica avanzada del dashboard.
