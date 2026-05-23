@@ -18,6 +18,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 - `POST /api/auth/login` - Login con JWT (200 envelope)
 - `POST /api/auth/refresh` - Refresh token (200 envelope)
 - `GET /api/auth/me` - Usuario actual (200 envelope)
+- `POST /api/auth/change-password` - Cambio de contraseña autenticado; valida contraseña actual, rechaza si nueva es igual a la actual (200 envelope)
 
 ### Events
 

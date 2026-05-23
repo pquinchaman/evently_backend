@@ -13,12 +13,14 @@ import {
     LoginController,
     GetCurrentUserController,
     RefreshTokenController,
+    ChangePasswordController,
 } from './http/controllers';
 
 // Commands
 import { RegisterUserHandler } from './commands/register-user/register-user.handler';
 import { LoginHandler } from './commands/login/login.handler';
 import { RefreshTokenHandler } from './commands/refresh-token/refresh-token.handler';
+import { ChangePasswordHandler } from './commands/change-password/change-password.handler';
 
 // Queries
 import { GetCurrentUserHandler } from './queries/get-current-user/get-current-user.handler';
@@ -31,13 +33,14 @@ import { RefreshTokenHasherService } from './services/refresh-token-hasher.servi
 // Strategies
 import { JwtStrategy } from './strategies/jwt.strategy';
 
-const CommandHandlers = [RegisterUserHandler, LoginHandler, RefreshTokenHandler];
+const CommandHandlers = [RegisterUserHandler, LoginHandler, RefreshTokenHandler, ChangePasswordHandler];
 const QueryHandlers = [GetCurrentUserHandler];
 const HttpControllers = [
     RegisterUserController,
     LoginController,
     GetCurrentUserController,
     RefreshTokenController,
+    ChangePasswordController,
 ];
 
 @Module({

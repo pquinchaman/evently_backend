@@ -1,50 +1,60 @@
 import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
-import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
+import { CommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, DeepPartial, EntityManager } from 'typeorm';
+import { UpdateEntityHandler } from '../../../shared/cqrs/commands/handlers/update-entity.handler';
 import { EventEntity } from '../../../domain/entities/event.entity';
 import { EventStatus } from '../../../domain/enums/event-status.enum';
-import { ArchiveEventCommand } from './archive-event.command';
+import { ArchiveEventCommand, ArchiveEventCommandPayload } from './archive-event.command';
 
 @Injectable()
 @CommandHandler(ArchiveEventCommand)
-export class ArchiveEventHandler implements ICommandHandler<ArchiveEventCommand> {
+export class ArchiveEventHandler extends UpdateEntityHandler<
+    EventEntity,
+    ArchiveEventCommandPayload,
+    ArchiveEventCommand
+> {
     constructor(
         @InjectRepository(EventEntity)
-        private readonly eventRepository: Repository<EventEntity>,
-    ) {}
+        protected readonly repository: Repository<EventEntity>,
+    ) {
+        super(repository);
+    }
 
-    async execute(command: ArchiveEventCommand): Promise<EventEntity> {
-        const { payload, entityManager } = command;
-        const repository = entityManager
-            ? entityManager.getRepository(EventEntity)
-            : this.eventRepository;
-
-        // Buscar el evento
-        const event = await repository.findOne({
-            where: { id: payload.id },
-        });
+    protected async findEntity(
+        payload: ArchiveEventCommandPayload,
+        entityManager?: EntityManager,
+    ): Promise<EventEntity> {
+        const repository = this.getRepository(entityManager);
+        const event = await repository.findOne({ where: { id: payload.id } });
 
         if (!event) {
             throw new NotFoundException(`Event with id ${payload.id} not found`);
         }
 
-        // Validar propiedad
-        if (event.ownerId !== payload.ownerId) {
+        return event;
+    }
+
+    protected async ensureCanUpdate(
+        existingEntity: EventEntity,
+        payload: ArchiveEventCommandPayload,
+    ): Promise<void> {
+        if (existingEntity.ownerId !== payload.ownerId) {
             throw new ForbiddenException('You can only archive your own events');
         }
 
-        // Validar transición de estado
         const allowedStatuses = [EventStatus.DRAFT, EventStatus.PUBLISHED, EventStatus.CANCELLED];
-        if (!allowedStatuses.includes(event.status)) {
+        if (!allowedStatuses.includes(existingEntity.status)) {
             throw new BadRequestException(
-                `Cannot archive event in ${event.status} status. Only draft, published, or cancelled events can be archived.`,
+                `Cannot archive event in ${existingEntity.status} status. Only draft, published, or cancelled events can be archived.`,
             );
         }
+    }
 
-        // Actualizar estado
-        event.status = EventStatus.ARCHIVED;
-        
-        return repository.save(event);
+    protected async mapToEntityData(
+        _existingEntity: EventEntity,
+        _payload: ArchiveEventCommandPayload,
+    ): Promise<DeepPartial<EventEntity>> {
+        return { status: EventStatus.ARCHIVED };
     }
 }

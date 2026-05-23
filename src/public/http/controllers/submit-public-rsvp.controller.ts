@@ -3,7 +3,7 @@ import { CommandBus } from '@nestjs/cqrs';
 import { SuccessMessage } from '../../../shared/http';
 import { SubmitPublicRsvpCommand } from '../../commands/submit-public-rsvp/submit-public-rsvp.command';
 import { SubmitPublicRsvpRequestDto } from '../requests/submit-public-rsvp.request.dto';
-import { PublicInviteResponse } from '../responses/public-invite.response';
+import { GetPublicInviteResult } from '../../queries/get-public-invite/get-public-invite.result';
 
 @Controller('public/invite')
 export class SubmitPublicRsvpController {
@@ -15,7 +15,7 @@ export class SubmitPublicRsvpController {
     async submit(
         @Param('invitationCode') invitationCode: string,
         @Body() dto: SubmitPublicRsvpRequestDto,
-    ): Promise<PublicInviteResponse> {
+    ): Promise<GetPublicInviteResult> {
         return this.commandBus.execute(
             new SubmitPublicRsvpCommand({
                 invitationCode,

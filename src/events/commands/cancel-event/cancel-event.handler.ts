@@ -1,49 +1,59 @@
 import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
-import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
+import { CommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, DeepPartial, EntityManager } from 'typeorm';
+import { UpdateEntityHandler } from '../../../shared/cqrs/commands/handlers/update-entity.handler';
 import { EventEntity } from '../../../domain/entities/event.entity';
 import { EventStatus } from '../../../domain/enums/event-status.enum';
-import { CancelEventCommand } from './cancel-event.command';
+import { CancelEventCommand, CancelEventCommandPayload } from './cancel-event.command';
 
 @Injectable()
 @CommandHandler(CancelEventCommand)
-export class CancelEventHandler implements ICommandHandler<CancelEventCommand> {
+export class CancelEventHandler extends UpdateEntityHandler<
+    EventEntity,
+    CancelEventCommandPayload,
+    CancelEventCommand
+> {
     constructor(
         @InjectRepository(EventEntity)
-        private readonly eventRepository: Repository<EventEntity>,
-    ) {}
+        protected readonly repository: Repository<EventEntity>,
+    ) {
+        super(repository);
+    }
 
-    async execute(command: CancelEventCommand): Promise<EventEntity> {
-        const { payload, entityManager } = command;
-        const repository = entityManager
-            ? entityManager.getRepository(EventEntity)
-            : this.eventRepository;
-
-        // Buscar el evento
-        const event = await repository.findOne({
-            where: { id: payload.id },
-        });
+    protected async findEntity(
+        payload: CancelEventCommandPayload,
+        entityManager?: EntityManager,
+    ): Promise<EventEntity> {
+        const repository = this.getRepository(entityManager);
+        const event = await repository.findOne({ where: { id: payload.id } });
 
         if (!event) {
             throw new NotFoundException(`Event with id ${payload.id} not found`);
         }
 
-        // Validar propiedad
-        if (event.ownerId !== payload.ownerId) {
+        return event;
+    }
+
+    protected async ensureCanUpdate(
+        existingEntity: EventEntity,
+        payload: CancelEventCommandPayload,
+    ): Promise<void> {
+        if (existingEntity.ownerId !== payload.ownerId) {
             throw new ForbiddenException('You can only cancel your own events');
         }
 
-        // Validar transición de estado
-        if (event.status !== EventStatus.PUBLISHED) {
+        if (existingEntity.status !== EventStatus.PUBLISHED) {
             throw new BadRequestException(
-                `Cannot cancel event in ${event.status} status. Only published events can be cancelled.`,
+                `Cannot cancel event in ${existingEntity.status} status. Only published events can be cancelled.`,
             );
         }
+    }
 
-        // Actualizar estado
-        event.status = EventStatus.CANCELLED;
-        
-        return repository.save(event);
+    protected async mapToEntityData(
+        _existingEntity: EventEntity,
+        _payload: CancelEventCommandPayload,
+    ): Promise<DeepPartial<EventEntity>> {
+        return { status: EventStatus.CANCELLED };
     }
 }

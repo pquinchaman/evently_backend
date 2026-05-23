@@ -12,13 +12,13 @@ import { RsvpEntity } from '../../../domain/entities/rsvp.entity';
 import { EventStatus } from '../../../domain/enums/event-status.enum';
 import { RsvpStatus } from '../../../domain/enums/rsvp-status.enum';
 import { SubmitPublicRsvpCommand } from './submit-public-rsvp.command';
-import { GetPublicInviteHandler } from '../../queries/get-public-invite/get-public-invite.handler';
-import { PublicInviteResponse } from '../../http/responses/public-invite.response';
+import { GetPublicInviteResult } from '../../queries/get-public-invite/get-public-invite.result';
+import { toPublicInviteResult } from '../../mappers/public-invite.mapper';
 
 @Injectable()
 @CommandHandler(SubmitPublicRsvpCommand)
 export class SubmitPublicRsvpHandler
-    implements ICommandHandler<SubmitPublicRsvpCommand, PublicInviteResponse>
+    implements ICommandHandler<SubmitPublicRsvpCommand, GetPublicInviteResult>
 {
     constructor(
         @InjectRepository(InvitationGroupEntity)
@@ -27,10 +27,9 @@ export class SubmitPublicRsvpHandler
         private readonly rsvpRepository: Repository<RsvpEntity>,
         @InjectRepository(GuestEntity)
         private readonly guestRepository: Repository<GuestEntity>,
-        private readonly getPublicInviteHandler: GetPublicInviteHandler,
     ) {}
 
-    async execute(command: SubmitPublicRsvpCommand): Promise<PublicInviteResponse> {
+    async execute(command: SubmitPublicRsvpCommand): Promise<GetPublicInviteResult> {
         const { invitationCode, status, confirmedOpenCompanionCount, guestAttendance } = command.payload;
 
         const group = await this.groupRepository
@@ -90,6 +89,6 @@ export class SubmitPublicRsvpHandler
         await this.rsvpRepository.save(rsvp);
 
         group.rsvp = rsvp;
-        return this.getPublicInviteHandler.toResponse(group);
+        return toPublicInviteResult(group);
     }
 }

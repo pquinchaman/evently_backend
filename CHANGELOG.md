@@ -5,6 +5,32 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [3.6.0] - 2026-05-23
+
+Cambio de contraseña autenticado y cumplimiento CQRS en handlers existentes.
+
+### Agregado
+
+- **Endpoint `POST /api/auth/change-password`** — permite al organizador autenticado actualizar su contraseña
+  - Requiere `JwtAuthGuard`; recibe `currentPassword` y `newPassword`
+  - Valida que la contraseña actual sea correcta
+  - Rechaza si la nueva contraseña es idéntica a la actual
+  - Retorna 200 envelope con mensaje de éxito
+  - `ChangePasswordCommand` / `ChangePasswordHandler` (extiende `UpdateEntityHandler`) / `ChangePasswordRequestDto` / `ChangePasswordController`
+- **`GetPublicInviteResult`** — tipo de resultado de aplicación para el query de invitación pública, desacoplado de la representación HTTP (`public/queries/get-public-invite/get-public-invite.result.ts`)
+- **`toPublicInviteResult()`** — mapper puro de `InvitationGroupEntity` a `GetPublicInviteResult` (`public/mappers/public-invite.mapper.ts`)
+
+### Cambiado
+
+- **Cumplimiento de convenciones CQRS** — seis handlers migrados a handlers base de `shared/cqrs`:
+  - `PublishEventHandler`, `CancelEventHandler`, `ArchiveEventHandler` → extienden `UpdateEntityHandler` (antes implementaban `ICommandHandler` directamente con lógica manual duplicada)
+  - `ConfirmGuestAttendanceHandler` → extiende `UpdateEntityHandler`; `ConfirmGuestAttendanceCommand` incorpora `entityManager?: EntityManager`
+- **`@Injectable()` agregado** en `RegisterUserHandler` y `GetCurrentUserHandler` (faltaba el decorador requerido por NestJS DI)
+- **`GetPublicInviteHandler`** y **`SubmitPublicRsvpHandler`** — retornan `GetPublicInviteResult` en lugar de `PublicInviteResponse` (tipo HTTP); `SubmitPublicRsvpHandler` ya no inyecta ni depende de `GetPublicInviteHandler`
+- **Documentación** — `cqrs-conventions.md` incorpora la convención de `result.ts`: cuándo aplica, reglas, ejemplos activos y estructura de carpeta
+
+---
+
 ## [3.5.0] - 2026-05-21
 
 Módulo `public` con flujo de confirmación pública de RSVP sin autenticación.

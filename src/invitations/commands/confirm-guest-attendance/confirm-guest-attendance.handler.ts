@@ -1,37 +1,58 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
+import { CommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { DeepPartial, EntityManager, IsNull, Repository } from 'typeorm';
+import { UpdateEntityHandler } from '../../../shared/cqrs/commands/handlers/update-entity.handler';
 import { GuestEntity } from '../../../domain/entities/guest.entity';
-import { ConfirmGuestAttendanceCommand } from './confirm-guest-attendance.command';
+import {
+    ConfirmGuestAttendanceCommand,
+    ConfirmGuestAttendanceCommandPayload,
+} from './confirm-guest-attendance.command';
 
 @Injectable()
 @CommandHandler(ConfirmGuestAttendanceCommand)
-export class ConfirmGuestAttendanceHandler
-    implements ICommandHandler<ConfirmGuestAttendanceCommand, GuestEntity>
-{
+export class ConfirmGuestAttendanceHandler extends UpdateEntityHandler<
+    GuestEntity,
+    ConfirmGuestAttendanceCommandPayload,
+    ConfirmGuestAttendanceCommand
+> {
     constructor(
         @InjectRepository(GuestEntity)
-        private readonly guestRepository: Repository<GuestEntity>,
-    ) {}
+        protected readonly repository: Repository<GuestEntity>,
+    ) {
+        super(repository);
+    }
 
-    async execute(command: ConfirmGuestAttendanceCommand): Promise<GuestEntity> {
-        const { guestId, ownerId, willAttend } = command.payload;
-
-        const guest = await this.guestRepository.findOne({
-            where: { id: guestId, removedAt: IsNull() },
+    protected async findEntity(
+        payload: ConfirmGuestAttendanceCommandPayload,
+        entityManager?: EntityManager,
+    ): Promise<GuestEntity> {
+        const repository = this.getRepository(entityManager);
+        const guest = await repository.findOne({
+            where: { id: payload.guestId, removedAt: IsNull() },
             relations: { invitationGroup: { event: true } },
         });
 
         if (!guest) {
-            throw new NotFoundException(`Guest with id ${guestId} not found`);
+            throw new NotFoundException(`Guest with id ${payload.guestId} not found`);
         }
 
-        if (guest.invitationGroup.event.ownerId !== ownerId) {
+        return guest;
+    }
+
+    protected async ensureCanUpdate(
+        existingEntity: GuestEntity,
+        payload: ConfirmGuestAttendanceCommandPayload,
+    ): Promise<void> {
+        if (existingEntity.invitationGroup.event.ownerId !== payload.ownerId) {
             throw new ForbiddenException('You can only update guests of your own events');
         }
+    }
 
-        guest.willAttend = willAttend;
-        return this.guestRepository.save(guest);
+    protected async mapToEntityData(
+        _existingEntity: GuestEntity,
+        payload: ConfirmGuestAttendanceCommandPayload,
+    ): Promise<DeepPartial<GuestEntity>> {
+        return { willAttend: payload.willAttend };
     }
 }

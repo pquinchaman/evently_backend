@@ -1,3 +1,5 @@
+import { EntityManager } from 'typeorm';
+
 export interface ConfirmGuestAttendanceCommandPayload {
     guestId: string;
     ownerId: string;
@@ -7,5 +9,6 @@ export interface ConfirmGuestAttendanceCommandPayload {
 export class ConfirmGuestAttendanceCommand {
     constructor(
         public readonly payload: Readonly<ConfirmGuestAttendanceCommandPayload>,
+        public readonly entityManager?: EntityManager,
     ) {}
 }
