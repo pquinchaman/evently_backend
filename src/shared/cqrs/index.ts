@@ -19,6 +19,18 @@ export {
 } from './commands/handlers/update-entity.handler';
 
 // ============================================
+// Activity declarations (opt-in, retornadas por declareActivity())
+// ============================================
+export { type UpdateActivityDeclaration } from './activity/update-activity-declaration';
+export { type CreateActivityDeclaration } from './activity/create-activity-declaration';
+
+// ============================================
+// Domain Events publicados por los handlers base
+// ============================================
+export { EntityCreatedEvent } from './activity/entity-created.event';
+export { EntityUpdatedEvent } from './activity/entity-updated.event';
+
+// ============================================
 // Query Handlers
 // ============================================
 export { TransactionalQueryHandler } from './queries/handlers/transactional-query.handler';

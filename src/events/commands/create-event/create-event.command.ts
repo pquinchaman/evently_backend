@@ -12,6 +12,11 @@ export interface CreateEventCommandPayload {
     description?: string;
     rsvpEnabled?: boolean;
     ownerId: string;
+    /**
+     * Nombre legible del usuario que crea el evento.
+     * Se denormaliza en `event_activity.actor_label`.
+     */
+    actorLabel: string;
 }
 
 export class CreateEventCommand {

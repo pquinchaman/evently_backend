@@ -65,6 +65,7 @@ export class UpdateEventController {
                 id,
                 ownerId: user.userId,
                 updatedById: user.userId,
+                actorLabel: user.fullName,
                 title: dto.title,
                 eventType: dto.eventType,
                 startsAt: schedule?.startsAt,

@@ -1,6 +1,8 @@
-import { ICommandHandler } from '@nestjs/cqrs';
+import { EventBus, ICommandHandler } from '@nestjs/cqrs';
 import { Repository, DeepPartial, EntityManager } from 'typeorm';
 import { TransactionalCommandHandler } from './transactional-command.handler';
+import { CreateActivityDeclaration } from '../../activity/create-activity-declaration';
+import { EntityCreatedEvent } from '../../activity/entity-created.event';
 
 /**
  * Definición del comando de creación base.
@@ -89,13 +91,21 @@ export interface CreateEntityCommandLike<TPayload> {
  * ```
  */
 export abstract class CreateEntityHandler<
-    TEntity,
+    TEntity extends object,
     TPayload,
     TCommand extends CreateEntityCommandLike<TPayload>,
     TCreationContext = Record<string, never>,
 > extends TransactionalCommandHandler<TEntity>
 {
-    constructor(repository: Repository<TEntity>) {
+    /**
+     * EventBus opcional para publicar `EntityCreatedEvent` cuando el subclase
+     * declara una `CreateActivityLogConfig`. Los handlers que no participan
+     * del timeline pueden omitirlo.
+     */
+    constructor(
+        repository: Repository<TEntity>,
+        protected readonly eventBus?: EventBus,
+    ) {
         super(repository);
     }
 
@@ -209,6 +219,29 @@ export abstract class CreateEntityHandler<
     ): Promise<DeepPartial<TEntity>>;
 
     /**
+     * Hook opt-in para participar del timeline de actividad.
+     *
+     * Si la implementación devuelve una `CreateActivityDeclaration`, el
+     * handler base publica un `EntityCreatedEvent` después del save. Un
+     * listener separado se encarga de persistir la activity correspondiente.
+     *
+     * Por defecto retorna `null` — los handlers existentes no necesitan cambios.
+     *
+     * **Importante:** si este método retorna una declaración, el subclase
+     * debe haber pasado `EventBus` a `super(...)`. De lo contrario el
+     * handler base arroja un error explícito.
+     *
+     * @param created - Entidad recién creada y persistida.
+     * @param payload - Payload del comando, por si se necesita resolver actor.
+     */
+    protected declareActivity(
+        _created: TEntity,
+        _payload: TPayload,
+    ): CreateActivityDeclaration | null | Promise<CreateActivityDeclaration | null> {
+        return null;
+    }
+
+    /**
      * Ejecuta el comando de creación de una nueva entidad.
      *
      * Implementa el flujo completo de creación:
@@ -265,6 +298,23 @@ export abstract class CreateEntityHandler<
 
         // 4. Crear y persistir la entidad
         const entity = repository.create(entityData);
-        return await repository.save(entity);
+        const saved = await repository.save(entity);
+
+        // 5. Activity timeline (opt-in)
+        const declaration = await this.declareActivity(saved, payload);
+        if (declaration) {
+            if (!this.eventBus) {
+                throw new Error(
+                    `${this.constructor.name}.declareActivity() retornó una declaración, ` +
+                    'pero EventBus no fue provisto al constructor base. ' +
+                    'Pasá EventBus a super(repository, eventBus) en el subclase.',
+                );
+            }
+            this.eventBus.publish(
+                new EntityCreatedEvent<TEntity>(saved, declaration, entityManager),
+            );
+        }
+
+        return saved;
     }
 }

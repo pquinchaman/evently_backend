@@ -38,6 +38,7 @@ export class AddGuestController {
             new AddGuestCommand({
                 groupId,
                 ownerId: user.userId,
+                actorLabel: user.fullName,
                 fullName: dto.fullName,
                 ageGroup: dto.ageGroup,
                 email: dto.email,

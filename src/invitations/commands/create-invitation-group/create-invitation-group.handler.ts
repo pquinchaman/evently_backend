@@ -3,7 +3,7 @@ import {
     Injectable,
     NotFoundException,
 } from '@nestjs/common';
-import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
+import { CommandHandler, EventBus, ICommandHandler } from '@nestjs/cqrs';
 import { DataSource, EntityManager } from 'typeorm';
 import { EventEntity } from '../../../domain/entities/event.entity';
 import { GuestEntity } from '../../../domain/entities/guest.entity';
@@ -11,6 +11,9 @@ import { InvitationGroupEntity } from '../../../domain/entities/invitation-group
 import { RsvpEntity } from '../../../domain/entities/rsvp.entity';
 import { GuestAgeGroup } from '../../../domain/enums/guest-age-group.enum';
 import { RsvpStatus } from '../../../domain/enums/rsvp-status.enum';
+import { ActivityAction } from '../../../domain/enums/activity-action.enum';
+import { ActivitySubjectType } from '../../../domain/enums/activity-subject-type.enum';
+import { EntityCreatedEvent } from '../../../shared/cqrs/activity/entity-created.event';
 import {
     CreateInvitationGroupCommand,
     CreateInvitationGroupCommandPayload,
@@ -46,6 +49,7 @@ export class CreateInvitationGroupHandler
     constructor(
         private readonly invitationCodeService: InvitationCodeService,
         private readonly dataSource: DataSource,
+        private readonly eventBus: EventBus,
     ) {}
 
     async execute(
@@ -53,7 +57,7 @@ export class CreateInvitationGroupHandler
     ): Promise<InvitationGroupEntity> {
         const { payload } = command;
 
-        return this.dataSource.transaction(async (manager) => {
+        const result = await this.dataSource.transaction(async (manager) => {
             await this.ensureCanCreate(payload, manager);
 
             const context = await this.resolveCreationContext(
@@ -71,11 +75,39 @@ export class CreateInvitationGroupHandler
 
             await this.createInitialRsvp(invitationGroup, manager);
 
-            return manager.findOne(InvitationGroupEntity, {
+            const reloaded = await manager.findOne(InvitationGroupEntity, {
                 where: { id: invitationGroup.id },
                 relations: { guests: true, rsvp: true },
-            }) as Promise<InvitationGroupEntity>;
+            });
+
+            // Publicar el evento dentro de la transacción para que el listener
+            // herede el mismo EntityManager.
+            this.eventBus.publish(
+                new EntityCreatedEvent<InvitationGroupEntity>(
+                    reloaded!,
+                    {
+                        eventId: payload.eventId,
+                        actorUserId: payload.ownerId,
+                        actorLabel: payload.actorLabel,
+                        action: ActivityAction.INVITATION_GROUP_CREATED,
+                        subjectType: ActivitySubjectType.INVITATION_GROUP,
+                        subjectId: reloaded!.id,
+                        subjectLabel:
+                            reloaded!.invitationLabel ?? reloaded!.invitationCode,
+                        snapshot: {
+                            invitationCode: reloaded!.invitationCode,
+                            openCompanionCapacity: reloaded!.openCompanionCapacity,
+                            primaryGuestName: payload.primaryGuest.fullName,
+                        },
+                    },
+                    manager,
+                ),
+            );
+
+            return reloaded!;
         });
+
+        return result;
     }
 
     /**

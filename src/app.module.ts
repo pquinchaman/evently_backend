@@ -7,6 +7,7 @@ import { InvitationsModule } from './invitations/invitations.module';
 import { RsvpModule } from './rsvp/rsvp.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { PublicModule } from './public/public.module';
+import { ActivityModule } from './activity/activity.module';
 
 @Module({
     imports: [
@@ -34,6 +35,7 @@ import { PublicModule } from './public/public.module';
         RsvpModule,
         DashboardModule,
         PublicModule,
+        ActivityModule,
     ],
 })
 export class AppModule {}

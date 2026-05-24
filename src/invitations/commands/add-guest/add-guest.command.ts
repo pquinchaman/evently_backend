@@ -9,6 +9,11 @@ export interface AddGuestCommandPayload {
     ageGroup?: GuestAgeGroup;
     email?: string;
     phone?: string;
+    /**
+     * Nombre legible del usuario que agrega al invitado.
+     * Se denormaliza en `event_activity.actor_label`.
+     */
+    actorLabel: string;
 }
 
 export class AddGuestCommand implements CreateEntityCommandLike<AddGuestCommandPayload> {

@@ -23,17 +23,20 @@ La migración documental principal del backend quedó consolidada en `docs/`.
 ### Estado
 
 - [Estado de implementación](./07-status/implementation-status.md)
+- [Plan de implementación — Activity Timeline](./07-status/activity-timeline-implementation-plan.md)
 
 ### Arquitectura
 
 - [ADR-001: centralización documental](./02-architecture/adr/ADR-001-documentation-centralization.md)
 - [ADR-003: modelo de organizador — B2C base, evolución gradual a B2B](./02-architecture/adr/ADR-003-b2c-to-b2b-product-evolution.md)
+- [ADR-004: Timeline de actividad de evento — arquitectura asincrónica con EventBus](./02-architecture/adr/ADR-004-activity-timeline.md)
 - [Arquitectura de módulos](./02-architecture/module-architecture.md)
 - [Estructura del proyecto](./02-architecture/project-structure.md)
 
 ### Dominio
 
 - [Guest Management Domain](./03-domain/guest-management-domain.md)
+- [Activity Timeline Domain](./03-domain/activity-timeline-domain.md)
 
 ### Módulos
 
@@ -41,6 +44,7 @@ La migración documental principal del backend quedó consolidada en `docs/`.
 - [Events Module](./04-modules/events-module.md)
 - [Invitations Module](./04-modules/invitations-module.md)
 - [RSVP Module](./04-modules/rsvp-module.md)
+- [Activity Timeline Module](./04-modules/activity-timeline-module.md)
 
 ### Shared
 

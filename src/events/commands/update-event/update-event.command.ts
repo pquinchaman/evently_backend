@@ -14,6 +14,12 @@ export interface UpdateEventCommandPayload {
     rsvpEnabled?: boolean;
     ownerId: string;
     updatedById: string;
+    /**
+     * Nombre legible del usuario que ejecuta el update.
+     * Se denormaliza en `event_activity.actor_label` para sobrevivir
+     * a renombres o borrados del usuario.
+     */
+    actorLabel: string;
 }
 
 export class UpdateEventCommand {

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { CqrsModule } from '@nestjs/cqrs';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { EventEntity } from '../domain/entities/event.entity';
+import { ActivityModule } from '../activity/activity.module';
 
 // Commands
 import { CreateEventHandler } from './commands/create-event/create-event.handler';
@@ -54,6 +55,7 @@ const Resolvers = [EventSchedulePayloadResolver];
     imports: [
         CqrsModule,
         TypeOrmModule.forFeature([EventEntity]),
+        ActivityModule,
     ],
     controllers: [...Controllers],
     providers: [...CommandHandlers, ...QueryHandlers, ...Services, ...Resolvers],

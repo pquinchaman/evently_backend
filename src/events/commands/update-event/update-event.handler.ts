@@ -1,11 +1,15 @@
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
-import { CommandHandler } from '@nestjs/cqrs';
+import { CommandHandler, EventBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DeepPartial, EntityManager } from 'typeorm';
 import { UpdateEntityHandler } from '../../../shared/cqrs/commands/handlers/update-entity.handler';
+import { UpdateActivityDeclaration } from '../../../shared/cqrs/activity/update-activity-declaration';
 import { EventEntity } from '../../../domain/entities/event.entity';
+import { ActivityAction } from '../../../domain/enums/activity-action.enum';
+import { ActivitySubjectType } from '../../../domain/enums/activity-subject-type.enum';
 import { UpdateEventCommand, UpdateEventCommandPayload } from './update-event.command';
 import { EventSlugService } from '../../services/event-slug.service';
+import { EVENT_TRACKABLE_FIELDS } from '../../services/event-trackable-fields';
 
 /**
  * Contexto de actualización para el evento.
@@ -27,8 +31,9 @@ export class UpdateEventHandler extends UpdateEntityHandler<
         @InjectRepository(EventEntity)
         protected readonly repository: Repository<EventEntity>,
         protected readonly eventSlugService: EventSlugService,
+        eventBus: EventBus,
     ) {
-        super(repository);
+        super(repository, eventBus);
     }
 
     /**
@@ -166,5 +171,28 @@ export class UpdateEventHandler extends UpdateEntityHandler<
         updateData.updatedById = payload.updatedById;
 
         return updateData;
+    }
+
+    /**
+     * Declara la activity a registrar cuando un evento se actualiza.
+     *
+     * El listener `EntityUpdatedActivityHandler` calcula el diff con
+     * `EVENT_TRACKABLE_FIELDS` y omite la escritura si nada relevante cambió.
+     */
+    protected declareActivity(
+        _before: EventEntity,
+        after: EventEntity,
+        payload: UpdateEventCommandPayload,
+    ): UpdateActivityDeclaration<EventEntity> {
+        return {
+            eventId: after.id,
+            actorUserId: payload.updatedById,
+            actorLabel: payload.actorLabel,
+            action: ActivityAction.EVENT_UPDATED,
+            subjectType: ActivitySubjectType.EVENT,
+            subjectId: after.id,
+            subjectLabel: after.title,
+            trackableFields: EVENT_TRACKABLE_FIELDS,
+        };
     }
 }

@@ -6,6 +6,7 @@ import { GuestEntity } from '../domain/entities/guest.entity';
 import { InvitationGroupEntity } from '../domain/entities/invitation-group.entity';
 import { RsvpEntity } from '../domain/entities/rsvp.entity';
 import { ResourceSerializer } from '../shared/http';
+import { ActivityModule } from '../activity/activity.module';
 
 // Commands
 import { CreateInvitationGroupHandler } from './commands/create-invitation-group/create-invitation-group.handler';
@@ -62,6 +63,7 @@ const Services = [InvitationCodeService, ResourceSerializer];
             GuestEntity,
             RsvpEntity,
         ]),
+        ActivityModule,
     ],
     controllers: [...Controllers],
     providers: [...CommandHandlers, ...QueryHandlers, ...Services],

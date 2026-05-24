@@ -38,6 +38,7 @@ export class CreateInvitationGroupController {
             new CreateInvitationGroupCommand({
                 eventId,
                 ownerId: user.userId,
+                actorLabel: user.fullName,
                 invitationLabel: dto.invitationLabel,
                 openCompanionCapacity: dto.openCompanionCapacity,
                 primaryGuest: {

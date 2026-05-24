@@ -1,6 +1,8 @@
-import { ICommandHandler } from '@nestjs/cqrs';
+import { EventBus } from '@nestjs/cqrs';
 import { Repository, DeepPartial, EntityManager } from 'typeorm';
 import { TransactionalCommandHandler } from './transactional-command.handler';
+import { UpdateActivityDeclaration } from '../../activity/update-activity-declaration';
+import { EntityUpdatedEvent } from '../../activity/entity-updated.event';
 
 /**
  * Definición del comando de actualización base.
@@ -91,13 +93,21 @@ export interface UpdateEntityCommandLike<TPayload> {
  * ```
  */
 export abstract class UpdateEntityHandler<
-    TEntity,
+    TEntity extends object,
     TPayload,
     TCommand extends UpdateEntityCommandLike<TPayload>,
     TUpdateContext = Record<string, never>,
 > extends TransactionalCommandHandler<TEntity>
 {
-    constructor(repository: Repository<TEntity>) {
+    /**
+     * EventBus opcional para publicar `EntityUpdatedEvent` cuando el subclase
+     * declara una `ActivityLogConfig`. Si el subclase no participa del timeline,
+     * puede omitirlo y seguir extendiendo este handler como antes.
+     */
+    constructor(
+        repository: Repository<TEntity>,
+        protected readonly eventBus?: EventBus,
+    ) {
         super(repository);
     }
 
@@ -322,6 +332,33 @@ export abstract class UpdateEntityHandler<
     ): Promise<DeepPartial<TEntity>>;
 
     /**
+     * Hook opt-in para participar del timeline de actividad.
+     *
+     * Si la implementación devuelve una `UpdateActivityDeclaration`, el handler
+     * base publica un `EntityUpdatedEvent` después del save con el snapshot
+     * pre y post mutación. Un listener separado se encarga de calcular el diff
+     * y persistir la activity.
+     *
+     * Por defecto retorna `null` — los handlers existentes no necesitan
+     * cambios para seguir funcionando.
+     *
+     * **Importante:** si este método retorna una declaración, el subclase
+     * debe haber pasado `EventBus` a `super(...)`. De lo contrario el
+     * handler base arroja un error explícito.
+     *
+     * @param before - Snapshot inmutable de la entidad antes del save.
+     * @param after - Entidad después del save (resultado de `repository.save`).
+     * @param payload - Payload del comando, por si se necesita resolver actor o subject.
+     */
+    protected declareActivity(
+        _before: TEntity,
+        _after: TEntity,
+        _payload: TPayload,
+    ): UpdateActivityDeclaration<TEntity> | null | Promise<UpdateActivityDeclaration<TEntity> | null> {
+        return null;
+    }
+
+    /**
      * Ejecuta el comando de actualización de una entidad.
      *
      * Implementa el flujo completo de actualización:
@@ -371,22 +408,42 @@ export abstract class UpdateEntityHandler<
         // 2. Validar si puede actualizar
         await this.ensureCanUpdate(existingEntity, payload, entityManager);
 
-        // 3. Resolver contexto de actualización (datos derivados)
+        // 3. Snapshot inmutable antes de mutar
+        const before = { ...existingEntity } as TEntity;
+
+        // 4. Resolver contexto de actualización (datos derivados)
         const updateContext = await this.resolveUpdateContext(
             existingEntity,
             payload,
             entityManager,
         );
 
-        // 4. Mapear payload y contexto a datos de actualización
+        // 5. Mapear payload y contexto a datos de actualización
         const updateData = await this.mapToEntityData(
             existingEntity,
             payload,
             updateContext,
         );
 
-        // 5. Aplicar cambios y persistir
+        // 6. Aplicar cambios y persistir
         Object.assign(existingEntity, updateData);
-        return await repository.save(existingEntity);
+        const saved = await repository.save(existingEntity);
+
+        // 7. Activity timeline (opt-in)
+        const declaration = await this.declareActivity(before, saved, payload);
+        if (declaration) {
+            if (!this.eventBus) {
+                throw new Error(
+                    `${this.constructor.name}.declareActivity() retornó una declaración, ` +
+                    'pero EventBus no fue provisto al constructor base. ' +
+                    'Pasá EventBus a super(repository, eventBus) en el subclase.',
+                );
+            }
+            this.eventBus.publish(
+                new EntityUpdatedEvent<TEntity>(before, saved, declaration, entityManager),
+            );
+        }
+
+        return saved;
     }
 }

@@ -43,6 +43,7 @@ export class CreateEventController {
                 locationAddress: dto.locationAddress,
                 rsvpEnabled: dto.rsvpEnabled,
                 ownerId: user.userId,
+                actorLabel: user.fullName,
             }),
         );
     }

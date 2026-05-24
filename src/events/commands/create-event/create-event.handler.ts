@@ -1,9 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { CommandHandler } from '@nestjs/cqrs';
+import { CommandHandler, EventBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DeepPartial, EntityManager } from 'typeorm';
 import { CreateEntityHandler } from '../../../shared/cqrs/commands/handlers/create-entity.handler';
+import { CreateActivityDeclaration } from '../../../shared/cqrs/activity/create-activity-declaration';
 import { EventEntity } from '../../../domain/entities/event.entity';
+import { ActivityAction } from '../../../domain/enums/activity-action.enum';
+import { ActivitySubjectType } from '../../../domain/enums/activity-subject-type.enum';
 import { CreateEventCommand, CreateEventCommandPayload } from './create-event.command';
 import { EventSlugService } from '../../services/event-slug.service';
 
@@ -27,8 +30,9 @@ export class CreateEventHandler extends CreateEntityHandler<
         @InjectRepository(EventEntity)
         protected readonly repository: Repository<EventEntity>,
         protected readonly eventSlugService: EventSlugService,
+        eventBus: EventBus,
     ) {
-        super(repository);
+        super(repository, eventBus);
     }
 
     /**
@@ -83,4 +87,26 @@ export class CreateEventHandler extends CreateEntityHandler<
         };
     }
 
+    /**
+     * Declara la activity `EVENT_CREATED` con un snapshot del evento recién creado.
+     */
+    protected declareActivity(
+        created: EventEntity,
+        payload: CreateEventCommandPayload,
+    ): CreateActivityDeclaration {
+        return {
+            eventId: created.id,
+            actorUserId: payload.ownerId,
+            actorLabel: payload.actorLabel,
+            action: ActivityAction.EVENT_CREATED,
+            subjectType: ActivitySubjectType.EVENT,
+            subjectId: created.id,
+            subjectLabel: created.title,
+            snapshot: {
+                eventType: created.eventType,
+                startsAt: created.startsAt.toISOString(),
+                locationName: created.locationName,
+            },
+        };
+    }
 }
