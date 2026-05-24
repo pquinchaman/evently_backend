@@ -1,7 +1,7 @@
 import { EventBus } from '@nestjs/cqrs';
 import { Repository, DeepPartial, EntityManager } from 'typeorm';
 import { TransactionalCommandHandler } from './transactional-command.handler';
-import { UpdateActivityDeclaration } from '../../activity/update-activity-declaration';
+import { UpdateEventActivityDeclaration } from '../../activity/update-event-activity-declaration';
 import { EntityUpdatedEvent } from '../../activity/entity-updated.event';
 
 /**
@@ -334,7 +334,7 @@ export abstract class UpdateEntityHandler<
     /**
      * Hook opt-in para participar del timeline de actividad.
      *
-     * Si la implementación devuelve una `UpdateActivityDeclaration`, el handler
+     * Si la implementación devuelve una `UpdateEventActivityDeclaration`, el handler
      * base publica un `EntityUpdatedEvent` después del save con el snapshot
      * pre y post mutación. Un listener separado se encarga de calcular el diff
      * y persistir la activity.
@@ -349,12 +349,14 @@ export abstract class UpdateEntityHandler<
      * @param before - Snapshot inmutable de la entidad antes del save.
      * @param after - Entidad después del save (resultado de `repository.save`).
      * @param payload - Payload del comando, por si se necesita resolver actor o subject.
+     * @param context - Contexto de update (datos derivados resueltos antes del save).
      */
     protected declareActivity(
         _before: TEntity,
         _after: TEntity,
         _payload: TPayload,
-    ): UpdateActivityDeclaration<TEntity> | null | Promise<UpdateActivityDeclaration<TEntity> | null> {
+        _context: TUpdateContext,
+    ): UpdateEventActivityDeclaration<TEntity> | null {
         return null;
     }
 
@@ -430,7 +432,7 @@ export abstract class UpdateEntityHandler<
         const saved = await repository.save(existingEntity);
 
         // 7. Activity timeline (opt-in)
-        const declaration = await this.declareActivity(before, saved, payload);
+        const declaration = this.declareActivity(before, saved, payload, updateContext);
         if (declaration) {
             if (!this.eventBus) {
                 throw new Error(

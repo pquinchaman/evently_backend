@@ -1,5 +1,5 @@
-import { ActivityAction } from '../../../domain/enums/activity-action.enum';
-import { ActivitySubjectType } from '../../../domain/enums/activity-subject-type.enum';
+import { EventActivityAction } from '../../../domain/enums/event-activity-action.enum';
+import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
 
 /**
  * Declaración con la que un subclase de `CreateEntityHandler` participa
@@ -10,7 +10,7 @@ import { ActivitySubjectType } from '../../../domain/enums/activity-subject-type
  * guardar contexto adicional (campos clave al momento de crear) usar el
  * campo opcional `snapshot`.
  */
-export interface CreateActivityDeclaration {
+export interface CreateEventActivityDeclaration {
     /**
      * Evento que da scope al timeline.
      *
@@ -33,12 +33,12 @@ export interface CreateActivityDeclaration {
     /**
      * Verbo enumerado que clasifica la acción (ej. `EVENT_CREATED`, `GUEST_ADDED`).
      */
-    action: ActivityAction;
+    action: EventActivityAction;
 
     /**
      * Tipo de entidad creada.
      */
-    subjectType: ActivitySubjectType;
+    subjectType: EventActivitySubjectType;
 
     /**
      * Identificador de la entidad creada.

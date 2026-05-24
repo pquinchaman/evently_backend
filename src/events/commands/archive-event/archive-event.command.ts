@@ -3,6 +3,11 @@ import { EntityManager } from 'typeorm';
 export interface ArchiveEventCommandPayload {
     id: string;
     ownerId: string;
+    /**
+     * Nombre legible del usuario que archiva el evento.
+     * Se denormaliza en `event_activity.actor_label`.
+     */
+    actorLabel: string;
 }
 
 export class ArchiveEventCommand {

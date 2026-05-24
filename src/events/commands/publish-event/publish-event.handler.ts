@@ -1,11 +1,16 @@
 import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
-import { CommandHandler } from '@nestjs/cqrs';
+import { CommandHandler, EventBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DeepPartial, EntityManager } from 'typeorm';
 import { UpdateEntityHandler } from '../../../shared/cqrs/commands/handlers/update-entity.handler';
+import { UpdateEventActivityDeclaration } from '../../../shared/cqrs/activity/update-event-activity-declaration';
 import { EventEntity } from '../../../domain/entities/event.entity';
 import { EventStatus } from '../../../domain/enums/event-status.enum';
+import { EventActivityAction } from '../../../domain/enums/event-activity-action.enum';
+import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
 import { PublishEventCommand, PublishEventCommandPayload } from './publish-event.command';
+
+const STATUS_TRACKABLE: ReadonlyArray<keyof EventEntity> = ['status'];
 
 @Injectable()
 @CommandHandler(PublishEventCommand)
@@ -17,8 +22,9 @@ export class PublishEventHandler extends UpdateEntityHandler<
     constructor(
         @InjectRepository(EventEntity)
         protected readonly repository: Repository<EventEntity>,
+        eventBus: EventBus,
     ) {
-        super(repository);
+        super(repository, eventBus);
     }
 
     protected async findEntity(
@@ -55,5 +61,28 @@ export class PublishEventHandler extends UpdateEntityHandler<
         _payload: PublishEventCommandPayload,
     ): Promise<DeepPartial<EventEntity>> {
         return { status: EventStatus.PUBLISHED };
+    }
+
+    /**
+     * Declara la transición DRAFT → PUBLISHED.
+     *
+     * El diff calculado por el listener incluirá `status: {from, to}`.
+     * El action enum aporta la semántica; el diff aporta el detalle técnico.
+     */
+    protected declareActivity(
+        _before: EventEntity,
+        after: EventEntity,
+        payload: PublishEventCommandPayload,
+    ): UpdateEventActivityDeclaration<EventEntity> {
+        return {
+            eventId: after.id,
+            actorUserId: payload.ownerId,
+            actorLabel: payload.actorLabel,
+            action: EventActivityAction.EVENT_PUBLISHED,
+            subjectType: EventActivitySubjectType.EVENT,
+            subjectId: after.id,
+            subjectLabel: after.title,
+            trackableFields: STATUS_TRACKABLE,
+        };
     }
 }

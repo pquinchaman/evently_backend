@@ -35,6 +35,7 @@ export class PromoteGuestToContactController {
             new PromoteGuestToContactCommand({
                 guestId: id,
                 ownerId: user.userId,
+                actorLabel: user.fullName,
             }),
         );
 

@@ -9,8 +9,8 @@ import {
 } from 'typeorm';
 import { EventEntity } from './event.entity';
 import { UserEntity } from './user.entity';
-import { ActivityAction } from '../enums/activity-action.enum';
-import { ActivitySubjectType } from '../enums/activity-subject-type.enum';
+import { EventActivityAction } from '../enums/event-activity-action.enum';
+import { EventActivitySubjectType } from '../enums/event-activity-subject-type.enum';
 import { EntityChanges } from '../../shared/utils/changes.utils';
 
 @Entity('event_activity')
@@ -36,11 +36,11 @@ export class EventActivityEntity {
     @Column({ name: 'actor_label', type: 'varchar', length: 200 })
     actorLabel: string;
 
-    @Column({ type: 'enum', enum: ActivityAction })
-    action: ActivityAction;
+    @Column({ type: 'enum', enum: EventActivityAction })
+    action: EventActivityAction;
 
     @Column({ name: 'subject_type', type: 'varchar', length: 50 })
-    subjectType: ActivitySubjectType;
+    subjectType: EventActivitySubjectType;
 
     @Column({ name: 'subject_id', type: 'uuid', nullable: true })
     subjectId: string | null;

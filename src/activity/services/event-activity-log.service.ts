@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 import { EventActivityEntity } from '../../domain/entities/event-activity.entity';
-import { ActivityAction } from '../../domain/enums/activity-action.enum';
-import { ActivitySubjectType } from '../../domain/enums/activity-subject-type.enum';
+import { EventActivityAction } from '../../domain/enums/event-activity-action.enum';
+import { EventActivitySubjectType } from '../../domain/enums/event-activity-subject-type.enum';
 import { EntityChanges } from '../../shared/utils/changes.utils';
 
 /**
@@ -13,12 +13,12 @@ import { EntityChanges } from '../../shared/utils/changes.utils';
  * - Confirmaciones públicas de RSVP (sin usuario autenticado).
  * - Acciones masivas sin subject específico (importaciones, jobs).
  */
-export interface ActivityLogInput {
+export interface EventActivityLogInput {
     eventId: string;
     actorUserId: string | null;
     actorLabel: string;
-    action: ActivityAction;
-    subjectType: ActivitySubjectType;
+    action: EventActivityAction;
+    subjectType: EventActivitySubjectType;
     subjectId: string | null;
     subjectLabel: string | null;
     changes?: EntityChanges | null;
@@ -36,14 +36,14 @@ export interface ActivityLogInput {
  * lo invoca (commands, listeners, jobs, etc.).
  */
 @Injectable()
-export class ActivityLogService {
+export class EventActivityLogService {
     constructor(
         @InjectRepository(EventActivityEntity)
         private readonly activityRepository: Repository<EventActivityEntity>,
     ) {}
 
     async log(
-        input: ActivityLogInput,
+        input: EventActivityLogInput,
         entityManager?: EntityManager,
     ): Promise<void> {
         const repository = entityManager
@@ -52,9 +52,9 @@ export class ActivityLogService {
 
         await repository.insert({
             eventId: input.eventId,
-            action: input.action,
             actorUserId: input.actorUserId,
             actorLabel: input.actorLabel,
+            action: input.action,
             subjectType: input.subjectType,
             subjectId: input.subjectId,
             subjectLabel: input.subjectLabel,

@@ -4,10 +4,10 @@ import {
     UpdateEntityCommandLike,
     UpdateEntityHandler,
 } from './update-entity.handler';
-import { UpdateActivityDeclaration } from '../../activity/update-activity-declaration';
+import { UpdateEventActivityDeclaration } from '../../activity/update-event-activity-declaration';
 import { EntityUpdatedEvent } from '../../activity/entity-updated.event';
-import { ActivityAction } from '../../../../domain/enums/activity-action.enum';
-import { ActivitySubjectType } from '../../../../domain/enums/activity-subject-type.enum';
+import { EventActivityAction } from '../../../../domain/enums/event-activity-action.enum';
+import { EventActivitySubjectType } from '../../../../domain/enums/event-activity-subject-type.enum';
 
 /**
  * Entidad ficticia para ejercitar el handler base sin depender de TypeORM real.
@@ -79,13 +79,14 @@ class LoggingHandler extends UpdateEntityHandler<
         _before: FakeEntity,
         after: FakeEntity,
         payload: FakePayload,
-    ): UpdateActivityDeclaration<FakeEntity> {
+        _context: Record<string, never>,
+    ): UpdateEventActivityDeclaration<FakeEntity> {
         return {
             eventId: after.id,
             actorUserId: payload.actorUserId,
             actorLabel: payload.actorLabel,
-            action: ActivityAction.EVENT_UPDATED,
-            subjectType: ActivitySubjectType.EVENT,
+            action: EventActivityAction.EVENT_UPDATED,
+            subjectType: EventActivitySubjectType.EVENT,
             subjectId: after.id,
             subjectLabel: after.title,
             trackableFields: ['title', 'capacity'],
@@ -172,8 +173,8 @@ describe('UpdateEntityHandler', () => {
             expect(event).toBeInstanceOf(EntityUpdatedEvent);
             expect(event.before.title).toBe('Boda');
             expect(event.after.title).toBe('Casamiento');
-            expect(event.declaration.action).toBe(ActivityAction.EVENT_UPDATED);
-            expect(event.declaration.subjectType).toBe(ActivitySubjectType.EVENT);
+            expect(event.declaration.action).toBe(EventActivityAction.EVENT_UPDATED);
+            expect(event.declaration.subjectType).toBe(EventActivitySubjectType.EVENT);
             expect(event.declaration.trackableFields).toEqual(['title', 'capacity']);
         });
 

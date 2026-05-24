@@ -14,7 +14,7 @@ export interface CreateInvitationGroupCommandPayload {
     openCompanionCapacity?: number;
     primaryGuest: PrimaryGuestPayload;
     /**
-     * Nombre legible del usuario que crea el grupo.
+     * Nombre legible del usuario que crea el grupo de invitación.
      * Se denormaliza en `event_activity.actor_label`.
      */
     actorLabel: string;

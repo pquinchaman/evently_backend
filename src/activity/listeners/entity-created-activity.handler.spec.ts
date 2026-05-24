@@ -1,10 +1,10 @@
 import { EntityManager } from 'typeorm';
 import { EntityCreatedActivityHandler } from './entity-created-activity.handler';
-import { ActivityLogService } from '../services/activity-log.service';
+import { EventActivityLogService } from '../services/event-activity-log.service';
 import { EntityCreatedEvent } from '../../shared/cqrs/activity/entity-created.event';
-import { CreateActivityDeclaration } from '../../shared/cqrs/activity/create-activity-declaration';
-import { ActivityAction } from '../../domain/enums/activity-action.enum';
-import { ActivitySubjectType } from '../../domain/enums/activity-subject-type.enum';
+import { CreateEventActivityDeclaration } from '../../shared/cqrs/activity/create-event-activity-declaration';
+import { EventActivityAction } from '../../domain/enums/event-activity-action.enum';
+import { EventActivitySubjectType } from '../../domain/enums/event-activity-subject-type.enum';
 
 interface FakeEntity {
     id: string;
@@ -12,14 +12,14 @@ interface FakeEntity {
 }
 
 function buildDeclaration(
-    overrides: Partial<CreateActivityDeclaration> = {},
-): CreateActivityDeclaration {
+    overrides: Partial<CreateEventActivityDeclaration> = {},
+): CreateEventActivityDeclaration {
     return {
         eventId: 'event-1',
         actorUserId: 'u-1',
         actorLabel: 'Patricio Quinchaman',
-        action: ActivityAction.EVENT_CREATED,
-        subjectType: ActivitySubjectType.EVENT,
+        action: EventActivityAction.EVENT_CREATED,
+        subjectType: EventActivitySubjectType.EVENT,
         subjectId: 'event-1',
         subjectLabel: 'Casamiento',
         snapshot: { capacity: 100 },
@@ -27,10 +27,10 @@ function buildDeclaration(
     };
 }
 
-function buildActivityLog(): jest.Mocked<ActivityLogService> {
+function buildActivityLog(): jest.Mocked<EventActivityLogService> {
     return {
         log: jest.fn().mockResolvedValue(undefined),
-    } as unknown as jest.Mocked<ActivityLogService>;
+    } as unknown as jest.Mocked<EventActivityLogService>;
 }
 
 describe('EntityCreatedActivityHandler', () => {
@@ -45,7 +45,7 @@ describe('EntityCreatedActivityHandler', () => {
 
         expect(activityLog.log).toHaveBeenCalledTimes(1);
         const [input] = activityLog.log.mock.calls[0];
-        expect(input.action).toBe(ActivityAction.EVENT_CREATED);
+        expect(input.action).toBe(EventActivityAction.EVENT_CREATED);
         expect(input.changes).toBeNull();
         expect(input.metadata).toEqual({ capacity: 100 });
     });
@@ -66,7 +66,7 @@ describe('EntityCreatedActivityHandler', () => {
         expect(input.metadata).toBeNull();
     });
 
-    it('pasa el EntityManager al ActivityLogService', async () => {
+    it('pasa el EntityManager al EventActivityLogService', async () => {
         const activityLog = buildActivityLog();
         const handler = new EntityCreatedActivityHandler(activityLog);
         const manager = {} as EntityManager;

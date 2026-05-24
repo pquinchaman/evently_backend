@@ -8,7 +8,7 @@
  * El valor almacenado en la base de datos sigue snake_case en minúsculas
  * para mantener la convención del resto de enums del dominio.
  */
-export enum ActivitySubjectType {
+export enum EventActivitySubjectType {
     EVENT = 'event',
     INVITATION_GROUP = 'invitation_group',
     GUEST = 'guest',

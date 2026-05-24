@@ -1,9 +1,9 @@
 import { EntityManager } from 'typeorm';
-import { UpdateActivityDeclaration } from './update-activity-declaration';
+import { UpdateEventActivityDeclaration } from './update-event-activity-declaration';
 
 /**
  * Evento de dominio publicado por `UpdateEntityHandler` después de
- * persistir un cambio, cuando el subclase declaró una `UpdateActivityDeclaration`.
+ * persistir un cambio, cuando el subclase declaró una `UpdateEventActivityDeclaration`.
  *
  * Es genérico: un único listener (`EntityUpdatedActivityHandler`) puede
  * traducirlo a una fila de `event_activity` para cualquier entidad,
@@ -29,7 +29,7 @@ export class EntityUpdatedEvent<TEntity extends object> {
         /**
          * Declaración provista por el subclase vía `declareActivity()`.
          */
-        public readonly declaration: UpdateActivityDeclaration<TEntity>,
+        public readonly declaration: UpdateEventActivityDeclaration<TEntity>,
 
         /**
          * EntityManager del comando origen, si el comando se ejecutó dentro

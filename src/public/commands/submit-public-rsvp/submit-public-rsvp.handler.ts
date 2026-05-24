@@ -1,6 +1,7 @@
 import {
     BadRequestException,
     Injectable,
+    Logger,
     NotFoundException,
 } from '@nestjs/common';
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
@@ -11,6 +12,9 @@ import { GuestEntity } from '../../../domain/entities/guest.entity';
 import { RsvpEntity } from '../../../domain/entities/rsvp.entity';
 import { EventStatus } from '../../../domain/enums/event-status.enum';
 import { RsvpStatus } from '../../../domain/enums/rsvp-status.enum';
+import { EventActivityAction } from '../../../domain/enums/event-activity-action.enum';
+import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
+import { EventActivityLogService } from '../../../activity/services/event-activity-log.service';
 import { SubmitPublicRsvpCommand } from './submit-public-rsvp.command';
 import { GetPublicInviteResult } from '../../queries/get-public-invite/get-public-invite.result';
 import { toPublicInviteResult } from '../../mappers/public-invite.mapper';
@@ -20,6 +24,8 @@ import { toPublicInviteResult } from '../../mappers/public-invite.mapper';
 export class SubmitPublicRsvpHandler
     implements ICommandHandler<SubmitPublicRsvpCommand, GetPublicInviteResult>
 {
+    private readonly logger = new Logger(SubmitPublicRsvpHandler.name);
+
     constructor(
         @InjectRepository(InvitationGroupEntity)
         private readonly groupRepository: Repository<InvitationGroupEntity>,
@@ -27,6 +33,7 @@ export class SubmitPublicRsvpHandler
         private readonly rsvpRepository: Repository<RsvpEntity>,
         @InjectRepository(GuestEntity)
         private readonly guestRepository: Repository<GuestEntity>,
+        private readonly activityLog: EventActivityLogService,
     ) {}
 
     async execute(command: SubmitPublicRsvpCommand): Promise<GetPublicInviteResult> {
@@ -86,9 +93,73 @@ export class SubmitPublicRsvpHandler
         rsvp.confirmedGuestCount = confirmedGuestCount;
         rsvp.confirmedOpenCompanionCount = isConfirming ? confirmedOpenCompanionCount : 0;
         rsvp.confirmedAt = new Date();
-        await this.rsvpRepository.save(rsvp);
+        const savedRsvp = await this.rsvpRepository.save(rsvp);
 
-        group.rsvp = rsvp;
+        group.rsvp = savedRsvp;
+
+        await this.logActivity(group, savedRsvp);
+
         return toPublicInviteResult(group);
+    }
+
+    /**
+     * Registra la confirmación pública en el timeline del evento.
+     *
+     * - `actor_user_id` queda en `null` (acción pública sin usuario autenticado).
+     * - `actor_label` toma el nombre del guest contacto del grupo (la persona
+     *   que típicamente acciona la invitación).
+     * - El handler no usa transacción global, por lo que el log es best-effort:
+     *   si falla, sólo queda traza en el logger. Trade-off aceptado por ADR-004.
+     */
+    private async logActivity(
+        group: InvitationGroupEntity,
+        rsvp: RsvpEntity,
+    ): Promise<void> {
+        const contact = group.guests.find((g) => g.isGroupContact) ?? group.guests[0];
+        const actorLabel = contact ? `${contact.fullName} (invitado público)` : 'Invitado público';
+
+        try {
+            await this.activityLog.log({
+                eventId: group.event.id,
+                actorUserId: null,
+                actorLabel,
+                action: EventActivityAction.RSVP_SUBMITTED,
+                subjectType: EventActivitySubjectType.RSVP,
+                subjectId: rsvp.id,
+                subjectLabel: group.invitationLabel ?? group.invitationCode,
+                metadata: {
+                    rsvpStatus: rsvp.status,
+                    confirmedGuestCount: rsvp.confirmedGuestCount,
+                    confirmedOpenCompanionCount: rsvp.confirmedOpenCompanionCount,
+                    invitationGroupId: group.id,
+                },
+            });
+
+            this.logger.debug(
+                JSON.stringify({
+                    event: 'activity_log_written',
+                    eventId: group.event.id,
+                    action: EventActivityAction.RSVP_SUBMITTED,
+                    subjectType: EventActivitySubjectType.RSVP,
+                    subjectId: rsvp.id,
+                    rsvpStatus: rsvp.status,
+                }),
+            );
+        } catch (err) {
+            // Structured log: parsable downstream para alerting / métricas.
+            this.logger.error(
+                JSON.stringify({
+                    event: 'activity_log_failed',
+                    eventId: group.event.id,
+                    action: EventActivityAction.RSVP_SUBMITTED,
+                    subjectType: EventActivitySubjectType.RSVP,
+                    subjectId: rsvp.id,
+                    actorUserId: null,
+                    invitationGroupId: group.id,
+                    error: err instanceof Error ? err.message : String(err),
+                }),
+                err instanceof Error ? err.stack : undefined,
+            );
+        }
     }
 }

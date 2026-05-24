@@ -3,10 +3,10 @@ import { CommandHandler, EventBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DeepPartial, EntityManager } from 'typeorm';
 import { CreateEntityHandler } from '../../../shared/cqrs/commands/handlers/create-entity.handler';
-import { CreateActivityDeclaration } from '../../../shared/cqrs/activity/create-activity-declaration';
+import { CreateEventActivityDeclaration } from '../../../shared/cqrs/activity/create-event-activity-declaration';
 import { EventEntity } from '../../../domain/entities/event.entity';
-import { ActivityAction } from '../../../domain/enums/activity-action.enum';
-import { ActivitySubjectType } from '../../../domain/enums/activity-subject-type.enum';
+import { EventActivityAction } from '../../../domain/enums/event-activity-action.enum';
+import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
 import { CreateEventCommand, CreateEventCommandPayload } from './create-event.command';
 import { EventSlugService } from '../../services/event-slug.service';
 
@@ -88,18 +88,22 @@ export class CreateEventHandler extends CreateEntityHandler<
     }
 
     /**
-     * Declara la activity `EVENT_CREATED` con un snapshot del evento recién creado.
+     * Declara la activity de creación del evento.
+     *
+     * El subject ES el evento creado, por lo que `eventId` coincide con `subjectId`.
+     * Incluye un snapshot de campos visibles en el timeline.
      */
     protected declareActivity(
         created: EventEntity,
         payload: CreateEventCommandPayload,
-    ): CreateActivityDeclaration {
+        _context: CreateEventCreationContext,
+    ): CreateEventActivityDeclaration {
         return {
             eventId: created.id,
             actorUserId: payload.ownerId,
             actorLabel: payload.actorLabel,
-            action: ActivityAction.EVENT_CREATED,
-            subjectType: ActivitySubjectType.EVENT,
+            action: EventActivityAction.EVENT_CREATED,
+            subjectType: EventActivitySubjectType.EVENT,
             subjectId: created.id,
             subjectLabel: created.title,
             snapshot: {

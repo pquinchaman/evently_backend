@@ -11,7 +11,7 @@
  * - Guest: alta, edición, promoción a contacto y confirmación de asistencia.
  * - Rsvp: confirmación pública por código de invitación.
  */
-export enum ActivityAction {
+export enum EventActivityAction {
     // Event lifecycle
     EVENT_CREATED = 'event_created',
     EVENT_UPDATED = 'event_updated',

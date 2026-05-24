@@ -42,6 +42,7 @@ export class PublishEventController {
             new PublishEventCommand({
                 id,
                 ownerId: user.userId,
+                actorLabel: user.fullName,
             }),
         );
 

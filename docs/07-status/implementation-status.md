@@ -9,6 +9,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 - Invitations: implementado (creación, listado y edición de invitation groups y guests)
 - RSVP: implementado (overview con conteos, detalle por evento, registro de asistencia del organizador)
 - Public: implementado (consulta de invitación por código y confirmación pública de RSVP sin autenticación)
+- Activity Timeline: implementado (bitácora cronológica de actividad por evento con 12 acciones registrables y endpoint de lectura paginado por cursor)
 
 ## Endpoints implementados
 
@@ -48,6 +49,10 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 
 - `GET /api/public/invite/:invitationCode` - Consulta de invitación pública por código único; valida evento publicado y RSVP habilitado (200 envelope)
 - `POST /api/public/invite/:invitationCode/rsvp` - Confirmación o rechazo de asistencia desde el flujo del invitado; upsert de RsvpEntity y actualización de willAttend por guest (200 envelope)
+
+### Activity Timeline
+
+- `GET /api/events/:eventId/timeline` - Bitácora cronológica de actividad del evento. Paginado por cursor opaco (`?cursor=...&limit=20`, max `100`), orden `created_at DESC, id DESC`. Sólo el `ownerId` del evento puede leerlo (404/403). Cursor inválido → primera página (200 envelope)
 
 ## Convenciones ya activas en código
 

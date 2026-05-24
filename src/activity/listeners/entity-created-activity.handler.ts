@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EventsHandler, IEventHandler } from '@nestjs/cqrs';
 import { EntityCreatedEvent } from '../../shared/cqrs/activity/entity-created.event';
-import { ActivityLogService } from '../services/activity-log.service';
+import { EventActivityLogService } from '../services/event-activity-log.service';
 
 /**
  * Listener que traduce un `EntityCreatedEvent` (publicado por
@@ -20,7 +20,7 @@ export class EntityCreatedActivityHandler
 {
     private readonly logger = new Logger(EntityCreatedActivityHandler.name);
 
-    constructor(private readonly activityLog: ActivityLogService) {}
+    constructor(private readonly activityLog: EventActivityLogService) {}
 
     async handle(event: EntityCreatedEvent<object>): Promise<void> {
         const { declaration, entityManager } = event;
@@ -40,10 +40,30 @@ export class EntityCreatedActivityHandler
                 },
                 entityManager,
             );
+
+            this.logger.debug(
+                JSON.stringify({
+                    event: 'activity_log_written',
+                    eventId: declaration.eventId,
+                    action: declaration.action,
+                    subjectType: declaration.subjectType,
+                    subjectId: declaration.subjectId,
+                }),
+            );
         } catch (err) {
+            // Structured log: parsable downstream para alerting / métricas.
+            // El error NO se propaga (ver ADR-004). Esto es traza de auditoría.
             this.logger.error(
-                `Failed to write activity log for ${declaration.subjectType}:${declaration.subjectId}`,
-                err instanceof Error ? err.stack : String(err),
+                JSON.stringify({
+                    event: 'activity_log_failed',
+                    eventId: declaration.eventId,
+                    action: declaration.action,
+                    subjectType: declaration.subjectType,
+                    subjectId: declaration.subjectId,
+                    actorUserId: declaration.actorUserId,
+                    error: err instanceof Error ? err.message : String(err),
+                }),
+                err instanceof Error ? err.stack : undefined,
             );
         }
     }

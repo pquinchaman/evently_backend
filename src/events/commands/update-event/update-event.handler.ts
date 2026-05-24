@@ -3,13 +3,13 @@ import { CommandHandler, EventBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DeepPartial, EntityManager } from 'typeorm';
 import { UpdateEntityHandler } from '../../../shared/cqrs/commands/handlers/update-entity.handler';
-import { UpdateActivityDeclaration } from '../../../shared/cqrs/activity/update-activity-declaration';
+import { UpdateEventActivityDeclaration } from '../../../shared/cqrs/activity/update-event-activity-declaration';
 import { EventEntity } from '../../../domain/entities/event.entity';
-import { ActivityAction } from '../../../domain/enums/activity-action.enum';
-import { ActivitySubjectType } from '../../../domain/enums/activity-subject-type.enum';
+import { EventActivityAction } from '../../../domain/enums/event-activity-action.enum';
+import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
 import { UpdateEventCommand, UpdateEventCommandPayload } from './update-event.command';
 import { EventSlugService } from '../../services/event-slug.service';
-import { EVENT_TRACKABLE_FIELDS } from '../../services/event-trackable-fields';
+import { EVENT_TRACKABLE_FIELDS } from '../../constants/event-trackable-fields';
 
 /**
  * Contexto de actualización para el evento.
@@ -183,13 +183,14 @@ export class UpdateEventHandler extends UpdateEntityHandler<
         _before: EventEntity,
         after: EventEntity,
         payload: UpdateEventCommandPayload,
-    ): UpdateActivityDeclaration<EventEntity> {
+        _context: UpdateEventUpdateContext,
+    ): UpdateEventActivityDeclaration<EventEntity> {
         return {
             eventId: after.id,
             actorUserId: payload.updatedById,
             actorLabel: payload.actorLabel,
-            action: ActivityAction.EVENT_UPDATED,
-            subjectType: ActivitySubjectType.EVENT,
+            action: EventActivityAction.EVENT_UPDATED,
+            subjectType: EventActivitySubjectType.EVENT,
             subjectId: after.id,
             subjectLabel: after.title,
             trackableFields: EVENT_TRACKABLE_FIELDS,

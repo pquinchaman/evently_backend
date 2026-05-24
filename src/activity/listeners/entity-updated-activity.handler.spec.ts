@@ -1,10 +1,10 @@
 import { EntityManager } from 'typeorm';
 import { EntityUpdatedActivityHandler } from './entity-updated-activity.handler';
-import { ActivityLogService } from '../services/activity-log.service';
+import { EventActivityLogService } from '../services/event-activity-log.service';
 import { EntityUpdatedEvent } from '../../shared/cqrs/activity/entity-updated.event';
-import { UpdateActivityDeclaration } from '../../shared/cqrs/activity/update-activity-declaration';
-import { ActivityAction } from '../../domain/enums/activity-action.enum';
-import { ActivitySubjectType } from '../../domain/enums/activity-subject-type.enum';
+import { UpdateEventActivityDeclaration } from '../../shared/cqrs/activity/update-event-activity-declaration';
+import { EventActivityAction } from '../../domain/enums/event-activity-action.enum';
+import { EventActivitySubjectType } from '../../domain/enums/event-activity-subject-type.enum';
 
 interface FakeEntity {
     id: string;
@@ -21,7 +21,7 @@ interface FakeEntity {
 function buildEvent(
     before: FakeEntity,
     after: FakeEntity,
-    declaration: UpdateActivityDeclaration<FakeEntity>,
+    declaration: UpdateEventActivityDeclaration<FakeEntity>,
     manager?: EntityManager,
 ): EntityUpdatedEvent<object> {
     return new EntityUpdatedEvent(
@@ -33,14 +33,14 @@ function buildEvent(
 }
 
 function buildDeclaration(
-    overrides: Partial<UpdateActivityDeclaration<FakeEntity>> = {},
-): UpdateActivityDeclaration<FakeEntity> {
+    overrides: Partial<UpdateEventActivityDeclaration<FakeEntity>> = {},
+): UpdateEventActivityDeclaration<FakeEntity> {
     return {
         eventId: 'event-1',
         actorUserId: 'u-1',
         actorLabel: 'Patricio Quinchaman',
-        action: ActivityAction.EVENT_UPDATED,
-        subjectType: ActivitySubjectType.EVENT,
+        action: EventActivityAction.EVENT_UPDATED,
+        subjectType: EventActivitySubjectType.EVENT,
         subjectId: 'event-1',
         subjectLabel: 'Casamiento',
         trackableFields: ['title', 'capacity'],
@@ -58,10 +58,10 @@ function buildEntity(overrides: Partial<FakeEntity> = {}): FakeEntity {
     };
 }
 
-function buildActivityLog(): jest.Mocked<ActivityLogService> {
+function buildActivityLog(): jest.Mocked<EventActivityLogService> {
     return {
         log: jest.fn().mockResolvedValue(undefined),
-    } as unknown as jest.Mocked<ActivityLogService>;
+    } as unknown as jest.Mocked<EventActivityLogService>;
 }
 
 describe('EntityUpdatedActivityHandler', () => {
@@ -76,7 +76,7 @@ describe('EntityUpdatedActivityHandler', () => {
 
         expect(activityLog.log).toHaveBeenCalledTimes(1);
         const [input] = activityLog.log.mock.calls[0];
-        expect(input.action).toBe(ActivityAction.EVENT_UPDATED);
+        expect(input.action).toBe(EventActivityAction.EVENT_UPDATED);
         expect(input.changes).toEqual({
             title: { from: 'Boda', to: 'Casamiento' },
             capacity: { from: 100, to: 150 },
@@ -107,7 +107,7 @@ describe('EntityUpdatedActivityHandler', () => {
         expect(activityLog.log).not.toHaveBeenCalled();
     });
 
-    it('pasa el EntityManager al ActivityLogService', async () => {
+    it('pasa el EntityManager al EventActivityLogService', async () => {
         const activityLog = buildActivityLog();
         const handler = new EntityUpdatedActivityHandler(activityLog);
         const manager = {} as EntityManager;

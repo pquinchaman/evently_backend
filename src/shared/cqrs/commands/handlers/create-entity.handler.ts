@@ -1,7 +1,7 @@
 import { EventBus, ICommandHandler } from '@nestjs/cqrs';
 import { Repository, DeepPartial, EntityManager } from 'typeorm';
 import { TransactionalCommandHandler } from './transactional-command.handler';
-import { CreateActivityDeclaration } from '../../activity/create-activity-declaration';
+import { CreateEventActivityDeclaration } from '../../activity/create-event-activity-declaration';
 import { EntityCreatedEvent } from '../../activity/entity-created.event';
 
 /**
@@ -221,7 +221,7 @@ export abstract class CreateEntityHandler<
     /**
      * Hook opt-in para participar del timeline de actividad.
      *
-     * Si la implementación devuelve una `CreateActivityDeclaration`, el
+     * Si la implementación devuelve una `CreateEventActivityDeclaration`, el
      * handler base publica un `EntityCreatedEvent` después del save. Un
      * listener separado se encarga de persistir la activity correspondiente.
      *
@@ -233,11 +233,15 @@ export abstract class CreateEntityHandler<
      *
      * @param created - Entidad recién creada y persistida.
      * @param payload - Payload del comando, por si se necesita resolver actor.
+     * @param context - Contexto de creación (datos derivados resueltos antes del save).
+     *                  Útil para acceder a ids relacionados como `eventId` cuando la
+     *                  entidad creada no lo expone directamente.
      */
     protected declareActivity(
         _created: TEntity,
         _payload: TPayload,
-    ): CreateActivityDeclaration | null | Promise<CreateActivityDeclaration | null> {
+        _context: TCreationContext,
+    ): CreateEventActivityDeclaration | null {
         return null;
     }
 
@@ -301,7 +305,7 @@ export abstract class CreateEntityHandler<
         const saved = await repository.save(entity);
 
         // 5. Activity timeline (opt-in)
-        const declaration = await this.declareActivity(saved, payload);
+        const declaration = this.declareActivity(saved, payload, creationContext);
         if (declaration) {
             if (!this.eventBus) {
                 throw new Error(

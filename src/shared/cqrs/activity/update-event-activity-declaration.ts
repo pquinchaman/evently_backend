@@ -1,5 +1,5 @@
-import { ActivityAction } from '../../../domain/enums/activity-action.enum';
-import { ActivitySubjectType } from '../../../domain/enums/activity-subject-type.enum';
+import { EventActivityAction } from '../../../domain/enums/event-activity-action.enum';
+import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
 
 /**
  * Declaración con la que un subclase de `UpdateEntityHandler` participa
@@ -10,9 +10,9 @@ import { ActivitySubjectType } from '../../../domain/enums/activity-subject-type
  * (snapshot pre-mutación, cálculo del diff, publicación del evento de dominio
  * y coordinación transaccional).
  *
- * El subclase nunca toca `ActivityLogService` directamente.
+ * El subclase nunca toca `EventActivityLogService` directamente.
  */
-export interface UpdateActivityDeclaration<TEntity> {
+export interface UpdateEventActivityDeclaration<TEntity> {
     /**
      * Evento que da scope al timeline. La activity se va a leer cuando
      * el organizador pida "el timeline del evento X".
@@ -33,13 +33,13 @@ export interface UpdateActivityDeclaration<TEntity> {
     /**
      * Verbo enumerado que clasifica la acción.
      */
-    action: ActivityAction;
+    action: EventActivityAction;
 
     /**
      * Tipo de entidad afectada. Puede coincidir con el subject del evento
      * o ser una entidad descendiente (ej. guest dentro de un evento).
      */
-    subjectType: ActivitySubjectType;
+    subjectType: EventActivitySubjectType;
 
     /**
      * Identificador de la entidad afectada.

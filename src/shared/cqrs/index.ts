@@ -21,8 +21,8 @@ export {
 // ============================================
 // Activity declarations (opt-in, retornadas por declareActivity())
 // ============================================
-export { type UpdateActivityDeclaration } from './activity/update-activity-declaration';
-export { type CreateActivityDeclaration } from './activity/create-activity-declaration';
+export { type UpdateEventActivityDeclaration } from './activity/update-event-activity-declaration';
+export { type CreateEventActivityDeclaration } from './activity/create-event-activity-declaration';
 
 // ============================================
 // Domain Events publicados por los handlers base

@@ -38,6 +38,7 @@ export class UpdateInvitationGroupController {
             new UpdateInvitationGroupCommand({
                 id,
                 ownerId: user.userId,
+                actorLabel: user.fullName,
                 invitationLabel: dto.invitationLabel,
                 openCompanionCapacity: dto.openCompanionCapacity,
             }),

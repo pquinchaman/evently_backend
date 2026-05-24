@@ -35,7 +35,7 @@ Implementar un Activity Timeline persistido en una tabla dedicada `event_activit
 
 ### Por qué async (EventBus) y no llamada directa
 
-- Los handlers concretos no conocen ni `ActivityLogService` ni el concepto de timeline.
+- Los handlers concretos no conocen ni `EventActivityLogService` ni el concepto de timeline.
 - Los handlers base tampoco conocen el servicio — sólo publican un evento genérico.
 - Agregar nuevas reacciones a un cambio (push notifications, emails) no requiere tocar handlers de negocio: basta con sumar otro `@EventsHandler`.
 
@@ -54,7 +54,7 @@ Para Evently B2C de bajo volumen, este trade-off es aceptable. Mitigaciones impl
 
 **Cuándo revisitar:** si las pérdidas de logs se vuelven medibles o si la atomicidad legal/compliance se vuelve requisito, evaluar:
 
-1. Migrar a llamada directa a `ActivityLogService` desde el base handler (acopla más, pero garantiza atomicidad).
+1. Migrar a llamada directa a `EventActivityLogService` desde el base handler (acopla más, pero garantiza atomicidad).
 2. Implementar transactional outbox + cola durable (más infra, true async durable).
 
 ## Alternativas descartadas

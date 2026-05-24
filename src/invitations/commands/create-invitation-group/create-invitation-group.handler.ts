@@ -11,8 +11,8 @@ import { InvitationGroupEntity } from '../../../domain/entities/invitation-group
 import { RsvpEntity } from '../../../domain/entities/rsvp.entity';
 import { GuestAgeGroup } from '../../../domain/enums/guest-age-group.enum';
 import { RsvpStatus } from '../../../domain/enums/rsvp-status.enum';
-import { ActivityAction } from '../../../domain/enums/activity-action.enum';
-import { ActivitySubjectType } from '../../../domain/enums/activity-subject-type.enum';
+import { EventActivityAction } from '../../../domain/enums/event-activity-action.enum';
+import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
 import { EntityCreatedEvent } from '../../../shared/cqrs/activity/entity-created.event';
 import {
     CreateInvitationGroupCommand,
@@ -75,37 +75,30 @@ export class CreateInvitationGroupHandler
 
             await this.createInitialRsvp(invitationGroup, manager);
 
-            const reloaded = await manager.findOne(InvitationGroupEntity, {
+            return manager.findOne(InvitationGroupEntity, {
                 where: { id: invitationGroup.id },
                 relations: { guests: true, rsvp: true },
-            });
-
-            // Publicar el evento dentro de la transacción para que el listener
-            // herede el mismo EntityManager.
-            this.eventBus.publish(
-                new EntityCreatedEvent<InvitationGroupEntity>(
-                    reloaded!,
-                    {
-                        eventId: payload.eventId,
-                        actorUserId: payload.ownerId,
-                        actorLabel: payload.actorLabel,
-                        action: ActivityAction.INVITATION_GROUP_CREATED,
-                        subjectType: ActivitySubjectType.INVITATION_GROUP,
-                        subjectId: reloaded!.id,
-                        subjectLabel:
-                            reloaded!.invitationLabel ?? reloaded!.invitationCode,
-                        snapshot: {
-                            invitationCode: reloaded!.invitationCode,
-                            openCompanionCapacity: reloaded!.openCompanionCapacity,
-                            primaryGuestName: payload.primaryGuest.fullName,
-                        },
-                    },
-                    manager,
-                ),
-            );
-
-            return reloaded!;
+            }) as Promise<InvitationGroupEntity>;
         });
+
+        // Activity timeline — manual publish (handler compuesto, no usa CreateEntityHandler).
+        // Se publica fuera de la TX: ver ADR-004 sobre la limitación de atomicidad de EventBus.
+        this.eventBus.publish(
+            new EntityCreatedEvent(result, {
+                eventId: payload.eventId,
+                actorUserId: payload.ownerId,
+                actorLabel: payload.actorLabel,
+                action: EventActivityAction.INVITATION_GROUP_CREATED,
+                subjectType: EventActivitySubjectType.INVITATION_GROUP,
+                subjectId: result.id,
+                subjectLabel: result.invitationLabel ?? result.invitationCode,
+                snapshot: {
+                    invitationCode: result.invitationCode,
+                    openCompanionCapacity: result.openCompanionCapacity,
+                    primaryGuestName: payload.primaryGuest.fullName,
+                },
+            }),
+        );
 
         return result;
     }

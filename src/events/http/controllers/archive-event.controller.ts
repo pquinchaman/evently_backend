@@ -42,6 +42,7 @@ export class ArchiveEventController {
             new ArchiveEventCommand({
                 id,
                 ownerId: user.userId,
+                actorLabel: user.fullName,
             }),
         );
 

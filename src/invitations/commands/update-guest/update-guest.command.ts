@@ -8,6 +8,11 @@ export interface UpdateGuestCommandPayload {
     ageGroup?: GuestAgeGroup;
     email?: string | null;
     phone?: string | null;
+    /**
+     * Nombre legible del usuario que ejecuta el update.
+     * Se denormaliza en `event_activity.actor_label`.
+     */
+    actorLabel: string;
 }
 
 export class UpdateGuestCommand {

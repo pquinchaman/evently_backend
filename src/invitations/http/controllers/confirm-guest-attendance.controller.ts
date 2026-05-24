@@ -26,6 +26,7 @@ export class ConfirmGuestAttendanceController {
             new ConfirmGuestAttendanceCommand({
                 guestId: id,
                 ownerId: user.userId,
+                actorLabel: user.fullName,
                 willAttend: dto.willAttend,
             }),
         );

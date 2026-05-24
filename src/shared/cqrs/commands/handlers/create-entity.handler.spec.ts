@@ -4,10 +4,10 @@ import {
     CreateEntityCommandLike,
     CreateEntityHandler,
 } from './create-entity.handler';
-import { CreateActivityDeclaration } from '../../activity/create-activity-declaration';
+import { CreateEventActivityDeclaration } from '../../activity/create-event-activity-declaration';
 import { EntityCreatedEvent } from '../../activity/entity-created.event';
-import { ActivityAction } from '../../../../domain/enums/activity-action.enum';
-import { ActivitySubjectType } from '../../../../domain/enums/activity-subject-type.enum';
+import { EventActivityAction } from '../../../../domain/enums/event-activity-action.enum';
+import { EventActivitySubjectType } from '../../../../domain/enums/event-activity-subject-type.enum';
 
 interface FakeEntity {
     id: string;
@@ -57,13 +57,14 @@ class LoggingHandler extends CreateEntityHandler<
     protected declareActivity(
         created: FakeEntity,
         payload: FakePayload,
-    ): CreateActivityDeclaration {
+        _context: Record<string, never>,
+    ): CreateEventActivityDeclaration {
         return {
             eventId: created.id,
             actorUserId: payload.actorUserId,
             actorLabel: payload.actorLabel,
-            action: ActivityAction.EVENT_CREATED,
-            subjectType: ActivitySubjectType.EVENT,
+            action: EventActivityAction.EVENT_CREATED,
+            subjectType: EventActivitySubjectType.EVENT,
             subjectId: created.id,
             subjectLabel: created.title,
             snapshot: { capacity: created.capacity },
@@ -144,8 +145,8 @@ describe('CreateEntityHandler', () => {
             const event = (bus.publish as jest.Mock).mock.calls[0][0];
             expect(event).toBeInstanceOf(EntityCreatedEvent);
             expect(event.created.title).toBe('Boda');
-            expect(event.declaration.action).toBe(ActivityAction.EVENT_CREATED);
-            expect(event.declaration.subjectType).toBe(ActivitySubjectType.EVENT);
+            expect(event.declaration.action).toBe(EventActivityAction.EVENT_CREATED);
+            expect(event.declaration.subjectType).toBe(EventActivitySubjectType.EVENT);
             expect(event.declaration.snapshot).toEqual({ capacity: 100 });
         });
 

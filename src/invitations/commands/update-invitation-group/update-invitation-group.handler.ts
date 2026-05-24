@@ -4,17 +4,20 @@ import {
     Injectable,
     NotFoundException,
 } from '@nestjs/common';
-import { CommandHandler } from '@nestjs/cqrs';
+import { CommandHandler, EventBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DeepPartial, EntityManager } from 'typeorm';
 import { UpdateEntityHandler } from '../../../shared/cqrs/commands/handlers/update-entity.handler';
+import { UpdateEventActivityDeclaration } from '../../../shared/cqrs/activity/update-event-activity-declaration';
 import { InvitationGroupEntity } from '../../../domain/entities/invitation-group.entity';
-import { EventEntity } from '../../../domain/entities/event.entity';
 import { RsvpStatus } from '../../../domain/enums/rsvp-status.enum';
+import { EventActivityAction } from '../../../domain/enums/event-activity-action.enum';
+import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
 import {
     UpdateInvitationGroupCommand,
     UpdateInvitationGroupCommandPayload,
 } from './update-invitation-group.command';
+import { INVITATION_GROUP_TRACKABLE_FIELDS } from '../../constants/invitation-group-trackable-fields';
 
 @Injectable()
 @CommandHandler(UpdateInvitationGroupCommand)
@@ -26,8 +29,9 @@ export class UpdateInvitationGroupHandler extends UpdateEntityHandler<
     constructor(
         @InjectRepository(InvitationGroupEntity)
         protected readonly repository: Repository<InvitationGroupEntity>,
+        eventBus: EventBus,
     ) {
-        super(repository);
+        super(repository, eventBus);
     }
 
     protected async findEntity(
@@ -85,5 +89,23 @@ export class UpdateInvitationGroupHandler extends UpdateEntityHandler<
         }
 
         return updateData;
+    }
+
+    protected declareActivity(
+        before: InvitationGroupEntity,
+        after: InvitationGroupEntity,
+        payload: UpdateInvitationGroupCommandPayload,
+        _context: Record<string, never>,
+    ): UpdateEventActivityDeclaration<InvitationGroupEntity> {
+        return {
+            eventId: before.event.id,
+            actorUserId: payload.ownerId,
+            actorLabel: payload.actorLabel,
+            action: EventActivityAction.INVITATION_GROUP_UPDATED,
+            subjectType: EventActivitySubjectType.INVITATION_GROUP,
+            subjectId: after.id,
+            subjectLabel: after.invitationLabel ?? after.invitationCode,
+            trackableFields: INVITATION_GROUP_TRACKABLE_FIELDS,
+        };
     }
 }

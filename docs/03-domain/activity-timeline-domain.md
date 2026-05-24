@@ -81,7 +81,7 @@ El `Subject` puede ser el propio Event (cuando la acción es sobre el evento mis
 
 Las acciones siguen la convención `SUBJECT_VERB_PAST_TENSE` para las claves del enum y `snake_case` en minúsculas para los valores almacenados en la base de datos. Esto matchea la convención del resto de enums del dominio (ej. `EventStatus.DRAFT = 'draft'`).
 
-Todas viven en el mismo enum `ActivityAction` en `src/domain/enums/activity-action.enum.ts`.
+Todas viven en el mismo enum `EventActivityAction` en `src/domain/enums/event-activity-action.enum.ts`.
 
 ### Eventos
 
@@ -145,7 +145,9 @@ No trackeables (filtrados del timeline):
 
 Trackeables:
 
-- `firstName`, `lastName`, `ageGroup`, `email`, `phone`
+- `fullName`, `ageGroup`, `email`, `phone`
+
+> Notá que la entidad usa `fullName` (no `firstName`/`lastName` separados).
 
 No trackeables:
 

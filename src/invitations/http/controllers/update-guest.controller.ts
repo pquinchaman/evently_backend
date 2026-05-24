@@ -38,6 +38,7 @@ export class UpdateGuestController {
             new UpdateGuestCommand({
                 id,
                 ownerId: user.userId,
+                actorLabel: user.fullName,
                 fullName: dto.fullName,
                 ageGroup: dto.ageGroup,
                 email: dto.email,

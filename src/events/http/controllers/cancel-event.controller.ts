@@ -42,6 +42,7 @@ export class CancelEventController {
             new CancelEventCommand({
                 id,
                 ownerId: user.userId,
+                actorLabel: user.fullName,
             }),
         );
 

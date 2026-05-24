@@ -10,7 +10,7 @@ export interface AddGuestCommandPayload {
     email?: string;
     phone?: string;
     /**
-     * Nombre legible del usuario que agrega al invitado.
+     * Nombre legible del usuario que agrega el invitado.
      * Se denormaliza en `event_activity.actor_label`.
      */
     actorLabel: string;

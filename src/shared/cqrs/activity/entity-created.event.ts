@@ -1,10 +1,10 @@
 import { EntityManager } from 'typeorm';
-import { CreateActivityDeclaration } from './create-activity-declaration';
+import { CreateEventActivityDeclaration } from './create-event-activity-declaration';
 
 /**
  * Evento de dominio publicado por `CreateEntityHandler` después de
  * persistir una nueva entidad, cuando el subclase declaró una
- * `CreateActivityDeclaration`.
+ * `CreateEventActivityDeclaration`.
  *
  * Es genérico: un único listener (`EntityCreatedActivityHandler`) traduce
  * todos los creates a filas de `event_activity`.
@@ -22,7 +22,7 @@ export class EntityCreatedEvent<TEntity extends object> {
         /**
          * Declaración provista por el subclase vía `declareActivity()`.
          */
-        public readonly declaration: CreateActivityDeclaration,
+        public readonly declaration: CreateEventActivityDeclaration,
 
         /**
          * EntityManager del comando origen, si aplica.

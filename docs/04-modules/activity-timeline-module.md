@@ -53,7 +53,7 @@ Las transiciones de estado (`PublishEventHandler`, `CancelEventHandler`, `Archiv
 - Publican un evento ad-hoc (`EventPublishedActivity`, etc.) o reutilizan los genéricos cuando aplique.
 - Mismos listeners pueden manejarlos si el contrato del evento es compatible.
 
-**Decidido:** ad-hoc por simplicidad. Cada handler de transición inyecta `EventBus` o `ActivityLogService` y publica/escribe directamente. Si la duplicación se vuelve dolorosa (≥ 3 handlers con el mismo boilerplate), evaluar un `StateTransitionHandler` abstracto en una iteración posterior.
+**Decidido:** ad-hoc por simplicidad. Cada handler de transición inyecta `EventBus` o `EventActivityLogService` y publica/escribe directamente. Si la duplicación se vuelve dolorosa (≥ 3 handlers con el mismo boilerplate), evaluar un `StateTransitionHandler` abstracto en una iteración posterior.
 
 ## Piezas
 
@@ -65,23 +65,23 @@ Columnas mapeadas a snake_case en la tabla `event_activity`. Índice compuesto `
 
 ### Enums del dominio
 
-- `src/domain/enums/activity-action.enum.ts` — catálogo de acciones (`EVENT_CREATED`, ...).
-- `src/domain/enums/activity-subject-type.enum.ts` — tipos de subject (`EVENT`, `INVITATION_GROUP`, `GUEST`, `RSVP`).
+- `src/domain/enums/event-activity-action.enum.ts` — catálogo de acciones (`EVENT_CREATED`, ...).
+- `src/domain/enums/event-activity-subject-type.enum.ts` — tipos de subject (`EVENT`, `INVITATION_GROUP`, `GUEST`, `RSVP`).
 
 ### Enum de acciones
 
-`src/domain/enums/activity-action.enum.ts` — catálogo en [Activity Timeline Domain](../03-domain/activity-timeline-domain.md).
+`src/domain/enums/event-activity-action.enum.ts` — catálogo en [Activity Timeline Domain](../03-domain/activity-timeline-domain.md).
 
 ### Servicio de escritura
 
-`src/activity/services/activity-log.service.ts`
+`src/activity/services/event-activity-log.service.ts`
 
-Único punto de entrada para escribir en `event_activity`. Acepta `EntityManager` opcional. Vive en su propio módulo (`ActivityModule`) porque será consumido por commands de varios módulos (`events`, `invitations`, `public`, `rsvp`).
+Único punto de entrada para escribir en `event_activity`. Acepta `EntityManager` opcional. Vive en su propio módulo (`EventActivityModule`) porque será consumido por commands de varios módulos (`events`, `invitations`, `public`, `rsvp`).
 
 ```ts
 @Injectable()
-export class ActivityLogService {
-    async log(input: ActivityLogInput, entityManager?: EntityManager): Promise<void>;
+export class EventActivityLogService {
+    async log(input: EventActivityLogInput, entityManager?: EntityManager): Promise<void>;
 }
 ```
 
@@ -101,9 +101,9 @@ Normaliza Date → ISO string para serialización JSON estable.
 
 ### Listas de campos trackeables
 
-- `src/events/services/event-trackable-fields.ts`
-- `src/invitations/services/guest-trackable-fields.ts`
-- `src/invitations/services/invitation-group-trackable-fields.ts`
+- `src/events/constants/event-trackable-fields.ts`
+- `src/invitations/constants/guest-trackable-fields.ts`
+- `src/invitations/constants/invitation-group-trackable-fields.ts`
 
 Cada lista es una `ReadonlyArray<keyof T>` con los campos cuyo cambio se muestra en el timeline.
 
@@ -119,7 +119,7 @@ Cargan `before` (sólo updates), `after`/`created`, `declaration` (declarada por
 - `src/activity/listeners/entity-created-activity.handler.ts`
 - `src/activity/listeners/entity-updated-activity.handler.ts`
 
-Cada uno escucha su evento, ejecuta su pipeline (compute changes en updates, snapshot en creates) y delega en `ActivityLogService`.
+Cada uno escucha su evento, ejecuta su pipeline (compute changes en updates, snapshot en creates) y delega en `EventActivityLogService`.
 
 ### Hooks en handlers base
 
@@ -127,18 +127,18 @@ Cada uno escucha su evento, ejecuta su pipeline (compute changes en updates, sna
 
 ```ts
 // En UpdateEntityHandler
-protected declareActivity(...): UpdateActivityDeclaration<TEntity> | null;
+protected declareActivity(...): UpdateEventActivityDeclaration<TEntity> | null;
 
 // En CreateEntityHandler
-protected declareActivity(...): CreateActivityDeclaration | null;
+protected declareActivity(...): CreateEventActivityDeclaration | null;
 ```
 
 Por defecto retorna `null` — los handlers concretos que no quieren loguear no tienen que hacer nada.
 
 ### Declaraciones de activity
 
-- `src/shared/cqrs/activity/update-activity-declaration.ts` (con `trackableFields`)
-- `src/shared/cqrs/activity/create-activity-declaration.ts` (con `snapshot` opcional)
+- `src/shared/cqrs/activity/update-event-activity-declaration.ts` (con `trackableFields`)
+- `src/shared/cqrs/activity/create-event-activity-declaration.ts` (con `snapshot` opcional)
 
 ### Endpoint de lectura
 
@@ -174,8 +174,8 @@ src/
 │   ├── entities/
 │   │   └── event-activity.entity.ts
 │   └── enums/
-│       ├── activity-action.enum.ts
-│       └── activity-subject-type.enum.ts
+│       ├── event-activity-action.enum.ts
+│       └── event-activity-subject-type.enum.ts
 ├── database/migrations/
 │   └── 1710000000007-CreateEventActivityTable.ts
 ├── shared/
@@ -194,7 +194,7 @@ src/
 ├── activity/
 │   ├── activity.module.ts
 │   ├── services/
-│   │   └── activity-log.service.ts
+│   │   └── event-activity-log.service.ts
 │   ├── listeners/
 │   │   ├── entity-created-activity.handler.ts
 │   │   └── entity-updated-activity.handler.ts
@@ -254,7 +254,7 @@ Cubren:
 Cubren:
 
 - `EntityUpdatedActivityHandler`: si `changes` está vacío, no escribe.
-- `EntityUpdatedActivityHandler`: si `changes` tiene contenido, llama `ActivityLogService.log` con los datos correctos.
+- `EntityUpdatedActivityHandler`: si `changes` tiene contenido, llama `EventActivityLogService.log` con los datos correctos.
 - `EntityCreatedActivityHandler`: escribe siempre, con `changes: null`.
 - Si `activityLog.log` arroja, el listener propaga el error (atomicidad).
 

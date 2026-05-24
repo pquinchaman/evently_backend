@@ -7,17 +7,31 @@ import {
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { DataSource, IsNull } from 'typeorm';
 import { GuestEntity } from '../../../domain/entities/guest.entity';
+import { EventActivityAction } from '../../../domain/enums/event-activity-action.enum';
+import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
+import { EventActivityLogService } from '../../../activity/services/event-activity-log.service';
 import {
     PromoteGuestToContactCommand,
     PromoteGuestToContactCommandPayload,
 } from './promote-guest-to-contact.command';
 
+/**
+ * Handler custom (no usa UpdateEntityHandler) porque el caso de uso es atómico
+ * sobre 2 filas: el guest promovido + cualquier otro contacto previo del grupo.
+ *
+ * Inyecta `EventActivityLogService` directamente para escribir la activity dentro
+ * de la misma transacción que la promoción. Esto preserva atomicidad
+ * (si el log falla, la promoción se revierte).
+ */
 @Injectable()
 @CommandHandler(PromoteGuestToContactCommand)
 export class PromoteGuestToContactHandler
     implements ICommandHandler<PromoteGuestToContactCommand, GuestEntity>
 {
-    constructor(private readonly dataSource: DataSource) {}
+    constructor(
+        private readonly dataSource: DataSource,
+        private readonly activityLog: EventActivityLogService,
+    ) {}
 
     async execute(command: PromoteGuestToContactCommand): Promise<GuestEntity> {
         const { payload } = command;
@@ -58,7 +72,25 @@ export class PromoteGuestToContactHandler
             );
 
             guest.isGroupContact = true;
-            return guestRepo.save(guest);
+            const saved = await guestRepo.save(guest);
+
+            await this.activityLog.log(
+                {
+                    eventId: guest.invitationGroup.event.id,
+                    actorUserId: payload.ownerId,
+                    actorLabel: payload.actorLabel,
+                    action: EventActivityAction.GUEST_PROMOTED_TO_CONTACT,
+                    subjectType: EventActivitySubjectType.GUEST,
+                    subjectId: saved.id,
+                    subjectLabel: saved.fullName,
+                    metadata: {
+                        invitationGroupId: saved.invitationGroupId,
+                    },
+                },
+                manager,
+            );
+
+            return saved;
         });
     }
 }

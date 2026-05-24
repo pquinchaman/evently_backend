@@ -5,6 +5,69 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [3.7.0] - 2026-05-24
+
+Activity Timeline: bitácora cronológica de actividad por evento.
+
+### Agregado
+
+- **Endpoint `GET /api/events/:eventId/timeline`** — bitácora cronológica de acciones sobre un evento
+  - Paginación por cursor opaco base64url (default `limit=20`, máximo `100`).
+  - Orden `created_at DESC, id DESC` con filtro lexicográfico para estabilidad bajo inserts concurrentes.
+  - Validación de propiedad: sólo el `ownerId` del evento puede leer su timeline (404/403).
+  - Cursor inválido → primera página (tolerante a cursors viejos del cliente).
+  - `GetEventTimelineQuery` / `GetEventTimelineHandler` / `GetEventTimelineController` / `GetEventTimelineRequestDto` / `GetEventTimelineResult`.
+- **Módulo `EventActivityModule`** (`src/activity/`) — infraestructura del timeline
+  - `EventActivityLogService.log()` con soporte opcional de `EntityManager` para transacciones.
+  - 2 listeners genéricos (`EntityCreatedActivityHandler`, `EntityUpdatedActivityHandler`) que escuchan eventos de dominio publicados por los handlers base y persisten en `event_activity`.
+  - Registrado en `AppModule`; importado por `EventsModule`, `InvitationsModule` y `PublicModule`.
+- **Tabla `event_activity`** (migración `1710000000007-CreateEventActivityTable`)
+  - Columnas: `id`, `event_id`, `actor_user_id`, `actor_label`, `action` (enum), `subject_type`, `subject_id`, `subject_label`, `changes` (JSON), `metadata` (JSON), `created_at`.
+  - Índice compuesto `(event_id, created_at)` + FKs a `events` (CASCADE) y `users` (SET NULL).
+- **Catálogo `EventActivityAction`** — 12 acciones registrables:
+  - Event: `EVENT_CREATED`, `EVENT_UPDATED`, `EVENT_PUBLISHED`, `EVENT_CANCELLED`, `EVENT_ARCHIVED`
+  - InvitationGroup: `INVITATION_GROUP_CREATED`, `INVITATION_GROUP_UPDATED`
+  - Guest: `GUEST_ADDED`, `GUEST_UPDATED`, `GUEST_PROMOTED_TO_CONTACT`, `GUEST_ATTENDANCE_CONFIRMED`
+  - RSVP público: `RSVP_SUBMITTED` (con `actor_user_id = null`).
+- **Hook `declareActivity` en `CreateEntityHandler` / `UpdateEntityHandler`** — opt-in, declarativo
+  - Cada subclase declara qué loguear; el base toma snapshot pre-mutación, publica `EntityCreatedEvent` / `EntityUpdatedEvent` con la declaración.
+  - Acepta `context` (`TCreationContext` / `TUpdateContext`) para casos donde el `eventId` debe resolverse vía datos derivados (ej. `AddGuestHandler`).
+  - Sin override: comportamiento idéntico al previo (backward-compatible). Constructor recibe `EventBus` opcional.
+- **Constantes de campos trackeables** en directorios `constants/` por feature:
+  - `src/events/constants/event-trackable-fields.ts`
+  - `src/invitations/constants/guest-trackable-fields.ts`
+  - `src/invitations/constants/invitation-group-trackable-fields.ts`
+- **Helper genérico `computeChanges()` y tipos `FieldChange` / `EntityChanges`** en `src/shared/utils/changes.utils.ts` — diff field-a-field entre snapshots, normaliza Date → ISO string.
+- **Structured logging** en los listeners y `SubmitPublicRsvpHandler.logActivity`: emiten JSON parsable (`activity_log_written` / `activity_log_failed`) con `eventId`, `action`, `subjectType`, `subjectId`, `error`.
+- **49 tests unitarios** cubriendo: helper de diff, base handlers (hook + snapshot), listeners (escritura, no-write, propagación de EntityManager, captura de errores), cursor encode/decode, query handler (ownership, paginación, clamping, cursor inválido).
+
+### Cambiado
+
+- **Convención de naming scopeada** — todos los símbolos bound al timeline de evento adoptan prefijo `EventActivity`:
+  - `ActivityLogService` → `EventActivityLogService`
+  - `ActivityLogInput` → `EventActivityLogInput`
+  - `ActivityModule` → `EventActivityModule`
+  - `ActivityAction` (enum) → `EventActivityAction`
+  - `ActivitySubjectType` (enum) → `EventActivitySubjectType`
+  - `UpdateActivityDeclaration` → `UpdateEventActivityDeclaration`
+  - `CreateActivityDeclaration` → `CreateEventActivityDeclaration`
+  - Motivación: dejar el scope explícito en el nombre y no bloquear la coexistencia con timelines de otros dominios en el futuro (ej. `UserAudit*`).
+- **Command payloads de 12 commands incorporan `actorLabel: string`** denormalizado desde `user.fullName` (o el contacto del grupo en RSVP público) para sobrevivir borrados o renombres del actor. Los controllers populan el campo; **sin cambios en los HTTP request DTOs**.
+- **`CreateEntityHandler` / `UpdateEntityHandler`** — constructor acepta `EventBus` opcional como segundo parámetro; `execute` toma snapshot inmutable pre-mutación y publica evento de dominio si el subclase declara la activity.
+
+### Sobre atomicidad (limitación documentada)
+
+`EventBus.publish()` de `@nestjs/cqrs` no espera handlers async: si la escritura del log falla, el comando origen ya retornó al cliente. Mitigaciones implementadas: `EntityManager` se propaga al listener para minimizar la ventana, `try/catch` con `Logger.error()` JSON estructurado. Ver ADR-004 para el detalle y la ruta de remediación cuando se necesite atomicidad estricta.
+
+### Documentación
+
+- [ADR-004: Timeline de actividad de evento](./docs/02-architecture/adr/ADR-004-activity-timeline.md) — arquitectura asincrónica con EventBus, alternativas descartadas.
+- [Activity Timeline Domain](./docs/03-domain/activity-timeline-domain.md) — vocabulario, modelo de datos, catálogo de acciones, política de retención (forever en MVP).
+- [Activity Timeline Module](./docs/04-modules/activity-timeline-module.md) — arquitectura técnica, piezas, estructura de archivos.
+- [Plan de implementación](./docs/07-status/activity-timeline-implementation-plan.md) — 8 fases incrementales, todas completas (pendientes los tests e2e contra DB real).
+
+---
+
 ## [3.6.0] - 2026-05-23
 
 Cambio de contraseña autenticado y cumplimiento CQRS en handlers existentes.
