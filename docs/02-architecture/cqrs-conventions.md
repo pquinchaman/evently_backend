@@ -85,7 +85,41 @@ commands/create-event/
 
 El ejemplo completo de implementación sobre el módulo Event sigue disponible en [../../src/shared/cqrs/EXAMPLE.md](../../src/shared/cqrs/EXAMPLE.md).
 
+## Contratos de activity logging
+
+`shared/cqrs/activity-logging/` expone dos interfaces genéricas que forman el contrato entre los handlers base y el feature de timeline:
+
+- `CreateActivityConfig` — lo que retorna `resolveActivityConfig()` en handlers de creación.
+- `UpdateActivityConfig<TEntity>` — ídem para handlers de actualización; agrega `trackableFields`.
+
+### Por qué estas interfaces no conocen el dominio
+
+Ambas interfaces usan **exclusivamente tipos primitivos** (`string`, `null`, `Record<string, unknown>`). No importan nada de `src/domain/`. Sus nombres de campo (`actor`, `subject`, `action`) vienen del vocabulario del patrón **Activity Streams**, no de la tabla `event_activity`. El hecho de que esa tabla use las mismas columnas es consecuencia de modelar ambos sobre el mismo patrón, no de un acoplamiento directo.
+
+### El contrato en dos capas
+
+```
+shared/cqrs/activity-logging/CreateActivityConfig     ← solo primitivos, sin imports de dominio
+         ↑ extends
+domain/activity/CreateEventActivityConfig              ← agrega eventId + enums tipados del dominio
+```
+
+El dominio extiende el contrato genérico y lo especializa con:
+- `eventId: string` — el scope del timeline (específico de Evently).
+- `action: EventActivityAction` — el enum concreto del dominio.
+- `subjectType: EventActivitySubjectType` — el enum concreto del dominio.
+
+### Qué sería una violación
+
+Si `CreateActivityConfig` o `UpdateActivityConfig` importaran `EventActivityAction`, `EventActivitySubjectType`, o cualquier entidad de `src/domain/`, la capa compartida estaría acoplada al dominio. Hoy no lo hace — usa `action: string`, y es el dominio quien pasa el valor tipado.
+
+### Regla general
+
+> `shared/cqrs/activity-logging/` define el contrato en primitivos.  
+> `domain/activity/` lo extiende con los tipos concretos del producto.
+
 ## Referencias
 
 - [Arquitectura de módulos](./module-architecture.md)
 - [Events Module](../04-modules/events-module.md)
+- [Activity Timeline Module](../04-modules/activity-timeline-module.md)

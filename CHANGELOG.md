@@ -5,6 +5,31 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [3.7.1] - 2026-05-25
+
+Refactoring interno de la infraestructura CQRS y el módulo de actividad — sin cambios en el contrato de API.
+
+### Cambiado
+
+- **`resolveRepository()` reemplaza la herencia de `TransactionalCommandHandler` / `TransactionalQueryHandler`** — se eliminaron ambas clases base; la lógica de resolución de repositorio transaccional vive ahora en `src/shared/utils/repository.utils.ts` y se llama directamente en cada handler que la necesita.
+- **Interfaces `ICreateActivityLoggable` / `IUpdateActivityLoggable`** en `shared/cqrs/activity-logging/` — reemplazan el hook `declareActivity()` que vivía en los handlers base. Los handlers que quieren loguear actividad implementan la interfaz, inyectan `EventBus` en su propio constructor y publican el evento en el hook `afterCreate` / `afterUpdate`.
+- **Eventos de dominio específicos** reemplazan las clases genéricas `ActivityEntityCreatedEvent` / `ActivityEntityUpdatedEvent` (eliminadas):
+  - `EventActivityCreatedEvent` — en `src/domain/activity/`
+  - `EventActivityUpdatedEvent` — en `src/domain/activity/`
+- **Listeners renombrados** en `src/activity/listeners/` — de `entity-created-activity.handler.ts` / `entity-updated-activity.handler.ts` a `event-activity-created.handler.ts` / `event-activity-updated.handler.ts`; clases `EventActivityCreatedHandler` / `EventActivityUpdatedHandler`. Decorados con `@EventsHandler(EventActivityCreatedEvent)` / `@EventsHandler(EventActivityUpdatedEvent)` — enrutamiento por clase, sin cast.
+- **`EventActivityModule` → `ActivityModule`** — renombrado en `src/activity/activity.module.ts`; repositionado como hub centralizado para registros de actividad del dominio (hoy: eventos; extensible a guests, orgs, etc.).
+- **Imports de módulo limpiados** — `EventsModule` e `InvitationsModule` dejaron de importar `ActivityModule` (sus handlers solo usan `EventBus.publish()`, no inyectan `EventActivityLogService`). `PublicModule` conserva el import porque `SubmitPublicRsvpHandler` inyecta `EventActivityLogService` directamente.
+- **Carpeta `shared/cqrs/activity-logging/`** — unifica el anterior split entre `capabilities/` y `activity/`; expone `CreateActivityConfig`, `UpdateActivityConfig`, `ICreateActivityLoggable`, `IUpdateActivityLoggable`.
+
+### Removido
+
+- `TransactionalCommandHandler` (`src/shared/cqrs/commands/handlers/transactional-command.handler.ts`)
+- `TransactionalQueryHandler` (`src/shared/cqrs/queries/handlers/transactional-query.handler.ts`)
+- `ActivityEntityCreatedEvent` / `ActivityEntityUpdatedEvent` (clases genéricas en `shared/cqrs/` — reemplazadas por las específicas del dominio en `domain/activity/`)
+- Hook `declareActivity()` de `CreateEntityHandler` / `UpdateEntityHandler` (reemplazado por el patrón de interfaces + `afterCreate` / `afterUpdate`)
+
+---
+
 ## [3.7.0] - 2026-05-24
 
 Activity Timeline: bitácora cronológica de actividad por evento.

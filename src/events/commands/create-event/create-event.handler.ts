@@ -3,57 +3,51 @@ import { CommandHandler, EventBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DeepPartial, EntityManager } from 'typeorm';
 import { CreateEntityHandler } from '../../../shared/cqrs/commands/handlers/create-entity.handler';
-import { CreateEventActivityDeclaration } from '../../../shared/cqrs/activity/create-event-activity-declaration';
+import { ICreateActivityLoggable } from '../../../shared/cqrs/activity-logging/create-activity-loggable.interface';
+import { EventActivityCreatedEvent } from '../../../domain/activity/event-activity-created.event';
+import { CreateEventActivityConfig } from '../../../domain/activity/create-event-activity-config';
 import { EventEntity } from '../../../domain/entities/event.entity';
 import { EventActivityAction } from '../../../domain/enums/event-activity-action.enum';
 import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
 import { CreateEventCommand, CreateEventCommandPayload } from './create-event.command';
 import { EventSlugService } from '../../services/event-slug.service';
-
-/**
- * Contexto de creación para el evento.
- * Contiene datos derivados que se calculan antes de crear la entidad.
- */
+import { resolveRepository } from '../../../shared/utils/repository.utils';
 interface CreateEventCreationContext {
     slug: string;
 }
 
 @Injectable()
 @CommandHandler(CreateEventCommand)
-export class CreateEventHandler extends CreateEntityHandler<
-    EventEntity,
-    CreateEventCommandPayload,
-    CreateEventCommand,
-    CreateEventCreationContext
-> {
+export class CreateEventHandler
+    extends CreateEntityHandler<
+        EventEntity,
+        CreateEventCommandPayload,
+        CreateEventCommand,
+        CreateEventCreationContext
+    >
+    implements ICreateActivityLoggable<EventEntity, CreateEventCommandPayload>
+{
     constructor(
         @InjectRepository(EventEntity)
         protected readonly repository: Repository<EventEntity>,
         protected readonly eventSlugService: EventSlugService,
-        eventBus: EventBus,
+        private readonly eventBus: EventBus,
     ) {
-        super(repository, eventBus);
+        super(repository);
     }
 
-    /**
-     * Resuelve el contexto de creación del evento.
-     * Genera el slug único basado en el título del evento.
-     */
     protected async resolveCreationContext(
         payload: CreateEventCommandPayload,
         entityManager?: EntityManager,
     ): Promise<CreateEventCreationContext> {
-        const repository = this.getRepository(entityManager);
+        const repository = resolveRepository(this.repository, entityManager);
         const baseSlug = this.eventSlugService.generateBaseSlug(payload.title);
 
-        // Buscar slugs existentes que coincidan con el base slug o sus variantes numeradas
         const existingEvents = await repository
             .createQueryBuilder('event')
             .select(['event.slug'])
             .where('event.slug = :baseSlug', { baseSlug })
-            .orWhere('event.slug LIKE :pattern', {
-                pattern: `${baseSlug}-%`,
-            })
+            .orWhere('event.slug LIKE :pattern', { pattern: `${baseSlug}-%` })
             .getMany();
 
         const slug = this.eventSlugService.resolveNextSlug(
@@ -64,10 +58,7 @@ export class CreateEventHandler extends CreateEntityHandler<
         return { slug };
     }
 
-    /**
-     * Mapea el payload y el contexto a los datos de la entidad.
-     */
-    protected async mapToEntityData(
+    protected async buildEntityData(
         payload: CreateEventCommandPayload,
         context: CreateEventCreationContext,
     ): Promise<DeepPartial<EventEntity>> {
@@ -87,17 +78,10 @@ export class CreateEventHandler extends CreateEntityHandler<
         };
     }
 
-    /**
-     * Declara la activity de creación del evento.
-     *
-     * El subject ES el evento creado, por lo que `eventId` coincide con `subjectId`.
-     * Incluye un snapshot de campos visibles en el timeline.
-     */
-    protected declareActivity(
+    resolveActivityConfig(
         created: EventEntity,
         payload: CreateEventCommandPayload,
-        _context: CreateEventCreationContext,
-    ): CreateEventActivityDeclaration {
+    ): CreateEventActivityConfig {
         return {
             eventId: created.id,
             actorUserId: payload.ownerId,
@@ -112,5 +96,16 @@ export class CreateEventHandler extends CreateEntityHandler<
                 locationName: created.locationName,
             },
         };
+    }
+
+    protected override async afterCreate(
+        saved: EventEntity,
+        payload: CreateEventCommandPayload,
+        _context: CreateEventCreationContext,
+        entityManager?: EntityManager,
+    ): Promise<void> {
+        this.eventBus.publish(
+            new EventActivityCreatedEvent(saved, this.resolveActivityConfig(saved, payload), entityManager),
+        );
     }
 }

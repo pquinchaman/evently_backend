@@ -10,8 +10,8 @@ Servir como referencia para implementadores y reviewers: dónde vive cada pieza,
 
 - Entidad de persistencia `event_activity`.
 - Servicios y helpers para escribir activities.
-- Hooks de los handlers base (`CreateEntityHandler`, `UpdateEntityHandler`).
-- Listeners de los eventos de dominio (`EntityCreatedEvent`, `EntityUpdatedEvent`).
+- Contrato opt-in para handlers base (`ICreateActivityLoggable`, `IUpdateActivityLoggable`).
+- Listeners de los eventos de dominio (`EventActivityCreatedEvent`, `EventActivityUpdatedEvent`).
 - Endpoint de lectura `GET /events/:id/timeline`.
 
 Queda fuera del alcance:
@@ -23,19 +23,21 @@ Queda fuera del alcance:
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
-│ Handler concreto (UpdateEventHandler, AddGuestHandler, ...)   │
-│   - lógica de negocio                                         │
-│   - declara declareActivity() (12 líneas declarativas) │
+│ Handler concreto (CreateEventHandler, UpdateEventHandler, ...) │
+│   - implements ICreateActivityLoggable / IUpdateActivityLoggable│
+│   - inyecta EventBus                                          │
+│   - overridea afterCreate / afterUpdate                       │
+│   - en el hook: this.eventBus.publish(EventActivityCreatedEvent)│
 └─────────────────────────┬────────────────────────────────────┘
                           │ extiende
 ┌─────────────────────────▼────────────────────────────────────┐
 │ Handler base (CreateEntityHandler / UpdateEntityHandler)      │
 │   - orquesta find/validate/map/save                           │
-│   - publica EntityCreatedEvent / EntityUpdatedEvent           │
+│   - expone hooks afterCreate / afterUpdate (no-op por defecto)│
 └─────────────────────────┬────────────────────────────────────┘
-                          │ EventBus.publish()
+                          │ EventBus.publish() (desde el handler concreto)
 ┌─────────────────────────▼────────────────────────────────────┐
-│ Listener (EntityCreatedActivityHandler / EntityUpdated...)    │
+│ Listener (EventActivityCreatedHandler / EventActivityUpdated…)│
 │   - calcula changes (sólo updates)                            │
 │   - escribe en event_activity con el mismo EntityManager      │
 └──────────────────────────────────────────────────────────────┘
@@ -76,7 +78,7 @@ Columnas mapeadas a snake_case en la tabla `event_activity`. Índice compuesto `
 
 `src/activity/services/event-activity-log.service.ts`
 
-Único punto de entrada para escribir en `event_activity`. Acepta `EntityManager` opcional. Vive en su propio módulo (`EventActivityModule`) porque será consumido por commands de varios módulos (`events`, `invitations`, `public`, `rsvp`).
+Único punto de entrada para escribir en `event_activity`. Acepta `EntityManager` opcional. Vive en `ActivityModule` — hub centralizado de logging de actividad del dominio. Exporta `EventActivityLogService` para los módulos que inyectan el servicio directamente (actualmente sólo `PublicModule`).
 
 ```ts
 @Injectable()
@@ -109,36 +111,52 @@ Cada lista es una `ReadonlyArray<keyof T>` con los campos cuyo cambio se muestra
 
 ### Eventos de dominio
 
-- `src/shared/cqrs/activity/entity-created.event.ts`
-- `src/shared/cqrs/activity/entity-updated.event.ts`
+- `src/domain/activity/event-activity-created.event.ts`
+- `src/domain/activity/event-activity-updated.event.ts`
 
-Cargan `before` (sólo updates), `after`/`created`, `declaration` (declarada por el subclase vía `declareActivity()`) y el `EntityManager` opcional.
+Cargan `created` (creates) o `before`/`after` (updates), `activityConfig` tipado con el config del dominio y el `EntityManager` opcional para atomicidad.
 
 ### Listeners
 
-- `src/activity/listeners/entity-created-activity.handler.ts`
-- `src/activity/listeners/entity-updated-activity.handler.ts`
+- `src/activity/listeners/event-activity-created.handler.ts` — `EventActivityCreatedHandler`
+- `src/activity/listeners/event-activity-updated.handler.ts` — `EventActivityUpdatedHandler`
 
-Cada uno escucha su evento, ejecuta su pipeline (compute changes en updates, snapshot en creates) y delega en `EventActivityLogService`.
+Cada uno escucha su evento por clase (`@EventsHandler(EventActivityCreatedEvent)`), ejecuta su pipeline (compute changes en updates, `changes: null` en creates) y delega en `EventActivityLogService`.
 
-### Hooks en handlers base
+### Opt-in de activity logging en handlers base
 
-`src/shared/cqrs/commands/handlers/create-entity.handler.ts` y `update-entity.handler.ts` exponen:
+Los handlers concretos que quieren loguear actividad:
+
+1. Implementan `ICreateActivityLoggable` o `IUpdateActivityLoggable` (de `shared/cqrs/activity-logging/`).
+2. Inyectan `EventBus` en su propio constructor.
+3. Sobreescriben `afterCreate` o `afterUpdate`.
+4. En el hook, llaman `this.eventBus.publish(new EventActivityCreatedEvent(...))`.
 
 ```ts
-// En UpdateEntityHandler
-protected declareActivity(...): UpdateEventActivityDeclaration<TEntity> | null;
+@Injectable()
+@CommandHandler(CreateEventCommand)
+export class CreateEventHandler
+    extends CreateEntityHandler<EventEntity, CreateEventCommandPayload, CreateEventCommand, Ctx>
+    implements ICreateActivityLoggable<EventEntity, CreateEventCommandPayload>
+{
+    constructor(
+        @InjectRepository(EventEntity) protected readonly repository: Repository<EventEntity>,
+        private readonly eventBus: EventBus,
+    ) {
+        super(repository);
+    }
 
-// En CreateEntityHandler
-protected declareActivity(...): CreateEventActivityDeclaration | null;
+    resolveActivityConfig(created: EventEntity, payload: CreateEventCommandPayload): CreateEventActivityConfig {
+        return { eventId: created.id, actorUserId: payload.ownerId, /* … */ };
+    }
+
+    protected override async afterCreate(saved: EventEntity, payload: CreateEventCommandPayload, _ctx: Ctx, entityManager?: EntityManager): Promise<void> {
+        this.eventBus.publish(new EventActivityCreatedEvent(saved, this.resolveActivityConfig(saved, payload), entityManager));
+    }
+}
 ```
 
-Por defecto retorna `null` — los handlers concretos que no quieren loguear no tienen que hacer nada.
-
-### Declaraciones de activity
-
-- `src/shared/cqrs/activity/update-event-activity-declaration.ts` (con `trackableFields`)
-- `src/shared/cqrs/activity/create-event-activity-declaration.ts` (con `snapshot` opcional)
+Los handlers que no quieren loguear no implementan la interfaz ni sobreescriben el hook — `afterCreate` / `afterUpdate` son no-ops por defecto.
 
 ### Endpoint de lectura
 
@@ -173,31 +191,41 @@ src/
 ├── domain/
 │   ├── entities/
 │   │   └── event-activity.entity.ts
-│   └── enums/
-│       ├── event-activity-action.enum.ts
-│       └── event-activity-subject-type.enum.ts
+│   ├── enums/
+│   │   ├── event-activity-action.enum.ts
+│   │   └── event-activity-subject-type.enum.ts
+│   └── activity/
+│       ├── event-activity-created.event.ts
+│       ├── event-activity-updated.event.ts
+│       ├── create-event-activity-config.ts
+│       └── update-event-activity-config.ts
 ├── database/migrations/
 │   └── 1710000000007-CreateEventActivityTable.ts
 ├── shared/
 │   ├── utils/
-│   │   ├── changes.utils.ts                 (computeChanges + ChangesMap)
-│   │   └── changes.utils.spec.ts
+│   │   ├── changes.utils.ts                     (computeChanges + ChangesMap)
+│   │   ├── changes.utils.spec.ts
+│   │   └── repository.utils.ts                  (resolveRepository)
 │   └── cqrs/
+│       ├── activity-logging/
+│       │   ├── create-activity-config.ts
+│       │   ├── update-activity-config.ts
+│       │   ├── create-activity-loggable.interface.ts
+│       │   └── update-activity-loggable.interface.ts
 │       ├── commands/handlers/
-│       │   ├── activity-log-config.ts           (update)
-│       │   ├── create-activity-log-config.ts    (create)
-│       │   ├── create-entity.handler.ts         (modificado)
-│       │   └── update-entity.handler.ts         (modificado)
-│       └── events/
-│           ├── entity-created.event.ts
-│           └── entity-updated.event.ts
+│       │   ├── create-entity.handler.ts
+│       │   └── update-entity.handler.ts
+│       └── queries/handlers/
+│           ├── find-one-entity.handler.ts
+│           ├── find-many-entity.handler.ts
+│           └── find-paginated-entity.handler.ts
 ├── activity/
 │   ├── activity.module.ts
 │   ├── services/
 │   │   └── event-activity-log.service.ts
 │   ├── listeners/
-│   │   ├── entity-created-activity.handler.ts
-│   │   └── entity-updated-activity.handler.ts
+│   │   ├── event-activity-created.handler.ts    (EventActivityCreatedHandler)
+│   │   └── event-activity-updated.handler.ts    (EventActivityUpdatedHandler)
 │   ├── queries/
 │   │   └── get-event-timeline/
 │   │       ├── get-event-timeline.query.ts
@@ -206,25 +234,25 @@ src/
 │   └── http/
 │       └── controllers/get-event-timeline.controller.ts
 └── events/
-    └── services/
-        └── event-trackable-fields.ts        (lista por entidad)
+    └── constants/
+        └── event-trackable-fields.ts            (lista por entidad)
 ```
 
-Las listas de `trackableFields` por entidad viven cerca de su feature module (events, invitations) porque conocen el dominio de esa entidad. El helper `computeChanges` vive en `shared/utils/` porque es agnóstico al dominio.
+Las listas de `trackableFields` por entidad viven cerca de su feature module (events, invitations) porque conocen el dominio de esa entidad. Los eventos de dominio viven en `domain/activity/` — capa de dominio, sin dependencias de infraestructura. El helper `computeChanges` y `resolveRepository` viven en `shared/utils/` porque son agnósticos al dominio.
 
 
 ## Convenciones
 
-### Inyección del EventBus en handlers base
+### Inyección del EventBus en handlers concretos
 
-Los handlers base reciben `EventBus` como parámetro opcional en el constructor. Los handlers concretos deben pasarlo al `super(...)`:
+Los handlers base no reciben ni inyectan `EventBus`. Cada handler concreto que loguea actividad lo inyecta en su propio constructor y lo usa dentro del hook `afterCreate` / `afterUpdate`:
 
 ```ts
 constructor(
     @InjectRepository(X) protected readonly repository: Repository<X>,
-    eventBus: EventBus,
+    private readonly eventBus: EventBus,
 ) {
-    super(repository, eventBus);
+    super(repository);  // solo el repository al base handler
 }
 ```
 
@@ -245,18 +273,18 @@ Valores fijados: `event`, `invitation_group`, `guest`, `rsvp`. Snake case para m
 
 Cubren:
 
-- Path sin `declareActivity` (no se publica evento).
-- Path con `declareActivity` (se publica con el config correcto).
+- Path sin override de `afterCreate` / `afterUpdate` (no se publica evento).
+- Path con override que publica evento (se publica con el config correcto).
 - Snapshot inmutable: mutar `existingEntity` después de tomar `before` no afecta el evento publicado.
 
 ### Tests de los listeners
 
 Cubren:
 
-- `EntityUpdatedActivityHandler`: si `changes` está vacío, no escribe.
-- `EntityUpdatedActivityHandler`: si `changes` tiene contenido, llama `EventActivityLogService.log` con los datos correctos.
-- `EntityCreatedActivityHandler`: escribe siempre, con `changes: null`.
-- Si `activityLog.log` arroja, el listener propaga el error (atomicidad).
+- `EventActivityUpdatedHandler`: si `changes` está vacío, no escribe.
+- `EventActivityUpdatedHandler`: si `changes` tiene contenido, llama `EventActivityLogService.log` con los datos correctos.
+- `EventActivityCreatedHandler`: escribe siempre, con `changes: null`.
+- Si `activityLog.log` arroja, el listener captura el error y lo emite como log estructurado (ver ADR-004).
 
 ### Tests de integración
 

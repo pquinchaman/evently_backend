@@ -1,13 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EventsHandler, IEventHandler } from '@nestjs/cqrs';
-import { EntityUpdatedEvent } from '../../shared/cqrs/activity/entity-updated.event';
+import { EventActivityUpdatedEvent } from '../../domain/activity/event-activity-updated.event';
 import { computeChanges } from '../../shared/utils/changes.utils';
 import { EventActivityLogService } from '../services/event-activity-log.service';
 
 /**
- * Listener que traduce un `EntityUpdatedEvent` (publicado por
- * `UpdateEntityHandler` cuando el subclase declaró una activity) en una fila
- * de `event_activity`.
+ * Listener que traduce un `EventActivityUpdatedEvent` (publicado por command handlers
+ * del dominio Evently) en una fila de `event_activity`.
  *
  * Responsabilidades:
  * - Calcular el diff entre `before` y `after` usando `trackableFields`.
@@ -20,21 +19,21 @@ import { EventActivityLogService } from '../services/event-activity-log.service'
  * un trade-off aceptado para el volumen B2C actual; ver ADR-004.
  */
 @Injectable()
-@EventsHandler(EntityUpdatedEvent)
-export class EntityUpdatedActivityHandler
-    implements IEventHandler<EntityUpdatedEvent<object>>
+@EventsHandler(EventActivityUpdatedEvent)
+export class EventActivityUpdatedHandler
+    implements IEventHandler<EventActivityUpdatedEvent<object>>
 {
-    private readonly logger = new Logger(EntityUpdatedActivityHandler.name);
+    private readonly logger = new Logger(EventActivityUpdatedHandler.name);
 
     constructor(private readonly activityLog: EventActivityLogService) {}
 
-    async handle(event: EntityUpdatedEvent<object>): Promise<void> {
-        const { before, after, declaration, entityManager } = event;
+    async handle(event: EventActivityUpdatedEvent<object>): Promise<void> {
+        const { before, after, activityConfig, entityManager } = event;
 
         const changes = computeChanges(
             before,
             after,
-            declaration.trackableFields as ReadonlyArray<keyof object>,
+            activityConfig.trackableFields as ReadonlyArray<keyof object>,
         );
 
         if (Object.keys(changes).length === 0) {
@@ -44,13 +43,13 @@ export class EntityUpdatedActivityHandler
         try {
             await this.activityLog.log(
                 {
-                    eventId: declaration.eventId,
-                    actorUserId: declaration.actorUserId,
-                    actorLabel: declaration.actorLabel,
-                    action: declaration.action,
-                    subjectType: declaration.subjectType,
-                    subjectId: declaration.subjectId,
-                    subjectLabel: declaration.subjectLabel,
+                    eventId: activityConfig.eventId,
+                    actorUserId: activityConfig.actorUserId,
+                    actorLabel: activityConfig.actorLabel,
+                    action: activityConfig.action,
+                    subjectType: activityConfig.subjectType,
+                    subjectId: activityConfig.subjectId,
+                    subjectLabel: activityConfig.subjectLabel,
                     changes,
                 },
                 entityManager,
@@ -59,10 +58,10 @@ export class EntityUpdatedActivityHandler
             this.logger.debug(
                 JSON.stringify({
                     event: 'activity_log_written',
-                    eventId: declaration.eventId,
-                    action: declaration.action,
-                    subjectType: declaration.subjectType,
-                    subjectId: declaration.subjectId,
+                    eventId: activityConfig.eventId,
+                    action: activityConfig.action,
+                    subjectType: activityConfig.subjectType,
+                    subjectId: activityConfig.subjectId,
                     changedFields: Object.keys(changes),
                 }),
             );
@@ -73,11 +72,11 @@ export class EntityUpdatedActivityHandler
             this.logger.error(
                 JSON.stringify({
                     event: 'activity_log_failed',
-                    eventId: declaration.eventId,
-                    action: declaration.action,
-                    subjectType: declaration.subjectType,
-                    subjectId: declaration.subjectId,
-                    actorUserId: declaration.actorUserId,
+                    eventId: activityConfig.eventId,
+                    action: activityConfig.action,
+                    subjectType: activityConfig.subjectType,
+                    subjectId: activityConfig.subjectId,
+                    actorUserId: activityConfig.actorUserId,
                     error: err instanceof Error ? err.message : String(err),
                 }),
                 err instanceof Error ? err.stack : undefined,

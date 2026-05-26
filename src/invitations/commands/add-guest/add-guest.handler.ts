@@ -7,7 +7,9 @@ import { CommandHandler, EventBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, EntityManager, Repository } from 'typeorm';
 import { CreateEntityHandler } from '../../../shared/cqrs/commands/handlers/create-entity.handler';
-import { CreateEventActivityDeclaration } from '../../../shared/cqrs/activity/create-event-activity-declaration';
+import { ICreateActivityLoggable } from '../../../shared/cqrs/activity-logging/create-activity-loggable.interface';
+import { EventActivityCreatedEvent } from '../../../domain/activity/event-activity-created.event';
+import { CreateEventActivityConfig } from '../../../domain/activity/create-event-activity-config';
 import { GuestEntity } from '../../../domain/entities/guest.entity';
 import { InvitationGroupEntity } from '../../../domain/entities/invitation-group.entity';
 import { GuestAgeGroup } from '../../../domain/enums/guest-age-group.enum';
@@ -15,34 +17,32 @@ import { EventActivityAction } from '../../../domain/enums/event-activity-action
 import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
 import { AddGuestCommand, AddGuestCommandPayload } from './add-guest.command';
 
-/**
- * Contexto de creación del guest.
- * `eventId` se resuelve durante `ensureCanCreate` (cuando ya cargamos el grupo
- * con su evento padre) y se propaga al hook de activity timeline vía el contexto.
- */
 interface AddGuestCreationContext {
     eventId: string;
 }
 
 @Injectable()
 @CommandHandler(AddGuestCommand)
-export class AddGuestHandler extends CreateEntityHandler<
-    GuestEntity,
-    AddGuestCommandPayload,
-    AddGuestCommand,
-    AddGuestCreationContext
-> {
+export class AddGuestHandler
+    extends CreateEntityHandler<
+        GuestEntity,
+        AddGuestCommandPayload,
+        AddGuestCommand,
+        AddGuestCreationContext
+    >
+    implements ICreateActivityLoggable<GuestEntity, AddGuestCommandPayload>
+{
     constructor(
         @InjectRepository(GuestEntity)
         repository: Repository<GuestEntity>,
         @InjectRepository(InvitationGroupEntity)
         private readonly invitationGroupRepository: Repository<InvitationGroupEntity>,
-        eventBus: EventBus,
+        private readonly eventBus: EventBus,
     ) {
-        super(repository, eventBus);
+        super(repository);
     }
 
-    protected async ensureCanCreate(
+    async beforeCreate(
         payload: AddGuestCommandPayload,
         entityManager?: EntityManager,
     ): Promise<void> {
@@ -68,13 +68,6 @@ export class AddGuestHandler extends CreateEntityHandler<
         }
     }
 
-    /**
-     * Resuelve el `eventId` para que el timeline pueda anclarlo al evento padre.
-     *
-     * Se hace una consulta adicional aquí (en vez de stashear el grupo de
-     * `ensureCanCreate`) para mantener cada hook con responsabilidad única:
-     * validación vs. resolución de datos derivados.
-     */
     protected async resolveCreationContext(
         payload: AddGuestCommandPayload,
         entityManager?: EntityManager,
@@ -88,11 +81,10 @@ export class AddGuestHandler extends CreateEntityHandler<
             select: { id: true, eventId: true },
         });
 
-        // ensureCanCreate ya validó que el grupo existe; este findOne no debería fallar
         return { eventId: group!.eventId };
     }
 
-    protected async mapToEntityData(
+    protected async buildEntityData(
         payload: AddGuestCommandPayload,
     ): Promise<DeepPartial<GuestEntity>> {
         return {
@@ -105,19 +97,15 @@ export class AddGuestHandler extends CreateEntityHandler<
         };
     }
 
-    /**
-     * Declara la activity de alta de invitado.
-     *
-     * El subject es el guest pero el scope (timeline) es el evento padre,
-     * resuelto en `resolveCreationContext`.
-     */
-    protected declareActivity(
+    // eventId es opcional para satisfacer la firma de la interfaz (2 params),
+    // pero afterCreate siempre lo provee porque GuestEntity no expone eventId directamente.
+    resolveActivityConfig(
         created: GuestEntity,
         payload: AddGuestCommandPayload,
-        context: AddGuestCreationContext,
-    ): CreateEventActivityDeclaration {
+        eventId?: string,
+    ): CreateEventActivityConfig {
         return {
-            eventId: context.eventId,
+            eventId: eventId!,
             actorUserId: payload.ownerId,
             actorLabel: payload.actorLabel,
             action: EventActivityAction.GUEST_ADDED,
@@ -129,5 +117,20 @@ export class AddGuestHandler extends CreateEntityHandler<
                 invitationGroupId: created.invitationGroupId,
             },
         };
+    }
+
+    protected override async afterCreate(
+        saved: GuestEntity,
+        payload: AddGuestCommandPayload,
+        context: AddGuestCreationContext,
+        entityManager?: EntityManager,
+    ): Promise<void> {
+        this.eventBus.publish(
+            new EventActivityCreatedEvent(
+                saved,
+                this.resolveActivityConfig(saved, payload, context.eventId),
+                entityManager,
+            ),
+        );
     }
 }

@@ -8,43 +8,38 @@ import { CommandHandler, EventBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository, DeepPartial, EntityManager } from 'typeorm';
 import { UpdateEntityHandler } from '../../../shared/cqrs/commands/handlers/update-entity.handler';
-import { UpdateEventActivityDeclaration } from '../../../shared/cqrs/activity/update-event-activity-declaration';
+import { IUpdateActivityLoggable } from '../../../shared/cqrs/activity-logging/update-activity-loggable.interface';
+import { EventActivityUpdatedEvent } from '../../../domain/activity/event-activity-updated.event';
+import { UpdateEventActivityConfig } from '../../../domain/activity/update-event-activity-config';
 import { GuestEntity } from '../../../domain/entities/guest.entity';
 import { EventActivityAction } from '../../../domain/enums/event-activity-action.enum';
 import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
 import { UpdateGuestCommand, UpdateGuestCommandPayload } from './update-guest.command';
 import { GUEST_TRACKABLE_FIELDS } from '../../constants/guest-trackable-fields';
-
-/**
- * Contexto de update del guest.
- * `eventId` se resuelve durante `resolveUpdateContext` (cuando ya tenemos el guest
- * cargado con relations) y se propaga al hook del timeline.
- */
-interface UpdateGuestUpdateContext {
-    eventId: string;
-}
-
+import { resolveRepository } from '../../../shared/utils/repository.utils';
 @Injectable()
 @CommandHandler(UpdateGuestCommand)
-export class UpdateGuestHandler extends UpdateEntityHandler<
-    GuestEntity,
-    UpdateGuestCommandPayload,
-    UpdateGuestCommand,
-    UpdateGuestUpdateContext
-> {
+export class UpdateGuestHandler
+    extends UpdateEntityHandler<
+        GuestEntity,
+        UpdateGuestCommandPayload,
+        UpdateGuestCommand
+    >
+    implements IUpdateActivityLoggable<GuestEntity, UpdateGuestCommandPayload>
+{
     constructor(
         @InjectRepository(GuestEntity)
         protected readonly repository: Repository<GuestEntity>,
-        eventBus: EventBus,
+        private readonly eventBus: EventBus,
     ) {
-        super(repository, eventBus);
+        super(repository);
     }
 
     protected async findEntity(
         payload: UpdateGuestCommandPayload,
         entityManager?: EntityManager,
     ): Promise<GuestEntity> {
-        const repository = this.getRepository(entityManager);
+        const repository = resolveRepository(this.repository, entityManager);
         const guest = await repository.findOne({
             where: { id: payload.id, removedAt: IsNull() },
             relations: { invitationGroup: { event: true } },
@@ -57,14 +52,13 @@ export class UpdateGuestHandler extends UpdateEntityHandler<
         return guest;
     }
 
-    protected async ensureCanUpdate(
+    async beforeUpdate(
         existingEntity: GuestEntity,
         payload: UpdateGuestCommandPayload,
+        _entityManager?: EntityManager,
     ): Promise<void> {
         if (existingEntity.invitationGroup.event.ownerId !== payload.ownerId) {
-            throw new ForbiddenException(
-                'You can only update guests of your own events',
-            );
+            throw new ForbiddenException('You can only update guests of your own events');
         }
 
         if (existingEntity.isGroupContact) {
@@ -79,49 +73,27 @@ export class UpdateGuestHandler extends UpdateEntityHandler<
         }
     }
 
-    /**
-     * Captura el `eventId` para anclar el timeline al evento padre.
-     * El dato ya está cargado en `existingEntity` gracias a las relations de `findEntity`.
-     */
-    protected async resolveUpdateContext(
-        existingEntity: GuestEntity,
-    ): Promise<UpdateGuestUpdateContext> {
-        return { eventId: existingEntity.invitationGroup.event.id };
-    }
-
-    protected async mapToEntityData(
+    protected async buildEntityData(
         _existingEntity: GuestEntity,
         payload: UpdateGuestCommandPayload,
     ): Promise<DeepPartial<GuestEntity>> {
         const updateData: DeepPartial<GuestEntity> = {};
 
-        if (payload.fullName !== undefined) {
-            updateData.fullName = payload.fullName;
-        }
-
-        if (payload.ageGroup !== undefined) {
-            updateData.ageGroup = payload.ageGroup;
-        }
-
-        if (payload.email !== undefined) {
-            updateData.email = payload.email;
-        }
-
-        if (payload.phone !== undefined) {
-            updateData.phone = payload.phone;
-        }
+        if (payload.fullName !== undefined) updateData.fullName = payload.fullName;
+        if (payload.ageGroup !== undefined) updateData.ageGroup = payload.ageGroup;
+        if (payload.email !== undefined) updateData.email = payload.email;
+        if (payload.phone !== undefined) updateData.phone = payload.phone;
 
         return updateData;
     }
 
-    protected declareActivity(
+    resolveActivityConfig(
         _before: GuestEntity,
         after: GuestEntity,
         payload: UpdateGuestCommandPayload,
-        context: UpdateGuestUpdateContext,
-    ): UpdateEventActivityDeclaration<GuestEntity> {
+    ): UpdateEventActivityConfig<GuestEntity> {
         return {
-            eventId: context.eventId,
+            eventId: after.invitationGroup.event.id,
             actorUserId: payload.ownerId,
             actorLabel: payload.actorLabel,
             action: EventActivityAction.GUEST_UPDATED,
@@ -130,5 +102,17 @@ export class UpdateGuestHandler extends UpdateEntityHandler<
             subjectLabel: after.fullName,
             trackableFields: GUEST_TRACKABLE_FIELDS,
         };
+    }
+
+    protected override async afterUpdate(
+        before: GuestEntity,
+        saved: GuestEntity,
+        payload: UpdateGuestCommandPayload,
+        _context: Record<string, never>,
+        entityManager?: EntityManager,
+    ): Promise<void> {
+        this.eventBus.publish(
+            new EventActivityUpdatedEvent(before, saved, this.resolveActivityConfig(before, saved, payload), entityManager),
+        );
     }
 }

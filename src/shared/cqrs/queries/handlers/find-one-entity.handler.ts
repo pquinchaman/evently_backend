@@ -5,7 +5,7 @@ import {
     FindOptionsRelations,
     EntityManager,
 } from 'typeorm';
-import { TransactionalQueryHandler } from './transactional-query.handler';
+import { resolveRepository } from '../../../utils/repository.utils';
 
 /**
  * Definición de la query de búsqueda única base.
@@ -23,9 +23,12 @@ export interface FindOneEntityQueryLike<T> {
  *
  * Proporciona funcionalidad estándar para buscar una sola entidad:
  * - Aplica criterios where
- * - Carga relaciones (defaults del handler si no se especifican)
  * - Soporte para entidades con soft-delete
  * - Soporte transaccional
+ *
+ * **Relaciones por defecto (opt-in):**
+ * Sobreescribir `defaultRelations()` en la clase hija para cargar relaciones
+ * cuando la query no especifica ninguna. Sin override, retorna `undefined`.
  *
  * **Importante:**
  * - Esta clase es abstracta y NO debe tener @Injectable()
@@ -36,20 +39,24 @@ export interface FindOneEntityQueryLike<T> {
  *
  * @example
  * ```typescript
+ * // Sin relaciones por defecto (caso más común)
  * @Injectable()
  * @QueryHandler(FindOneEventQuery)
- * export class FindOneEventHandler extends FindOneEntityHandler<
- *   EventEntity,
- *   FindOneEventQuery
- * > {
- *   constructor(
- *     @InjectRepository(EventEntity)
- *     repository: Repository<EventEntity>,
- *   ) {
+ * export class FindOneEventHandler extends FindOneEntityHandler<EventEntity, FindOneEventQuery> {
+ *   constructor(@InjectRepository(EventEntity) repository: Repository<EventEntity>) {
+ *     super(repository);
+ *   }
+ * }
+ *
+ * // Con relaciones por defecto (override de defaultRelations)
+ * @Injectable()
+ * @QueryHandler(FindOneEventQuery)
+ * export class FindOneEventHandler extends FindOneEntityHandler<EventEntity, FindOneEventQuery> {
+ *   constructor(@InjectRepository(EventEntity) repository: Repository<EventEntity>) {
  *     super(repository);
  *   }
  *
- *   protected buildDefaultRelations(): FindOptionsRelations<EventEntity> {
+ *   protected override defaultRelations(): FindOptionsRelations<EventEntity> {
  *     return { user: true };
  *   }
  * }
@@ -58,56 +65,25 @@ export interface FindOneEntityQueryLike<T> {
 export abstract class FindOneEntityHandler<
     TEntity,
     TQuery extends FindOneEntityQueryLike<TEntity>,
-> extends TransactionalQueryHandler<TEntity>
-{
-    constructor(repository: Repository<TEntity>) {
-        super(repository);
-    }
-
-    /**
-     * Construye las relaciones por defecto para la consulta.
-     *
-     * Este método puede ser sobrescrito por las clases hijas para definir
-     * relaciones que siempre deben cargarse cuando no se especifican en la query.
-     * Por defecto, retorna undefined (sin relaciones).
-     *
-     * @returns Relaciones por defecto o undefined
-     *
-     * @example
-     * ```typescript
-     * protected buildDefaultRelations(): FindOptionsRelations<EventEntity> {
-     *   return { user: true, guests: true };
-     * }
-     * ```
-     */
-    protected buildDefaultRelations():
-        | string[]
-        | FindOptionsRelations<TEntity>
-        | undefined {
-        return undefined;
-    }
+> {
+    constructor(protected readonly repository: Repository<TEntity>) {}
 
     /**
      * Construye las opciones completas para la consulta.
      *
      * Combina las opciones de la query con los defaults del handler.
-     * Prioridad: Query > Handler defaults
-     *
-     * @param query - Query que contiene los parámetros de búsqueda
-     * @returns Opciones completas para findOne
+     * Prioridad: Query > defaultRelations() del handler > undefined
      */
+    protected defaultRelations(): string[] | FindOptionsRelations<TEntity> | undefined {
+        return undefined;
+    }
+
     private buildFindOptions(query: TQuery): FindOneOptions<TEntity> {
-        const options: FindOneOptions<TEntity> = {
+        return {
             where: query.where,
+            relations: query.relations ?? this.defaultRelations(),
+            withDeleted: query.withDeleted ?? false,
         };
-
-        // Prioridad: query > handler default
-        options.relations = query.relations ?? this.buildDefaultRelations();
-
-        // withDeleted: false por defecto (excluir eliminados)
-        options.withDeleted = query.withDeleted ?? false;
-
-        return options;
     }
 
     /**
@@ -146,7 +122,7 @@ export abstract class FindOneEntityHandler<
      */
     async execute(query: TQuery): Promise<TEntity | null> {
         const findOptions = this.buildFindOptions(query);
-        const repository = this.getRepository(query.entityManager);
+        const repository = resolveRepository(this.repository, query.entityManager);
         return await repository.findOne(findOptions);
     }
 }

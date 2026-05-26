@@ -1,7 +1,7 @@
 import { IQueryHandler } from '@nestjs/cqrs';
 import { Repository, SelectQueryBuilder, FindOptionsRelations } from 'typeorm';
 import { PaginatedResult } from '../../../pagination/paginated-result.interface';
-import { TransactionalQueryHandler } from './transactional-query.handler';
+
 
 /**
  * Definición de la query de paginación base.
@@ -72,14 +72,11 @@ export abstract class FindPaginatedEntityHandler<
     TEntity,
     TFilters = Record<string, any>,
     TQuery extends FindPaginatedEntityQueryLike = FindPaginatedEntityQueryLike,
-> extends TransactionalQueryHandler<TEntity>
-{
+> {
     constructor(
         protected readonly repository: Repository<TEntity>,
         protected readonly alias: string,
-    ) {
-        super(repository);
-    }
+    ) {}
 
     /**
      * Aplica filtros personalizados al query builder.

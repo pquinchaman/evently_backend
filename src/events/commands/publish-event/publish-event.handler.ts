@@ -3,35 +3,36 @@ import { CommandHandler, EventBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DeepPartial, EntityManager } from 'typeorm';
 import { UpdateEntityHandler } from '../../../shared/cqrs/commands/handlers/update-entity.handler';
-import { UpdateEventActivityDeclaration } from '../../../shared/cqrs/activity/update-event-activity-declaration';
+import { IUpdateActivityLoggable } from '../../../shared/cqrs/activity-logging/update-activity-loggable.interface';
+import { EventActivityUpdatedEvent } from '../../../domain/activity/event-activity-updated.event';
+import { UpdateEventActivityConfig } from '../../../domain/activity/update-event-activity-config';
 import { EventEntity } from '../../../domain/entities/event.entity';
 import { EventStatus } from '../../../domain/enums/event-status.enum';
 import { EventActivityAction } from '../../../domain/enums/event-activity-action.enum';
 import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
 import { PublishEventCommand, PublishEventCommandPayload } from './publish-event.command';
-
+import { resolveRepository } from '../../../shared/utils/repository.utils';
 const STATUS_TRACKABLE: ReadonlyArray<keyof EventEntity> = ['status'];
 
 @Injectable()
 @CommandHandler(PublishEventCommand)
-export class PublishEventHandler extends UpdateEntityHandler<
-    EventEntity,
-    PublishEventCommandPayload,
-    PublishEventCommand
-> {
+export class PublishEventHandler
+    extends UpdateEntityHandler<EventEntity, PublishEventCommandPayload, PublishEventCommand>
+    implements IUpdateActivityLoggable<EventEntity, PublishEventCommandPayload>
+{
     constructor(
         @InjectRepository(EventEntity)
         protected readonly repository: Repository<EventEntity>,
-        eventBus: EventBus,
+        private readonly eventBus: EventBus,
     ) {
-        super(repository, eventBus);
+        super(repository);
     }
 
     protected async findEntity(
         payload: PublishEventCommandPayload,
         entityManager?: EntityManager,
     ): Promise<EventEntity> {
-        const repository = this.getRepository(entityManager);
+        const repository = resolveRepository(this.repository, entityManager);
         const event = await repository.findOne({ where: { id: payload.id } });
 
         if (!event) {
@@ -41,9 +42,10 @@ export class PublishEventHandler extends UpdateEntityHandler<
         return event;
     }
 
-    protected async ensureCanUpdate(
+    protected async beforeUpdate(
         existingEntity: EventEntity,
         payload: PublishEventCommandPayload,
+        _entityManager?: EntityManager,
     ): Promise<void> {
         if (existingEntity.ownerId !== payload.ownerId) {
             throw new ForbiddenException('You can only publish your own events');
@@ -56,24 +58,18 @@ export class PublishEventHandler extends UpdateEntityHandler<
         }
     }
 
-    protected async mapToEntityData(
+    protected async buildEntityData(
         _existingEntity: EventEntity,
         _payload: PublishEventCommandPayload,
     ): Promise<DeepPartial<EventEntity>> {
         return { status: EventStatus.PUBLISHED };
     }
 
-    /**
-     * Declara la transición DRAFT → PUBLISHED.
-     *
-     * El diff calculado por el listener incluirá `status: {from, to}`.
-     * El action enum aporta la semántica; el diff aporta el detalle técnico.
-     */
-    protected declareActivity(
+    resolveActivityConfig(
         _before: EventEntity,
         after: EventEntity,
         payload: PublishEventCommandPayload,
-    ): UpdateEventActivityDeclaration<EventEntity> {
+    ): UpdateEventActivityConfig<EventEntity> {
         return {
             eventId: after.id,
             actorUserId: payload.ownerId,
@@ -84,5 +80,17 @@ export class PublishEventHandler extends UpdateEntityHandler<
             subjectLabel: after.title,
             trackableFields: STATUS_TRACKABLE,
         };
+    }
+
+    protected override async afterUpdate(
+        before: EventEntity,
+        saved: EventEntity,
+        payload: PublishEventCommandPayload,
+        _context: Record<string, never>,
+        entityManager?: EntityManager,
+    ): Promise<void> {
+        this.eventBus.publish(
+            new EventActivityUpdatedEvent(before, saved, this.resolveActivityConfig(before, saved, payload), entityManager),
+        );
     }
 }

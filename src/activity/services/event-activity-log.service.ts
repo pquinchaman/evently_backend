@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
+import { resolveRepository } from '../../shared/utils/repository.utils';
 import { EventActivityEntity } from '../../domain/entities/event-activity.entity';
 import { EventActivityAction } from '../../domain/enums/event-activity-action.enum';
 import { EventActivitySubjectType } from '../../domain/enums/event-activity-subject-type.enum';
@@ -46,9 +47,7 @@ export class EventActivityLogService {
         input: EventActivityLogInput,
         entityManager?: EntityManager,
     ): Promise<void> {
-        const repository = entityManager
-            ? entityManager.getRepository(EventActivityEntity)
-            : this.activityRepository;
+        const repository = resolveRepository(this.activityRepository, entityManager);
 
         await repository.insert({
             eventId: input.eventId,

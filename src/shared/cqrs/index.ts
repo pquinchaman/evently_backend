@@ -8,7 +8,6 @@
 // ============================================
 // Command Handlers
 // ============================================
-export { TransactionalCommandHandler } from './commands/handlers/transactional-command.handler';
 export {
     CreateEntityHandler,
     type CreateEntityCommandLike,
@@ -19,21 +18,14 @@ export {
 } from './commands/handlers/update-entity.handler';
 
 // ============================================
-// Activity declarations (opt-in, retornadas por declareActivity())
+// Activity Logging (configs, eventos y interfaces opt-in)
 // ============================================
-export { type UpdateEventActivityDeclaration } from './activity/update-event-activity-declaration';
-export { type CreateEventActivityDeclaration } from './activity/create-event-activity-declaration';
-
-// ============================================
-// Domain Events publicados por los handlers base
-// ============================================
-export { EntityCreatedEvent } from './activity/entity-created.event';
-export { EntityUpdatedEvent } from './activity/entity-updated.event';
+export { type CreateActivityConfig } from './activity-logging/create-activity-config';
+export { type UpdateActivityConfig } from './activity-logging/update-activity-config';
 
 // ============================================
 // Query Handlers
 // ============================================
-export { TransactionalQueryHandler } from './queries/handlers/transactional-query.handler';
 export {
     FindOneEntityHandler,
     type FindOneEntityQueryLike,
@@ -54,6 +46,9 @@ export {
     type PaginatedResult,
     type PaginationInfo,
 } from '../pagination';
+
+export { type ICreateActivityLoggable } from './activity-logging/create-activity-loggable.interface';
+export { type IUpdateActivityLoggable } from './activity-logging/update-activity-loggable.interface';
 
 // ============================================
 // Exceptions

@@ -13,7 +13,8 @@ import { GuestAgeGroup } from '../../../domain/enums/guest-age-group.enum';
 import { RsvpStatus } from '../../../domain/enums/rsvp-status.enum';
 import { EventActivityAction } from '../../../domain/enums/event-activity-action.enum';
 import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
-import { EntityCreatedEvent } from '../../../shared/cqrs/activity/entity-created.event';
+import { EventActivityCreatedEvent } from '../../../domain/activity/event-activity-created.event';
+import { CreateEventActivityConfig } from '../../../domain/activity/create-event-activity-config';
 import {
     CreateInvitationGroupCommand,
     CreateInvitationGroupCommandPayload,
@@ -83,22 +84,21 @@ export class CreateInvitationGroupHandler
 
         // Activity timeline — manual publish (handler compuesto, no usa CreateEntityHandler).
         // Se publica fuera de la TX: ver ADR-004 sobre la limitación de atomicidad de EventBus.
-        this.eventBus.publish(
-            new EntityCreatedEvent(result, {
-                eventId: payload.eventId,
-                actorUserId: payload.ownerId,
-                actorLabel: payload.actorLabel,
-                action: EventActivityAction.INVITATION_GROUP_CREATED,
-                subjectType: EventActivitySubjectType.INVITATION_GROUP,
-                subjectId: result.id,
-                subjectLabel: result.invitationLabel ?? result.invitationCode,
-                snapshot: {
-                    invitationCode: result.invitationCode,
-                    openCompanionCapacity: result.openCompanionCapacity,
-                    primaryGuestName: payload.primaryGuest.fullName,
-                },
-            }),
-        );
+        const activityConfig: CreateEventActivityConfig = {
+            eventId: payload.eventId,
+            actorUserId: payload.ownerId,
+            actorLabel: payload.actorLabel,
+            action: EventActivityAction.INVITATION_GROUP_CREATED,
+            subjectType: EventActivitySubjectType.INVITATION_GROUP,
+            subjectId: result.id,
+            subjectLabel: result.invitationLabel ?? result.invitationCode,
+            snapshot: {
+                invitationCode: result.invitationCode,
+                openCompanionCapacity: result.openCompanionCapacity,
+                primaryGuestName: payload.primaryGuest.fullName,
+            },
+        };
+        this.eventBus.publish(new EventActivityCreatedEvent(result, activityConfig));
 
         return result;
     }

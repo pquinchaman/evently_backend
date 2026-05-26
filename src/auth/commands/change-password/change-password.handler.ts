@@ -6,19 +6,21 @@ import { UpdateEntityHandler } from '../../../shared/cqrs/commands/handlers/upda
 import { ChangePasswordCommand, ChangePasswordCommandPayload } from './change-password.command';
 import { UserEntity } from '../../../domain/entities/user.entity';
 import { PasswordHasherService } from '../../services/password-hasher.service';
-
+import { resolveRepository } from '../../../shared/utils/repository.utils';
 interface ChangePasswordUpdateContext {
     newPasswordHash: string;
 }
 
 @Injectable()
 @CommandHandler(ChangePasswordCommand)
-export class ChangePasswordHandler extends UpdateEntityHandler<
-    UserEntity,
-    ChangePasswordCommandPayload,
-    ChangePasswordCommand,
-    ChangePasswordUpdateContext
-> {
+export class ChangePasswordHandler
+    extends UpdateEntityHandler<
+        UserEntity,
+        ChangePasswordCommandPayload,
+        ChangePasswordCommand,
+        ChangePasswordUpdateContext
+    >
+{
     constructor(
         @InjectRepository(UserEntity)
         protected readonly repository: Repository<UserEntity>,
@@ -31,7 +33,7 @@ export class ChangePasswordHandler extends UpdateEntityHandler<
         payload: ChangePasswordCommandPayload,
         entityManager?: EntityManager,
     ): Promise<UserEntity> {
-        const repository = this.getRepository(entityManager);
+        const repository = resolveRepository(this.repository, entityManager);
         const user = await repository
             .createQueryBuilder('user')
             .addSelect('user.passwordHash')
@@ -45,9 +47,10 @@ export class ChangePasswordHandler extends UpdateEntityHandler<
         return user;
     }
 
-    protected async ensureCanUpdate(
+    async beforeUpdate(
         existingEntity: UserEntity,
         payload: ChangePasswordCommandPayload,
+        _entityManager?: EntityManager,
     ): Promise<void> {
         const isCurrentValid = await this.passwordHasher.compare(
             payload.currentPassword,
@@ -77,11 +80,12 @@ export class ChangePasswordHandler extends UpdateEntityHandler<
         };
     }
 
-    protected async mapToEntityData(
+    protected async buildEntityData(
         _existingEntity: UserEntity,
         _payload: ChangePasswordCommandPayload,
         context: ChangePasswordUpdateContext,
     ): Promise<DeepPartial<UserEntity>> {
         return { passwordHash: context.newPasswordHash };
     }
+
 }

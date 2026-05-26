@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 import { randomBytes } from 'crypto';
 import { InvitationGroupEntity } from '../../domain/entities/invitation-group.entity';
+import { resolveRepository } from '../../shared/utils/repository.utils';
 
 /**
  * Servicio para generar códigos de invitación únicos.
@@ -35,7 +36,7 @@ export class InvitationCodeService {
      * @returns Código de invitación único
      */
     async generateUnique(entityManager?: EntityManager): Promise<string> {
-        const repository = this.getRepository(entityManager);
+        const repository = resolveRepository(this.invitationGroupRepository, entityManager);
 
         // Límite de intentos para evitar loops infinitos en caso de problema
         const maxAttempts = 10;
@@ -62,16 +63,5 @@ export class InvitationCodeService {
         );
     }
 
-    /**
-     * Obtiene el repositorio correcto según si hay una transacción activa.
-     */
-    private getRepository(
-        entityManager?: EntityManager,
-    ): Repository<InvitationGroupEntity> {
-        if (entityManager) {
-            return entityManager.getRepository(InvitationGroupEntity);
-        }
 
-        return this.invitationGroupRepository;
-    }
 }

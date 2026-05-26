@@ -6,7 +6,7 @@ import {
     FindOptionsOrder,
     EntityManager,
 } from 'typeorm';
-import { TransactionalQueryHandler } from './transactional-query.handler';
+import { resolveRepository } from '../../../utils/repository.utils';
 
 /**
  * Definición de la query de búsqueda múltiple base.
@@ -67,11 +67,8 @@ export interface FindManyEntityQueryLike<T> {
 export abstract class FindManyEntityHandler<
     TEntity,
     TQuery extends FindManyEntityQueryLike<TEntity>,
-> extends TransactionalQueryHandler<TEntity>
-{
-    constructor(repository: Repository<TEntity>) {
-        super(repository);
-    }
+> {
+    constructor(protected readonly repository: Repository<TEntity>) {}
 
     /**
      * Construye las relaciones por defecto para la consulta.
@@ -168,7 +165,7 @@ export abstract class FindManyEntityHandler<
      */
     async execute(query: TQuery): Promise<TEntity[]> {
         const findOptions = this.buildFindOptions(query);
-        const repository = this.getRepository(query.entityManager);
+        const repository = resolveRepository(this.repository, query.entityManager);
         return await repository.find(findOptions);
     }
 }
