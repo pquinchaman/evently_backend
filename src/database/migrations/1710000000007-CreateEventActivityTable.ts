@@ -39,6 +39,7 @@ export class CreateEventActivityTable1710000000007 implements MigrationInterface
                             'guest_updated',
                             'guest_promoted_to_contact',
                             'guest_attendance_confirmed',
+                            'guest_attendance_declined',
                             'rsvp_submitted',
                         ],
                     },

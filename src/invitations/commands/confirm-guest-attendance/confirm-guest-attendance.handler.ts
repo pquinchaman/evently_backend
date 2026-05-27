@@ -9,8 +9,9 @@ import { UpdateEventActivityConfig } from '../../../domain/activity/update-event
 import { GuestEntity } from '../../../domain/entities/guest.entity';
 import { EventActivityAction } from '../../../domain/enums/event-activity-action.enum';
 import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
+import { resolveRepository } from '../../../shared/utils/repository.utils';
 import {
-import { resolveRepository } from '../../../shared/utils/repository.utils';    ConfirmGuestAttendanceCommand,
+    ConfirmGuestAttendanceCommand,
     ConfirmGuestAttendanceCommandPayload,
 } from './confirm-guest-attendance.command';
 

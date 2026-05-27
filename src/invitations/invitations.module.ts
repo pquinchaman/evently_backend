@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { CqrsModule } from '@nestjs/cqrs';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ActivityModule } from '../activity/activity.module';
 import { EventEntity } from '../domain/entities/event.entity';
 import { GuestEntity } from '../domain/entities/guest.entity';
 import { InvitationGroupEntity } from '../domain/entities/invitation-group.entity';
@@ -55,6 +56,7 @@ const Services = [InvitationCodeService, ResourceSerializer];
 @Module({
     imports: [
         CqrsModule,
+        ActivityModule,
         TypeOrmModule.forFeature([
             EventEntity,
             InvitationGroupEntity,

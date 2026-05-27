@@ -28,6 +28,7 @@ export enum EventActivityAction {
     GUEST_UPDATED = 'guest_updated',
     GUEST_PROMOTED_TO_CONTACT = 'guest_promoted_to_contact',
     GUEST_ATTENDANCE_CONFIRMED = 'guest_attendance_confirmed',
+    GUEST_ATTENDANCE_DECLINED = 'guest_attendance_declined',
 
     // RSVP público
     RSVP_SUBMITTED = 'rsvp_submitted',

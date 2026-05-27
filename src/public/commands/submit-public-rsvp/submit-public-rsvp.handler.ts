@@ -161,5 +161,48 @@ export class SubmitPublicRsvpHandler
                 err instanceof Error ? err.stack : undefined,
             );
         }
+
+        for (const guest of group.guests) {
+            if (guest.willAttend === null || guest.willAttend === undefined) continue;
+
+            const guestAction = guest.willAttend
+                ? EventActivityAction.GUEST_ATTENDANCE_CONFIRMED
+                : EventActivityAction.GUEST_ATTENDANCE_DECLINED;
+
+            try {
+                await this.activityLog.log({
+                    eventId: group.event.id,
+                    actorUserId: null,
+                    actorLabel,
+                    action: guestAction,
+                    subjectType: EventActivitySubjectType.GUEST,
+                    subjectId: guest.id,
+                    subjectLabel: guest.fullName,
+                });
+
+                this.logger.debug(
+                    JSON.stringify({
+                        event: 'activity_log_written',
+                        eventId: group.event.id,
+                        action: guestAction,
+                        subjectType: EventActivitySubjectType.GUEST,
+                        subjectId: guest.id,
+                    }),
+                );
+            } catch (err) {
+                this.logger.error(
+                    JSON.stringify({
+                        event: 'activity_log_failed',
+                        eventId: group.event.id,
+                        action: guestAction,
+                        subjectType: EventActivitySubjectType.GUEST,
+                        subjectId: guest.id,
+                        actorUserId: null,
+                        error: err instanceof Error ? err.message : String(err),
+                    }),
+                    err instanceof Error ? err.stack : undefined,
+                );
+            }
+        }
     }
 }

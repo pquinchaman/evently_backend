@@ -84,7 +84,7 @@ export class CreateInvitationGroupHandler
 
         // Activity timeline — manual publish (handler compuesto, no usa CreateEntityHandler).
         // Se publica fuera de la TX: ver ADR-004 sobre la limitación de atomicidad de EventBus.
-        const activityConfig: CreateEventActivityConfig = {
+        const groupActivityConfig: CreateEventActivityConfig = {
             eventId: payload.eventId,
             actorUserId: payload.ownerId,
             actorLabel: payload.actorLabel,
@@ -98,7 +98,40 @@ export class CreateInvitationGroupHandler
                 primaryGuestName: payload.primaryGuest.fullName,
             },
         };
-        this.eventBus.publish(new EventActivityCreatedEvent(result, activityConfig));
+        this.eventBus.publish(new EventActivityCreatedEvent(result, groupActivityConfig));
+
+        const primaryGuest = result.guests.find((g) => g.isGroupContact);
+        if (primaryGuest) {
+            this.eventBus.publish(
+                new EventActivityCreatedEvent(primaryGuest, {
+                    eventId: payload.eventId,
+                    actorUserId: payload.ownerId,
+                    actorLabel: payload.actorLabel,
+                    action: EventActivityAction.GUEST_ADDED,
+                    subjectType: EventActivitySubjectType.GUEST,
+                    subjectId: primaryGuest.id,
+                    subjectLabel: primaryGuest.fullName,
+                    snapshot: {
+                        ageGroup: primaryGuest.ageGroup,
+                        invitationGroupId: primaryGuest.invitationGroupId,
+                    },
+                }),
+            );
+            this.eventBus.publish(
+                new EventActivityCreatedEvent(primaryGuest, {
+                    eventId: payload.eventId,
+                    actorUserId: payload.ownerId,
+                    actorLabel: payload.actorLabel,
+                    action: EventActivityAction.GUEST_PROMOTED_TO_CONTACT,
+                    subjectType: EventActivitySubjectType.GUEST,
+                    subjectId: primaryGuest.id,
+                    subjectLabel: primaryGuest.fullName,
+                    snapshot: {
+                        invitationGroupId: primaryGuest.invitationGroupId,
+                    },
+                }),
+            );
+        }
 
         return result;
     }
