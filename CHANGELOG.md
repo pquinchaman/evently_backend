@@ -5,6 +5,14 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [3.7.2] - 2026-05-27
+
+### Corregido
+
+- **`timezone: 'Z'` en config de TypeORM** (`app.module.ts`) — sin esta opción, TypeORM interpretaba los valores `DATETIME` de MySQL como hora local del servidor (Chile, UTC−3), lo que causaba un desfase de +3 h al serializar con `.toISOString()`. Los timestamps del timeline se exponían 3 horas adelantados respecto a la hora real de inserción. La opción `'Z'` le indica a TypeORM que la base de datos almacena UTC, eliminando la doble conversión.
+
+---
+
 ## [3.7.1] - 2026-05-25
 
 Refactoring interno de la infraestructura CQRS y el módulo de actividad — sin cambios en el contrato de API.

@@ -26,6 +26,7 @@ import { ActivityModule } from './activity/activity.module';
                 entities: [__dirname + '/**/*.entity{.ts,.js}'],
                 synchronize: false,
                 logging: configService.get('NODE_ENV') === 'local',
+                timezone: 'Z',
             }),
             inject: [ConfigService],
         }),
