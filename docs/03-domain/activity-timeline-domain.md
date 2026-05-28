@@ -133,7 +133,7 @@ Las listas explícitas viven en código como constantes, pero su intención se d
 
 Trackeables (cambios visibles en timeline):
 
-- `title`, `eventType`, `startsAt`, `endsAt`, `timeZone`, `locationName`, `locationAddress`, `description`, `rsvpEnabled`
+- `title`, `type`, `startsAt`, `endsAt`, `timeZone`, `venueName`, `venueAddress`, `description`, `canRsvp`
 
 No trackeables (filtrados del timeline):
 
@@ -151,7 +151,7 @@ Trackeables:
 
 No trackeables:
 
-- `willAttend` — tiene su propia action `GUEST_ATTENDANCE_CONFIRMED` vía `PATCH /api/guests/:id/attendance`. Incluirlo acá generaría doble logging.
+- `isAttending` — tiene su propia action `GUEST_ATTENDANCE_CONFIRMED` vía `PATCH /api/guests/:id/attendance`. Incluirlo acá generaría doble logging.
 - `isGroupContact` — tiene su propia action `GUEST_PROMOTED_TO_CONTACT` vía `PATCH /api/guests/:id/promote`. Mismo motivo.
 - IDs internos y timestamps de auditoría.
 
@@ -159,11 +159,11 @@ No trackeables:
 
 Trackeables:
 
-- `invitationLabel`, `openCompanionCapacity`
+- `label`, `companionLimit`
 
 No trackeables:
 
-- `invitationCode` — inmutable post-creación (es la URL pública del invitado, no puede cambiar).
+- `code` — inmutable post-creación (es la URL pública del invitado, no puede cambiar).
 - `archivedAt` — corresponde a una transición de estado, no a un update general.
 
 ## Reglas de actor

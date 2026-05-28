@@ -50,7 +50,7 @@ export class PromoteGuestToContactHandler
                 );
             }
 
-            if (guest.invitationGroup.event.ownerId !== payload.ownerId) {
+            if (guest.invitationGroup.event.workspaceId !== payload.workspaceId) {
                 throw new ForbiddenException(
                     'You can only update guests of your own events',
                 );
@@ -77,7 +77,7 @@ export class PromoteGuestToContactHandler
             await this.activityLog.log(
                 {
                     eventId: guest.invitationGroup.event.id,
-                    actorUserId: payload.ownerId,
+                    actorUserId: payload.actorUserId,
                     actorLabel: payload.actorLabel,
                     action: EventActivityAction.GUEST_PROMOTED_TO_CONTACT,
                     subjectType: EventActivitySubjectType.GUEST,

@@ -1,16 +1,10 @@
-import {
-    MigrationInterface,
-    QueryRunner,
-    Table,
-    TableForeignKey,
-    TableIndex,
-} from 'typeorm';
+import { MigrationInterface, QueryRunner, Table, TableForeignKey, TableIndex } from 'typeorm';
 
-export class CreateRsvpsTable1710000000006 implements MigrationInterface {
+export class CreateWorkspacesTable1750000000003 implements MigrationInterface {
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.createTable(
             new Table({
-                name: 'rsvps',
+                name: 'workspaces',
                 columns: [
                     {
                         name: 'id',
@@ -20,24 +14,32 @@ export class CreateRsvpsTable1710000000006 implements MigrationInterface {
                         generationStrategy: 'uuid',
                     },
                     {
-                        name: 'status',
+                        name: 'name',
+                        type: 'varchar',
+                        length: '200',
+                    },
+                    {
+                        name: 'type',
                         type: 'enum',
-                        enum: ['pending', 'confirmed', 'declined'],
-                        default: "'pending'",
+                        enum: ['personal', 'team'],
+                        default: "'personal'",
                     },
                     {
-                        name: 'confirmed_guest_count',
-                        type: 'int',
-                        default: 0,
+                        name: 'slug',
+                        type: 'varchar',
+                        length: '255',
+                        isUnique: true,
                     },
                     {
-                        name: 'confirmed_open_companion_count',
-                        type: 'int',
-                        default: 0,
+                        name: 'contact_email',
+                        type: 'varchar',
+                        length: '255',
+                        isNullable: true,
                     },
                     {
-                        name: 'confirmed_at',
-                        type: 'timestamp',
+                        name: 'logo_url',
+                        type: 'varchar',
+                        length: '500',
                         isNullable: true,
                     },
                     {
@@ -52,10 +54,9 @@ export class CreateRsvpsTable1710000000006 implements MigrationInterface {
                         onUpdate: 'CURRENT_TIMESTAMP',
                     },
                     {
-                        name: 'invitation_group_id',
+                        name: 'owner_id',
                         type: 'varchar',
                         length: '36',
-                        isUnique: true,
                     },
                 ],
             }),
@@ -63,25 +64,25 @@ export class CreateRsvpsTable1710000000006 implements MigrationInterface {
         );
 
         await queryRunner.createForeignKey(
-            'rsvps',
+            'workspaces',
             new TableForeignKey({
-                columnNames: ['invitation_group_id'],
+                columnNames: ['owner_id'],
                 referencedColumnNames: ['id'],
-                referencedTableName: 'invitation_groups',
+                referencedTableName: 'users',
                 onDelete: 'CASCADE',
             }),
         );
 
         await queryRunner.createIndex(
-            'rsvps',
+            'workspaces',
             new TableIndex({
-                name: 'idx_rsvps_status',
-                columnNames: ['status'],
+                name: 'IDX_WORKSPACES_OWNER_ID',
+                columnNames: ['owner_id'],
             }),
         );
     }
 
     public async down(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.dropTable('rsvps');
+        await queryRunner.dropTable('workspaces');
     }
 }

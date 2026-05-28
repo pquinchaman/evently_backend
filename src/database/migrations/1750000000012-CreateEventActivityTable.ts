@@ -1,12 +1,6 @@
-import {
-    MigrationInterface,
-    QueryRunner,
-    Table,
-    TableForeignKey,
-    TableIndex,
-} from 'typeorm';
+import { MigrationInterface, QueryRunner, Table, TableForeignKey, TableIndex } from 'typeorm';
 
-export class CreateEventActivityTable1710000000007 implements MigrationInterface {
+export class CreateEventActivityTable1750000000012 implements MigrationInterface {
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.createTable(
             new Table({
@@ -23,6 +17,17 @@ export class CreateEventActivityTable1710000000007 implements MigrationInterface
                         name: 'event_id',
                         type: 'varchar',
                         length: '36',
+                    },
+                    {
+                        name: 'actor_user_id',
+                        type: 'varchar',
+                        length: '36',
+                        isNullable: true,
+                    },
+                    {
+                        name: 'actor_label',
+                        type: 'varchar',
+                        length: '200',
                     },
                     {
                         name: 'action',
@@ -44,26 +49,15 @@ export class CreateEventActivityTable1710000000007 implements MigrationInterface
                         ],
                     },
                     {
-                        name: 'actor_user_id',
+                        name: 'subject_type',
                         type: 'varchar',
-                        length: '36',
-                        isNullable: true,
-                    },
-                    {
-                        name: 'actor_label',
-                        type: 'varchar',
-                        length: '200',
+                        length: '50',
                     },
                     {
                         name: 'subject_id',
                         type: 'varchar',
                         length: '36',
                         isNullable: true,
-                    },
-                    {
-                        name: 'subject_type',
-                        type: 'varchar',
-                        length: '50',
                     },
                     {
                         name: 'subject_label',
@@ -114,16 +108,8 @@ export class CreateEventActivityTable1710000000007 implements MigrationInterface
         await queryRunner.createIndex(
             'event_activity',
             new TableIndex({
-                name: 'idx_event_activity_event_created',
+                name: 'IDX_EVENT_ACTIVITY_EVENT_CREATED',
                 columnNames: ['event_id', 'created_at'],
-            }),
-        );
-
-        await queryRunner.createIndex(
-            'event_activity',
-            new TableIndex({
-                name: 'idx_event_activity_actor',
-                columnNames: ['actor_user_id'],
             }),
         );
     }

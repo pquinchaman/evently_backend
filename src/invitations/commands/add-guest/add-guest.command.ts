@@ -4,7 +4,8 @@ import { CreateEntityCommandLike } from '../../../shared/cqrs/commands/handlers/
 
 export interface AddGuestCommandPayload {
     groupId: string;
-    ownerId: string;
+    workspaceId: string;
+    actorUserId: string;
     fullName: string;
     ageGroup?: GuestAgeGroup;
     email?: string;

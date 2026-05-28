@@ -6,6 +6,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UserEntity } from '../domain/entities/user.entity';
 import { AuthSessionEntity } from '../domain/entities/auth-session.entity';
+import { WorkspaceEntity } from '../domain/entities/workspace.entity';
 
 // Controllers
 import {
@@ -47,7 +48,7 @@ const HttpControllers = [
     imports: [
         CqrsModule,
         PassportModule,
-        TypeOrmModule.forFeature([UserEntity, AuthSessionEntity]),
+        TypeOrmModule.forFeature([UserEntity, AuthSessionEntity, WorkspaceEntity]),
         JwtModule.registerAsync({
             imports: [ConfigModule],
             useFactory: async (configService: ConfigService) => ({

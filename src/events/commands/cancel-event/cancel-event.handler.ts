@@ -47,7 +47,7 @@ export class CancelEventHandler
         payload: CancelEventCommandPayload,
         _entityManager?: EntityManager,
     ): Promise<void> {
-        if (existingEntity.ownerId !== payload.ownerId) {
+        if (existingEntity.workspaceId !== payload.workspaceId) {
             throw new ForbiddenException('You can only cancel your own events');
         }
 
@@ -72,7 +72,7 @@ export class CancelEventHandler
     ): UpdateEventActivityConfig<EventEntity> {
         return {
             eventId: after.id,
-            actorUserId: payload.ownerId,
+            actorUserId: payload.actorUserId,
             actorLabel: payload.actorLabel,
             action: EventActivityAction.EVENT_CANCELLED,
             subjectType: EventActivitySubjectType.EVENT,

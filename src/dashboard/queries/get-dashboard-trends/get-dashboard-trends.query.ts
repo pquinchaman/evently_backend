@@ -1,3 +1,3 @@
 export class GetDashboardTrendsQuery {
-    constructor(public readonly ownerId: string) {}
+    constructor(public readonly workspaceId: string) {}
 }

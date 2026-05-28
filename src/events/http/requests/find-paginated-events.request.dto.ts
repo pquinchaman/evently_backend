@@ -67,7 +67,7 @@ export class FindPaginatedEventsRequestDto {
      */
     @IsOptional()
     @IsEnum(EventType)
-    eventType?: EventType;
+    type?: EventType;
 
     /**
      * Filtrar por estado de RSVP habilitado/deshabilitado
@@ -79,7 +79,7 @@ export class FindPaginatedEventsRequestDto {
         return value;
     })
     @IsBoolean()
-    rsvpEnabled?: boolean;
+    canRsvp?: boolean;
 
     /**
      * Filtrar por estado del ciclo de vida del evento

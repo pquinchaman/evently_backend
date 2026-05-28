@@ -5,6 +5,8 @@ import { DataSource, Repository } from 'typeorm';
 import { RefreshTokenCommand } from './refresh-token.command';
 import { AuthSessionEntity } from '../../../domain/entities/auth-session.entity';
 import { UserEntity } from '../../../domain/entities/user.entity';
+import { WorkspaceEntity } from '../../../domain/entities/workspace.entity';
+import { WorkspaceType } from '../../../domain/enums/workspace-type.enum';
 import { TokenService } from '../../services/token.service';
 import { RefreshTokenHasherService } from '../../services/refresh-token-hasher.service';
 import { LoginResponseDto } from '../../http/responses/login.response.dto';
@@ -34,6 +36,8 @@ export class RefreshTokenHandler implements ICommandHandler<RefreshTokenCommand>
         private readonly sessionRepository: Repository<AuthSessionEntity>,
         @InjectRepository(UserEntity)
         private readonly userRepository: Repository<UserEntity>,
+        @InjectRepository(WorkspaceEntity)
+        private readonly workspaceRepository: Repository<WorkspaceEntity>,
         private readonly tokenService: TokenService,
         private readonly refreshTokenHasher: RefreshTokenHasherService,
         private readonly dataSource: DataSource,
@@ -133,11 +137,22 @@ export class RefreshTokenHandler implements ICommandHandler<RefreshTokenCommand>
                 },
             );
 
+            // Obtener workspace personal del usuario
+            const workspace = await this.workspaceRepository.findOne({
+                where: { ownerId: session.user.id, type: WorkspaceType.PERSONAL },
+                select: { id: true },
+            });
+
+            if (!workspace) {
+                throw new UnauthorizedException('Workspace personal no encontrado');
+            }
+
             // Generar nuevo access token
             const accessToken = this.tokenService.generateAccessToken({
                 sub: session.user.id,
                 email: session.user.email,
                 fullName: session.user.fullName,
+                workspaceId: workspace.id,
                 sessionId: newSessionId,
             });
 

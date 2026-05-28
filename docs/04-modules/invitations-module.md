@@ -17,13 +17,13 @@ El módulo `invitations` concentra los casos de uso para grupos de invitación, 
 - `GET /api/invitation-groups/:groupId/guests` - Listar invitados del grupo
 - `PATCH /api/guests/:id` - Editar invitado nominal
 - `PATCH /api/guests/:id/promote` - Promover invitado a contacto principal del grupo
-- `PATCH /api/guests/:id/attendance` - Registrar asistencia del invitado (`willAttend: boolean | null`)
+- `PATCH /api/guests/:id/attendance` - Registrar asistencia del invitado (`isAttending: boolean | null`)
 
 ### Estado funcional
 
 - Creación autenticada de invitation groups por evento
 - Validación de ownership sobre el evento
-- Generación de `invitationCode` único
+- Generación de `code` único
 - Creación automática del guest contacto del grupo (`isGroupContact: true`)
 - Creación automática del RSVP inicial en estado `pending`
 - Persistencia transaccional del agregado inicial
@@ -31,9 +31,9 @@ El módulo `invitations` concentra los casos de uso para grupos de invitación, 
 - Alta de invitados nominales adicionales al grupo (`isGroupContact: false`)
 - Listado de guests del grupo (activos, ordenados por `isGroupContact DESC, createdAt ASC`)
 - Edición de invitados nominales (`fullName`, `ageGroup`, `email`, `phone`) con validación de contacto mínimo para el group contact
-- Edición de grupos de invitación (`invitationLabel`, `openCompanionCapacity`) con validación de invariante de capacidad vs RSVP confirmado
+- Edición de grupos de invitación (`label`, `companionLimit`) con validación de invariante de capacidad vs RSVP confirmado
 - Promoción atómica de contacto principal del grupo con swap transaccional
-- Registro de asistencia del invitado (`willAttend`) con validación de ownership
+- Registro de asistencia del invitado (`isAttending`) con validación de ownership
 
 ## Estructura del módulo
 
@@ -104,11 +104,11 @@ src/invitations/
 3. No se puede crear un invitation group para un evento inexistente.
 4. El payload requiere `primaryGuest.fullName`.
 5. `primaryGuest.ageGroup` es opcional y por defecto se resuelve como `adult`.
-6. `openCompanionCapacity` es opcional y por defecto se resuelve como `0`.
+6. `companionLimit` es opcional y por defecto se resuelve como `0`.
 7. Cada creación inicializa exactamente un RSVP asociado al grupo.
 8. El RSVP inicial se crea con estado `pending` y contadores en cero.
 9. El listado excluye grupos archivados (`archivedAt IS NOT NULL`).
-10. No se puede reducir `openCompanionCapacity` por debajo de `rsvp.confirmedOpenCompanionCount` cuando el RSVP está confirmado.
+10. No se puede reducir `companionLimit` por debajo de `rsvp.confirmedCompanions` cuando el RSVP está confirmado.
 11. El guest con `isGroupContact: true` debe conservar al menos un medio de contacto (`email` o `phone`) después de una edición.
 12. La edición de guests verifica ownership a través de la cadena `guest → invitationGroup → event`.
 13. Los guests adicionales (`isGroupContact: false`) solo requieren `fullName`; `email` y `phone` son completamente opcionales sin validación cruzada.
@@ -146,7 +146,7 @@ src/invitations/
 
 - Baja lógica de invitados nominales (`removedAt`)
 - RSVP administrativo para organizador
-- Validaciones de RSVP público condicionadas por estado del evento y `rsvpEnabled`
+- Validaciones de RSVP público condicionadas por estado del evento y `canRsvp`
 
 ## Backlog diferido
 

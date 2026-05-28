@@ -24,7 +24,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 ### Events
 
 - `POST /api/events` - Crear evento con scheduling y estado draft (201 envelope)
-- `GET /api/events` - Listado paginado con filtros: `search`, `eventType`, `rsvpEnabled`, `status`, `period` (200 envelope)
+- `GET /api/events` - Listado paginado con filtros: `search`, `type`, `canRsvp`, `status`, `period` (200 envelope)
 - `GET /api/events/:id` - Detalle de evento (200 envelope)
 - `PATCH /api/events/:id` - Actualizar evento y su scheduling (204 no-content)
 - `POST /api/events/:id/publish` - Publicar evento (200 envelope)
@@ -38,7 +38,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 - `PATCH /api/invitation-groups/:id` - Editar alias y capacidad de acompañantes del grupo (200 envelope)
 - `PATCH /api/guests/:id` - Editar datos de un invitado nominal (200 envelope)
 - `PATCH /api/guests/:id/promote` - Promover invitado a contacto principal del grupo (200 envelope)
-- `PATCH /api/guests/:id/attendance` - Registrar asistencia del invitado (`willAttend: boolean | null`) (200 envelope)
+- `PATCH /api/guests/:id/attendance` - Registrar asistencia del invitado (`isAttending: boolean | null`) (200 envelope)
 
 ### RSVP
 
@@ -48,7 +48,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 ### Public (sin autenticación)
 
 - `GET /api/public/invite/:invitationCode` - Consulta de invitación pública por código único; valida evento publicado y RSVP habilitado (200 envelope)
-- `POST /api/public/invite/:invitationCode/rsvp` - Confirmación o rechazo de asistencia desde el flujo del invitado; upsert de RsvpEntity y actualización de willAttend por guest (200 envelope)
+- `POST /api/public/invite/:invitationCode/rsvp` - Confirmación o rechazo de asistencia desde el flujo del invitado; upsert de RsvpEntity y actualización de isAttending por guest (200 envelope)
 
 ### Activity Timeline
 
@@ -69,7 +69,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 - Persistencia temporal en UTC con conservación de `timeZone` IANA por evento
 - Conversión de timezone basada en `date-fns` y `date-fns-tz`
 - **Cálculo de días restantes**: Campo `daysRemaining` calculado automáticamente en DTOs de respuesta usando timezone del evento
-- Campo `willAttend: boolean | null` en `GuestEntity` y `GuestResponseDto` para registrar intención de asistencia del invitado
+- Campo `isAttending: boolean | null` en `GuestEntity` y `GuestResponseDto` para registrar intención de asistencia del invitado
 
 ## Contrato vigente de scheduling en Events
 
@@ -91,7 +91,7 @@ Implementación activa hoy en código:
 
 - Creación autenticada de grupos de invitación por evento (POST)
 - Listado de grupos de invitación por evento (GET)
-- Edición de grupo de invitación: `invitationLabel` y `openCompanionCapacity` (PATCH)
+- Edición de grupo de invitación: `label` y `companionLimit` (PATCH)
 - Edición de invitado nominal: `fullName`, `ageGroup`, `email`, `phone` (PATCH)
 - Creación transaccional del guest contacto del grupo (`isGroupContact: true`)
 - Creación automática del RSVP inicial en estado `pending`

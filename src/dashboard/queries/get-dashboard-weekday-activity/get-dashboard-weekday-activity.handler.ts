@@ -22,7 +22,7 @@ export class GetDashboardWeekdayActivityHandler
     ) {}
 
     async execute(query: GetDashboardWeekdayActivityQuery): Promise<GetDashboardWeekdayActivityResult> {
-        const { ownerId } = query;
+        const { workspaceId } = query;
 
         const rows = await this.rsvpRepository
             .createQueryBuilder('rsvp')
@@ -30,7 +30,7 @@ export class GetDashboardWeekdayActivityHandler
             .addSelect('COUNT(*)', 'count')
             .innerJoin('rsvp.invitationGroup', 'group', 'group.archivedAt IS NULL')
             .innerJoin('group.event', 'event')
-            .where('event.ownerId = :ownerId', { ownerId })
+            .where('event.workspaceId = :workspaceId', { workspaceId })
             .andWhere('event.status != :archived', { archived: EventStatus.ARCHIVED })
             .andWhere('rsvp.status = :confirmed', { confirmed: RsvpStatus.CONFIRMED })
             .andWhere('rsvp.confirmedAt IS NOT NULL')

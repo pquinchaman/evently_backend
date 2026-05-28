@@ -56,7 +56,7 @@ export class UpdateEventHandler
         payload: UpdateEventCommandPayload,
         _entityManager?: EntityManager,
     ): Promise<void> {
-        if (existingEntity.ownerId !== payload.ownerId) {
+        if (existingEntity.workspaceId !== payload.workspaceId) {
             throw new ForbiddenException('You can only update your own events');
         }
     }
@@ -100,14 +100,14 @@ export class UpdateEventHandler
 
         if (payload.title !== undefined) updateData.title = payload.title;
         if (context.slug !== undefined) updateData.slug = context.slug;
-        if (payload.eventType !== undefined) updateData.eventType = payload.eventType;
+        if (payload.type !== undefined) updateData.type = payload.type;
         if (payload.startsAt !== undefined) updateData.startsAt = payload.startsAt;
         if (payload.endsAt !== undefined) updateData.endsAt = payload.endsAt;
         if (payload.timeZone !== undefined) updateData.timeZone = payload.timeZone;
-        if (payload.locationName !== undefined) updateData.locationName = payload.locationName;
-        if (payload.locationAddress !== undefined) updateData.locationAddress = payload.locationAddress;
+        if (payload.venueName !== undefined) updateData.venueName = payload.venueName;
+        if (payload.venueAddress !== undefined) updateData.venueAddress = payload.venueAddress;
         if (payload.description !== undefined) updateData.description = payload.description;
-        if (payload.rsvpEnabled !== undefined) updateData.rsvpEnabled = payload.rsvpEnabled;
+        if (payload.canRsvp !== undefined) updateData.canRsvp = payload.canRsvp;
 
         updateData.updatedById = payload.updatedById;
 

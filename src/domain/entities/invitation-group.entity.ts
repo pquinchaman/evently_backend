@@ -22,14 +22,14 @@ export class InvitationGroupEntity {
     @PrimaryGeneratedColumn('uuid')
     id: string;
 
-    @Column({ name: 'invitation_code', type: 'varchar', length: 32, unique: true })
-    invitationCode: string;
+    @Column({ name: 'code', type: 'varchar', length: 32, unique: true })
+    code: string;
 
-    @Column({ name: 'invitation_label', type: 'varchar', length: 150, nullable: true })
-    invitationLabel: string | null;
+    @Column({ name: 'label', type: 'varchar', length: 150, nullable: true })
+    label: string | null;
 
-    @Column({ name: 'open_companion_capacity', type: 'int', default: 0 })
-    openCompanionCapacity: number;
+    @Column({ name: 'companion_limit', type: 'int', default: 0 })
+    companionLimit: number;
 
     @CreateDateColumn({ name: 'created_at' })
     createdAt: Date;

@@ -47,7 +47,7 @@ export class PublishEventHandler
         payload: PublishEventCommandPayload,
         _entityManager?: EntityManager,
     ): Promise<void> {
-        if (existingEntity.ownerId !== payload.ownerId) {
+        if (existingEntity.workspaceId !== payload.workspaceId) {
             throw new ForbiddenException('You can only publish your own events');
         }
 
@@ -72,7 +72,7 @@ export class PublishEventHandler
     ): UpdateEventActivityConfig<EventEntity> {
         return {
             eventId: after.id,
-            actorUserId: payload.ownerId,
+            actorUserId: payload.actorUserId,
             actorLabel: payload.actorLabel,
             action: EventActivityAction.EVENT_PUBLISHED,
             subjectType: EventActivitySubjectType.EVENT,

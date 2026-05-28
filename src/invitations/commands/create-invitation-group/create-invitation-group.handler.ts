@@ -23,7 +23,7 @@ import { InvitationCodeService } from '../../services/invitation-code.service';
 
 interface CreateInvitationGroupContext {
     invitationCode: string;
-    openCompanionCapacity: number;
+    companionLimit: number;
 }
 
 /**
@@ -86,15 +86,15 @@ export class CreateInvitationGroupHandler
         // Se publica fuera de la TX: ver ADR-004 sobre la limitación de atomicidad de EventBus.
         const groupActivityConfig: CreateEventActivityConfig = {
             eventId: payload.eventId,
-            actorUserId: payload.ownerId,
+            actorUserId: payload.actorUserId,
             actorLabel: payload.actorLabel,
             action: EventActivityAction.INVITATION_GROUP_CREATED,
             subjectType: EventActivitySubjectType.INVITATION_GROUP,
             subjectId: result.id,
-            subjectLabel: result.invitationLabel ?? result.invitationCode,
+            subjectLabel: result.label ?? result.code,
             snapshot: {
-                invitationCode: result.invitationCode,
-                openCompanionCapacity: result.openCompanionCapacity,
+                invitationCode: result.code,
+                companionLimit: result.companionLimit,
                 primaryGuestName: payload.primaryGuest.fullName,
             },
         };
@@ -105,7 +105,7 @@ export class CreateInvitationGroupHandler
             this.eventBus.publish(
                 new EventActivityCreatedEvent(primaryGuest, {
                     eventId: payload.eventId,
-                    actorUserId: payload.ownerId,
+                    actorUserId: payload.actorUserId,
                     actorLabel: payload.actorLabel,
                     action: EventActivityAction.GUEST_ADDED,
                     subjectType: EventActivitySubjectType.GUEST,
@@ -120,7 +120,7 @@ export class CreateInvitationGroupHandler
             this.eventBus.publish(
                 new EventActivityCreatedEvent(primaryGuest, {
                     eventId: payload.eventId,
-                    actorUserId: payload.ownerId,
+                    actorUserId: payload.actorUserId,
                     actorLabel: payload.actorLabel,
                     action: EventActivityAction.GUEST_PROMOTED_TO_CONTACT,
                     subjectType: EventActivitySubjectType.GUEST,
@@ -155,7 +155,7 @@ export class CreateInvitationGroupHandler
             );
         }
 
-        if (event.ownerId !== payload.ownerId) {
+        if (event.workspaceId !== payload.workspaceId) {
             throw new ForbiddenException(
                 'You can only create invitation groups for your own events',
             );
@@ -174,7 +174,7 @@ export class CreateInvitationGroupHandler
 
         return {
             invitationCode,
-            openCompanionCapacity: payload.openCompanionCapacity ?? 0,
+            companionLimit: payload.companionLimit ?? 0,
         };
     }
 
@@ -190,9 +190,9 @@ export class CreateInvitationGroupHandler
 
         const entity = repository.create({
             eventId: payload.eventId,
-            invitationCode: context.invitationCode,
-            invitationLabel: payload.invitationLabel ?? null,
-            openCompanionCapacity: context.openCompanionCapacity,
+            code: context.invitationCode,
+            label: payload.label ?? null,
+            companionLimit: context.companionLimit,
         });
 
         return repository.save(entity);
@@ -234,7 +234,7 @@ export class CreateInvitationGroupHandler
             invitationGroupId: invitationGroup.id,
             status: RsvpStatus.PENDING,
             confirmedGuestCount: 0,
-            confirmedOpenCompanionCount: 0,
+            confirmedCompanions: 0,
             confirmedAt: null,
         });
 

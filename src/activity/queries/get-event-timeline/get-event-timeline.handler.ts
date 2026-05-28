@@ -37,9 +37,9 @@ export class GetEventTimelineHandler
     ) {}
 
     async execute(query: GetEventTimelineQuery): Promise<GetEventTimelineResult> {
-        const { eventId, ownerId, cursor, limit } = query.payload;
+        const { eventId, workspaceId, cursor, limit } = query.payload;
 
-        await this.ensureOwnership(eventId, ownerId);
+        await this.ensureOwnership(eventId, workspaceId);
 
         const effectiveLimit = this.clampLimit(limit);
         const decodedCursor = decodeCursor(cursor);
@@ -93,17 +93,17 @@ export class GetEventTimelineHandler
         return { items, nextCursor };
     }
 
-    private async ensureOwnership(eventId: string, ownerId: string): Promise<void> {
+    private async ensureOwnership(eventId: string, workspaceId: string): Promise<void> {
         const event = await this.eventRepository.findOne({
             where: { id: eventId },
-            select: { id: true, ownerId: true },
+            select: { id: true, workspaceId: true },
         });
 
         if (!event) {
             throw new NotFoundException(`Event with id ${eventId} not found`);
         }
 
-        if (event.ownerId !== ownerId) {
+        if (event.workspaceId !== workspaceId) {
             throw new ForbiddenException('You can only view the timeline of your own events');
         }
     }

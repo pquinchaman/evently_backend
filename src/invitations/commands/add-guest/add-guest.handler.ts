@@ -61,7 +61,7 @@ export class AddGuestHandler
             );
         }
 
-        if (group.event.ownerId !== payload.ownerId) {
+        if (group.event.workspaceId !== payload.workspaceId) {
             throw new ForbiddenException(
                 'You can only add guests to invitation groups of your own events',
             );
@@ -106,7 +106,7 @@ export class AddGuestHandler
     ): CreateEventActivityConfig {
         return {
             eventId: eventId!,
-            actorUserId: payload.ownerId,
+            actorUserId: payload.actorUserId,
             actorLabel: payload.actorLabel,
             action: EventActivityAction.GUEST_ADDED,
             subjectType: EventActivitySubjectType.GUEST,

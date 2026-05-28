@@ -20,7 +20,7 @@ export class SubmitPublicRsvpController {
             new SubmitPublicRsvpCommand({
                 invitationCode,
                 status: dto.status,
-                confirmedOpenCompanionCount: dto.confirmedOpenCompanionCount,
+                confirmedCompanions: dto.confirmedCompanions,
                 guestAttendance: dto.guestAttendance,
             }),
         );

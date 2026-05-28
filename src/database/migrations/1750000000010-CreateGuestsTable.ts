@@ -1,12 +1,6 @@
-import {
-    MigrationInterface,
-    QueryRunner,
-    Table,
-    TableForeignKey,
-    TableIndex,
-} from 'typeorm';
+import { MigrationInterface, QueryRunner, Table, TableForeignKey, TableIndex } from 'typeorm';
 
-export class CreateGuestsTable1710000000005 implements MigrationInterface {
+export class CreateGuestsTable1750000000010 implements MigrationInterface {
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.createTable(
             new Table({
@@ -48,10 +42,14 @@ export class CreateGuestsTable1710000000005 implements MigrationInterface {
                         isNullable: true,
                     },
                     {
-                        name: 'will_attend',
+                        name: 'is_attending',
                         type: 'boolean',
                         isNullable: true,
-                        default: null,
+                    },
+                    {
+                        name: 'invitation_group_id',
+                        type: 'varchar',
+                        length: '36',
                     },
                     {
                         name: 'created_at',
@@ -68,11 +66,6 @@ export class CreateGuestsTable1710000000005 implements MigrationInterface {
                         name: 'removed_at',
                         type: 'timestamp',
                         isNullable: true,
-                    },
-                    {
-                        name: 'invitation_group_id',
-                        type: 'varchar',
-                        length: '36',
                     },
                 ],
             }),
@@ -92,7 +85,7 @@ export class CreateGuestsTable1710000000005 implements MigrationInterface {
         await queryRunner.createIndex(
             'guests',
             new TableIndex({
-                name: 'idx_guests_group_id',
+                name: 'IDX_GUESTS_GROUP_ID',
                 columnNames: ['invitation_group_id'],
             }),
         );
@@ -100,7 +93,7 @@ export class CreateGuestsTable1710000000005 implements MigrationInterface {
         await queryRunner.createIndex(
             'guests',
             new TableIndex({
-                name: 'idx_guests_removed_at',
+                name: 'IDX_GUESTS_REMOVED_AT',
                 columnNames: ['removed_at'],
             }),
         );
@@ -108,7 +101,7 @@ export class CreateGuestsTable1710000000005 implements MigrationInterface {
         await queryRunner.createIndex(
             'guests',
             new TableIndex({
-                name: 'idx_guests_group_contact',
+                name: 'IDX_GUESTS_GROUP_CONTACT',
                 columnNames: ['invitation_group_id', 'is_group_contact'],
             }),
         );

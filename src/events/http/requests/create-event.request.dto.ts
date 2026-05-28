@@ -10,7 +10,7 @@ export class CreateEventRequestDto {
 
     @IsNotEmpty()
     @IsEnum(EventType)
-    eventType: EventType;
+    type: EventType;
 
     @IsNotEmpty()
     @IsDateString()
@@ -47,11 +47,11 @@ export class CreateEventRequestDto {
     @IsOptional()
     @IsString()
     @MaxLength(255)
-    locationName?: string;
+    venueName?: string;
 
     @IsOptional()
     @IsString()
-    locationAddress?: string;
+    venueAddress?: string;
 
     @IsOptional()
     @IsString()
@@ -59,5 +59,5 @@ export class CreateEventRequestDto {
 
     @IsOptional()
     @IsBoolean()
-    rsvpEnabled?: boolean;
+    canRsvp?: boolean;
 }

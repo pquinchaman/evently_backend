@@ -1,6 +1,6 @@
-import { MigrationInterface, QueryRunner, Table, TableForeignKey } from 'typeorm';
+import { MigrationInterface, QueryRunner, Table, TableForeignKey, TableIndex } from 'typeorm';
 
-export class CreateEventsTable1710000000002 implements MigrationInterface {
+export class CreateEventsTable1750000000006 implements MigrationInterface {
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.createTable(
             new Table({
@@ -30,9 +30,9 @@ export class CreateEventsTable1710000000002 implements MigrationInterface {
                         isUnique: true,
                     },
                     {
-                        name: 'event_type',
+                        name: 'type',
                         type: 'enum',
-                        enum: ['wedding', 'birthday', 'corporate', 'graduation', 'baby_shower', 'anniversary'],
+                        enum: ['wedding', 'birthday', 'baby_shower', 'anniversary', 'graduation', 'show', 'corporate', 'conference', 'workshop', 'other'],
                         default: "'wedding'",
                     },
                     {
@@ -56,20 +56,26 @@ export class CreateEventsTable1710000000002 implements MigrationInterface {
                         length: '100',
                     },
                     {
-                        name: 'location_name',
+                        name: 'venue_name',
                         type: 'varchar',
                         length: '255',
                         isNullable: true,
                     },
                     {
-                        name: 'location_address',
+                        name: 'venue_address',
                         type: 'text',
                         isNullable: true,
                     },
                     {
-                        name: 'rsvp_enabled',
+                        name: 'can_rsvp',
                         type: 'boolean',
                         default: true,
+                    },
+                    {
+                        name: 'contact_email',
+                        type: 'varchar',
+                        length: '255',
+                        isNullable: true,
                     },
                     {
                         name: 'created_at',
@@ -83,11 +89,6 @@ export class CreateEventsTable1710000000002 implements MigrationInterface {
                         onUpdate: 'CURRENT_TIMESTAMP',
                     },
                     {
-                        name: 'owner_id',
-                        type: 'varchar',
-                        length: '36',
-                    },
-                    {
                         name: 'created_by_id',
                         type: 'varchar',
                         length: '36',
@@ -98,23 +99,26 @@ export class CreateEventsTable1710000000002 implements MigrationInterface {
                         length: '36',
                         isNullable: true,
                     },
+                    {
+                        name: 'workspace_id',
+                        type: 'varchar',
+                        length: '36',
+                    },
                 ],
             }),
             true,
         );
 
-        // Foreign Key hacia users (owner)
         await queryRunner.createForeignKey(
             'events',
             new TableForeignKey({
-                columnNames: ['owner_id'],
+                columnNames: ['workspace_id'],
                 referencedColumnNames: ['id'],
-                referencedTableName: 'users',
+                referencedTableName: 'workspaces',
                 onDelete: 'CASCADE',
             }),
         );
 
-        // Foreign Key hacia users (createdBy)
         await queryRunner.createForeignKey(
             'events',
             new TableForeignKey({
@@ -125,14 +129,21 @@ export class CreateEventsTable1710000000002 implements MigrationInterface {
             }),
         );
 
-        // Foreign Key hacia users (updatedBy)
         await queryRunner.createForeignKey(
             'events',
             new TableForeignKey({
                 columnNames: ['updated_by_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'users',
-                onDelete: 'CASCADE',
+                onDelete: 'SET NULL',
+            }),
+        );
+
+        await queryRunner.createIndex(
+            'events',
+            new TableIndex({
+                name: 'IDX_EVENTS_WORKSPACE_ID',
+                columnNames: ['workspace_id'],
             }),
         );
     }

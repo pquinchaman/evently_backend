@@ -9,9 +9,10 @@ export interface PrimaryGuestPayload {
 
 export interface CreateInvitationGroupCommandPayload {
     eventId: string;
-    ownerId: string;
-    invitationLabel?: string;
-    openCompanionCapacity?: number;
+    workspaceId: string;
+    actorUserId: string;
+    label?: string;
+    companionLimit?: number;
     primaryGuest: PrimaryGuestPayload;
     /**
      * Nombre legible del usuario que crea el grupo de invitación.

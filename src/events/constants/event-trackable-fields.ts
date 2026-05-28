@@ -13,12 +13,12 @@ import { EventEntity } from '../../domain/entities/event.entity';
  */
 export const EVENT_TRACKABLE_FIELDS: ReadonlyArray<keyof EventEntity> = [
     'title',
-    'eventType',
+    'type',
     'startsAt',
     'endsAt',
     'timeZone',
-    'locationName',
-    'locationAddress',
+    'venueName',
+    'venueAddress',
     'description',
-    'rsvpEnabled',
+    'canRsvp',
 ];

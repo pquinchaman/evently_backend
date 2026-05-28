@@ -63,18 +63,18 @@ export class CreateEventHandler
         context: CreateEventCreationContext,
     ): Promise<DeepPartial<EventEntity>> {
         return {
-            ownerId: payload.ownerId,
-            createdById: payload.ownerId,
+            workspaceId: payload.workspaceId,
+            createdById: payload.actorUserId,
             title: payload.title,
             slug: context.slug,
-            eventType: payload.eventType,
+            type: payload.type,
             startsAt: payload.startsAt,
             endsAt: payload.endsAt,
             timeZone: payload.timeZone,
-            locationName: payload.locationName,
-            locationAddress: payload.locationAddress,
+            venueName: payload.venueName,
+            venueAddress: payload.venueAddress,
             description: payload.description,
-            rsvpEnabled: payload.rsvpEnabled ?? true,
+            canRsvp: payload.canRsvp ?? true,
         };
     }
 
@@ -84,16 +84,16 @@ export class CreateEventHandler
     ): CreateEventActivityConfig {
         return {
             eventId: created.id,
-            actorUserId: payload.ownerId,
+            actorUserId: payload.actorUserId,
             actorLabel: payload.actorLabel,
             action: EventActivityAction.EVENT_CREATED,
             subjectType: EventActivitySubjectType.EVENT,
             subjectId: created.id,
             subjectLabel: created.title,
             snapshot: {
-                eventType: created.eventType,
+                type: created.type,
                 startsAt: created.startsAt.toISOString(),
-                locationName: created.locationName,
+                venueName: created.venueName,
             },
         };
     }

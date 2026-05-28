@@ -20,7 +20,7 @@ Devuelve el estado general del organizador: estadísticas globales, próximo eve
   stats: {
     totalEvents: number
     upcomingEvents: number
-    totalGuests: number         // solo eventos con rsvpEnabled
+    totalGuests: number         // solo eventos con canRsvp
     confirmedGuests: number
     declinedGuests: number
     pendingGuests: number
@@ -35,13 +35,13 @@ Devuelve el estado general del organizador: estadísticas globales, próximo eve
 **DashboardEventItem:**
 ```typescript
 {
-  eventId, eventTitle, eventType, eventStartsAt, eventTimeZone,
-  eventLocationName, status, rsvpEnabled, totalGuests,
-  confirmedGuests, declinedGuests, pendingGuests,  // null si !rsvpEnabled
-  confirmationRate,   // null si !rsvpEnabled o totalGuests=0
+  eventId, eventTitle, type, eventStartsAt, eventTimeZone,
+  eventVenueName, status, canRsvp, totalGuests,
+  confirmedGuests, declinedGuests, pendingGuests,  // null si !canRsvp
+  confirmationRate,   // null si !canRsvp o totalGuests=0
   adultsCount,        // suma de guests con ageGroup='adult'
   childrenCount,      // suma de guests con ageGroup='child'
-  confirmedOpenCompanions  // suma de rsvp.confirmedOpenCompanionCount por grupo
+  confirmedOpenCompanions  // suma de rsvp.confirmedCompanions por grupo
 }
 ```
 

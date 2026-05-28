@@ -22,7 +22,7 @@ El módulo `events` concentra los casos de uso del agregado Event disponibles en
 
 - Creación de eventos (con estado draft por defecto)
 - Actualización de eventos (edición de propiedades)
-- Listado paginado de eventos por usuario autenticado con filtros: `search`, `eventType`, `rsvpEnabled`, `status`, `period`
+- Listado paginado de eventos por usuario autenticado con filtros: `search`, `type`, `canRsvp`, `status`, `period`
 - Detalle de evento
 - **Scheduling con timezone**: fecha y hora de inicio obligatorias, fin opcional y persistencia en UTC
 - **Sistema de estados del ciclo de vida**: draft, published, cancelled, archived
@@ -55,7 +55,7 @@ src/events/
 7. Si `hasEndSchedule` es `true`, entonces `endDate` y `endTime` son obligatorios y el fin debe ser posterior al inicio.
 8. Las actualizaciones que modifican scheduling deben enviar una combinación coherente de campos y se validan en `EventSchedulePayloadResolver`.
 9. **Días restantes calculados**: Los DTOs de respuesta (`EventListItemResponseDto` y `EventDetailResponseDto`) incluyen el campo `daysRemaining` calculado automáticamente en el backend usando la timezone del evento como referencia única.
-10. **Filtros opcionales en listado**: `GET /api/events` acepta `?status=<EventStatus>` para filtrar por estado del ciclo de vida y `?period=upcoming|past` para filtrar por dimensión temporal relativa (upcoming: startsAt > NOW, past: startsAt ≤ NOW). Ambos son combinables con `search`, `eventType` y `rsvpEnabled`.
+10. **Filtros opcionales en listado**: `GET /api/events` acepta `?status=<EventStatus>` para filtrar por estado del ciclo de vida y `?period=upcoming|past` para filtrar por dimensión temporal relativa (upcoming: startsAt > NOW, past: startsAt ≤ NOW). Ambos son combinables con `search`, `type` y `canRsvp`.
 11. **Estados del evento**: Los eventos tienen un ciclo de vida controlado:
    - `draft` (por defecto): borrador inicial, editable, no visible públicamente
    - `published`: publicado y visible, información final

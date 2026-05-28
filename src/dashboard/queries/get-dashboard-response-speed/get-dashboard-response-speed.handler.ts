@@ -28,7 +28,7 @@ export class GetDashboardResponseSpeedHandler
     ) {}
 
     async execute(query: GetDashboardResponseSpeedQuery): Promise<GetDashboardResponseSpeedResult> {
-        const { ownerId } = query;
+        const { workspaceId } = query;
 
         const rows = await this.rsvpRepository
             .createQueryBuilder('rsvp')
@@ -37,7 +37,7 @@ export class GetDashboardResponseSpeedHandler
             .addSelect('AVG(DATEDIFF(rsvp.confirmedAt, group.createdAt))', 'avgDays')
             .innerJoin('rsvp.invitationGroup', 'group', 'group.archivedAt IS NULL')
             .innerJoin('group.event', 'event')
-            .where('event.ownerId = :ownerId', { ownerId })
+            .where('event.workspaceId = :workspaceId', { workspaceId })
             .andWhere('event.status != :archived', { archived: EventStatus.ARCHIVED })
             .andWhere('rsvp.status = :confirmed', { confirmed: RsvpStatus.CONFIRMED })
             .andWhere('rsvp.confirmedAt IS NOT NULL')

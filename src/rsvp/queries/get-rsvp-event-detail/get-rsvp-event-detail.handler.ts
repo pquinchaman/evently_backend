@@ -19,7 +19,7 @@ export class GetRsvpEventDetailHandler
     ) {}
 
     async execute(query: GetRsvpEventDetailQuery): Promise<RsvpEventDetailItem> {
-        const { eventId, ownerId } = query;
+        const { eventId, workspaceId } = query;
 
         const event = await this.eventRepository
             .createQueryBuilder('event')
@@ -44,7 +44,7 @@ export class GetRsvpEventDetailHandler
             throw new NotFoundException(`Event with id ${eventId} not found`);
         }
 
-        if (event.ownerId !== ownerId) {
+        if (event.workspaceId !== workspaceId) {
             throw new ForbiddenException('You can only view RSVP data for your own events');
         }
 
@@ -53,21 +53,21 @@ export class GetRsvpEventDetailHandler
             eventTitle:        event.title,
             eventStartsAt:     event.startsAt.toISOString(),
             eventTimeZone:     event.timeZone,
-            eventLocationName: event.locationName ?? null,
+            eventLocationName: event.venueName ?? null,
             groups: (event.invitationGroups ?? []).map((group) => ({
                 groupId:                    group.id,
-                invitationLabel:            group.invitationLabel,
-                invitationCode:             group.invitationCode,
-                openCompanionCapacity:      group.openCompanionCapacity,
+                label:          group.label,
+                code:           group.code,
+                companionLimit: group.companionLimit,
                 rsvpStatus:                 group.rsvp?.status ?? RsvpStatus.PENDING,
-                confirmedOpenCompanionCount: group.rsvp?.confirmedOpenCompanionCount ?? 0,
+                confirmedCompanions: group.rsvp?.confirmedCompanions ?? 0,
                 confirmedAt:                group.rsvp?.confirmedAt?.toISOString() ?? null,
                 guests: (group.guests ?? []).map((guest) => ({
                     guestId:        guest.id,
                     fullName:       guest.fullName,
                     ageGroup:       guest.ageGroup,
                     isGroupContact: guest.isGroupContact,
-                    willAttend:     guest.willAttend,
+                    isAttending:    guest.isAttending,
                 })),
             })),
         };

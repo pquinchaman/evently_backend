@@ -25,9 +25,10 @@ export class ConfirmGuestAttendanceController {
         const guest = await this.commandBus.execute(
             new ConfirmGuestAttendanceCommand({
                 guestId: id,
-                ownerId: user.userId,
+                workspaceId: user.workspaceId,
+                actorUserId: user.userId,
                 actorLabel: user.fullName,
-                willAttend: dto.willAttend,
+                isAttending: dto.isAttending,
             }),
         );
 

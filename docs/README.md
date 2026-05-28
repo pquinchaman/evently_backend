@@ -30,11 +30,14 @@ La migración documental principal del backend quedó consolidada en `docs/`.
 - [ADR-001: centralización documental](./02-architecture/adr/ADR-001-documentation-centralization.md)
 - [ADR-003: modelo de organizador — B2C base, evolución gradual a B2B](./02-architecture/adr/ADR-003-b2c-to-b2b-product-evolution.md)
 - [ADR-004: Timeline de actividad de evento — arquitectura asincrónica con EventBus](./02-architecture/adr/ADR-004-activity-timeline.md)
+- [ADR-005: Modelo Workspace — refactorización radical B2C/B2B](./02-architecture/adr/ADR-005-workspace-model-b2c-b2b-refactor.md)
 - [Arquitectura de módulos](./02-architecture/module-architecture.md)
 - [Estructura del proyecto](./02-architecture/project-structure.md)
 
 ### Dominio
 
+- [Workspace Model — flujos y conceptos](./03-domain/workspace-model.md)
+- [Event Lifecycle States](./03-domain/event-lifecycle-states.md)
 - [Guest Management Domain](./03-domain/guest-management-domain.md)
 - [Activity Timeline Domain](./03-domain/activity-timeline-domain.md)
 

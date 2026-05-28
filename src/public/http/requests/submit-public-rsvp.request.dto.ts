@@ -7,7 +7,7 @@ export class GuestAttendanceDto {
     guestId: string;
 
     @IsBoolean()
-    willAttend: boolean;
+    isAttending: boolean;
 }
 
 const SUBMITTABLE_STATUSES = [RsvpStatus.CONFIRMED, RsvpStatus.DECLINED] as const;
@@ -18,7 +18,7 @@ export class SubmitPublicRsvpRequestDto {
 
     @IsInt()
     @Min(0)
-    confirmedOpenCompanionCount: number;
+    confirmedCompanions: number;
 
     @IsArray()
     @ValidateNested({ each: true })

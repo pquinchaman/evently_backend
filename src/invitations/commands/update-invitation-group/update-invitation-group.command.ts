@@ -2,9 +2,10 @@ import { EntityManager } from 'typeorm';
 
 export interface UpdateInvitationGroupCommandPayload {
     id: string;
-    ownerId: string;
-    invitationLabel?: string | null;
-    openCompanionCapacity?: number;
+    workspaceId: string;
+    actorUserId: string;
+    label?: string | null;
+    companionLimit?: number;
     /**
      * Nombre legible del usuario que ejecuta el update.
      * Se denormaliza en `event_activity.actor_label`.

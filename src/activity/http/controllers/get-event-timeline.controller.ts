@@ -34,7 +34,7 @@ export class GetEventTimelineController {
         return this.queryBus.execute(
             new GetEventTimelineQuery({
                 eventId,
-                ownerId: user.userId,
+                workspaceId: user.workspaceId,
                 cursor: dto.cursor,
                 limit: dto.limit,
             }),

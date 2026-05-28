@@ -15,7 +15,7 @@ import {
     ConfirmGuestAttendanceCommandPayload,
 } from './confirm-guest-attendance.command';
 
-const ATTENDANCE_TRACKABLE: ReadonlyArray<keyof GuestEntity> = ['willAttend'];
+const ATTENDANCE_TRACKABLE: ReadonlyArray<keyof GuestEntity> = ['isAttending'];
 
 @Injectable()
 @CommandHandler(ConfirmGuestAttendanceCommand)
@@ -57,7 +57,7 @@ export class ConfirmGuestAttendanceHandler
         payload: ConfirmGuestAttendanceCommandPayload,
         _entityManager?: EntityManager,
     ): Promise<void> {
-        if (existingEntity.invitationGroup.event.ownerId !== payload.ownerId) {
+        if (existingEntity.invitationGroup.event.workspaceId !== payload.workspaceId) {
             throw new ForbiddenException('You can only update guests of your own events');
         }
     }
@@ -66,7 +66,7 @@ export class ConfirmGuestAttendanceHandler
         _existingEntity: GuestEntity,
         payload: ConfirmGuestAttendanceCommandPayload,
     ): Promise<DeepPartial<GuestEntity>> {
-        return { willAttend: payload.willAttend };
+        return { isAttending: payload.isAttending };
     }
 
     resolveActivityConfig(
@@ -76,7 +76,7 @@ export class ConfirmGuestAttendanceHandler
     ): UpdateEventActivityConfig<GuestEntity> {
         return {
             eventId: after.invitationGroup.event.id,
-            actorUserId: payload.ownerId,
+            actorUserId: payload.actorUserId,
             actorLabel: payload.actorLabel,
             action: EventActivityAction.GUEST_ATTENDANCE_CONFIRMED,
             subjectType: EventActivitySubjectType.GUEST,

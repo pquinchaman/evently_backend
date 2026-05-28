@@ -37,10 +37,11 @@ export class CreateInvitationGroupController {
         const invitationGroup = await this.commandBus.execute(
             new CreateInvitationGroupCommand({
                 eventId,
-                ownerId: user.userId,
+                workspaceId: user.workspaceId,
+                actorUserId: user.userId,
                 actorLabel: user.fullName,
-                invitationLabel: dto.invitationLabel,
-                openCompanionCapacity: dto.openCompanionCapacity,
+                label: dto.label,
+                companionLimit: dto.companionLimit,
                 primaryGuest: {
                     fullName: dto.primaryGuest.fullName,
                     ageGroup: dto.primaryGuest.ageGroup,

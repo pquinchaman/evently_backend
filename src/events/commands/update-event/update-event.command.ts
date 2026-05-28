@@ -4,15 +4,15 @@ import { EventType } from '../../../domain/enums/event-type.enum';
 export interface UpdateEventCommandPayload {
     id: string;
     title?: string;
-    eventType?: EventType;
+    type?: EventType;
     startsAt?: Date;
     endsAt?: Date | null;
     timeZone?: string;
-    locationName?: string;
-    locationAddress?: string;
+    venueName?: string;
+    venueAddress?: string;
     description?: string;
-    rsvpEnabled?: boolean;
-    ownerId: string;
+    canRsvp?: boolean;
+    workspaceId: string;
     updatedById: string;
     /**
      * Nombre legible del usuario que ejecuta el update.

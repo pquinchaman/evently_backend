@@ -63,18 +63,18 @@ export class UpdateEventController {
         await this.commandBus.execute(
             new UpdateEventCommand({
                 id,
-                ownerId: user.userId,
+                workspaceId: user.workspaceId,
                 updatedById: user.userId,
                 actorLabel: user.fullName,
                 title: dto.title,
-                eventType: dto.eventType,
+                type: dto.type,
                 startsAt: schedule?.startsAt,
                 endsAt: schedule?.endsAt,
                 timeZone: schedule?.timeZone,
-                locationName: dto.locationName,
-                locationAddress: dto.locationAddress,
+                venueName: dto.venueName,
+                venueAddress: dto.venueAddress,
                 description: dto.description,
-                rsvpEnabled: dto.rsvpEnabled,
+                canRsvp: dto.canRsvp,
             }),
         );
     }

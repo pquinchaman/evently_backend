@@ -19,8 +19,8 @@
    - Request body:
      ```typescript
      {
-       invitationLabel?: string
-       openCompanionCapacity?: number
+       label?: string
+       companionLimit?: number
        primaryGuest: {
          fullName: string
          ageGroup?: 'adult' | 'child'
@@ -99,7 +99,7 @@
   - `InvitationGroup`: Tipo de grupo en frontend
   - `CreateInvitationGroupPayload`: Payload de creación
 - **Rutas:** Montadas en `App.tsx` con PrivateLayout
-- **Navegación:** Links desde EventDetailActions cuando evento publicado y rsvpEnabled
+- **Navegación:** Links desde EventDetailActions cuando evento publicado y canRsvp
 
 ---
 

@@ -42,20 +42,20 @@ src/public/
 PublicInviteResponse {
     event: {
         title: string
-        eventType: string            // 'wedding' | 'birthday' | 'corporate' | ...
+        type: string                 // 'wedding' | 'birthday' | 'corporate' | ...
         startsAt: string             // ISO 8601 UTC
         timeZone: string             // IANA timezone
-        locationName: string | null
-        locationAddress: string | null
+        venueName: string | null
+        venueAddress: string | null
     }
     invitationGroup: {
-        invitationCode: string
-        invitationLabel: string | null
-        openCompanionCapacity: number
+        code: string
+        label: string | null
+        companionLimit: number
         rsvp: {
             status: RsvpStatus       // 'pending' | 'confirmed' | 'declined'
             confirmedGuestCount: number
-            confirmedOpenCompanionCount: number
+            confirmedCompanions: number
             confirmedAt: string | null   // ISO 8601 UTC
         }
         guests: {
@@ -63,7 +63,7 @@ PublicInviteResponse {
             fullName: string
             ageGroup: GuestAgeGroup
             isGroupContact: boolean
-            willAttend: boolean | null
+            isAttending: boolean | null
         }[]
     }
 }
@@ -74,10 +74,10 @@ PublicInviteResponse {
 ```typescript
 SubmitPublicRsvpRequestDto {
     status: 'confirmed' | 'declined'    // requerido; 'pending' no es submittable
-    confirmedOpenCompanionCount: number  // requerido; integer >= 0
+    confirmedCompanions: number          // requerido; integer >= 0
     guestAttendance: {
         guestId: string                  // UUID
-        willAttend: boolean
+        isAttending: boolean
     }[]                                  // requerido; puede ser [] al declinar
 }
 ```
@@ -90,7 +90,7 @@ La respuesta tiene el mismo shape que el GET.
 
 1. El grupo debe existir y no estar archivado (`archivedAt IS NULL`).
 2. El evento asociado debe tener `status = 'published'`.
-3. El evento debe tener `rsvpEnabled = true`.
+3. El evento debe tener `canRsvp = true`.
 4. En cualquier caso de acceso inválido se retorna 404 sin revelar existencia del recurso.
 5. Los guests se filtran excluyendo removidos (`removedAt IS NULL`).
 
@@ -98,14 +98,14 @@ La respuesta tiene el mismo shape que el GET.
 
 1. Aplican las mismas validaciones de acceso que el GET.
 2. Si `status = 'confirmed'`:
-   - `confirmedOpenCompanionCount` no puede superar `openCompanionCapacity` → 400.
+   - `confirmedCompanions` no puede superar `companionLimit` → 400.
    - Cada `guestId` en `guestAttendance` debe pertenecer al grupo → 400.
-   - Actualiza `willAttend` en los guests listados en `guestAttendance`.
-   - `confirmedGuestCount` = cantidad de entradas en `guestAttendance` donde `willAttend: true`.
+   - Actualiza `isAttending` en los guests listados en `guestAttendance`.
+   - `confirmedGuestCount` = cantidad de entradas en `guestAttendance` donde `isAttending: true`.
 3. Si `status = 'declined'`:
    - `guestAttendance` se ignora.
-   - Fuerza `willAttend = false` en todos los guests activos del grupo.
-   - `confirmedGuestCount = 0`, `confirmedOpenCompanionCount = 0`.
+   - Fuerza `isAttending = false` en todos los guests activos del grupo.
+   - `confirmedGuestCount = 0`, `confirmedCompanions = 0`.
 4. Upsert de `RsvpEntity`: si el grupo no tiene RSVP crea uno nuevo; si ya existe lo actualiza.
 5. Siempre registra `confirmedAt = now()` al guardar.
 6. Permite re-envío: el invitado puede cambiar su respuesta cuantas veces quiera mientras el evento esté publicado.

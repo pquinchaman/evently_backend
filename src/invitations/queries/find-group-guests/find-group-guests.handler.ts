@@ -23,7 +23,7 @@ export class FindGroupGuestsHandler
     ) {}
 
     async execute(query: FindGroupGuestsQuery): Promise<GuestEntity[]> {
-        const { groupId, ownerId } = query.payload;
+        const { groupId, workspaceId } = query.payload;
 
         const group = await this.invitationGroupRepository.findOne({
             where: { id: groupId, archivedAt: null },
@@ -36,7 +36,7 @@ export class FindGroupGuestsHandler
             );
         }
 
-        if (group.event.ownerId !== ownerId) {
+        if (group.event.workspaceId !== workspaceId) {
             throw new ForbiddenException(
                 'You can only view guests of invitation groups for your own events',
             );

@@ -41,7 +41,8 @@ export class CancelEventController {
         const event = await this.commandBus.execute(
             new CancelEventCommand({
                 id,
-                ownerId: user.userId,
+                workspaceId: user.workspaceId,
+                actorUserId: user.userId,
                 actorLabel: user.fullName,
             }),
         );

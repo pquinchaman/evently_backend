@@ -1,6 +1,7 @@
 export interface PromoteGuestToContactCommandPayload {
     guestId: string;
-    ownerId: string;
+    workspaceId: string;
+    actorUserId: string;
     /**
      * Nombre legible del usuario que promueve al invitado.
      * Se denormaliza en `event_activity.actor_label`.

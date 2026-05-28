@@ -37,7 +37,8 @@ export class AddGuestController {
         const guest = await this.commandBus.execute(
             new AddGuestCommand({
                 groupId,
-                ownerId: user.userId,
+                workspaceId: user.workspaceId,
+                actorUserId: user.userId,
                 actorLabel: user.fullName,
                 fullName: dto.fullName,
                 ageGroup: dto.ageGroup,

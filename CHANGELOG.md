@@ -5,6 +5,48 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [4.0.0] - 2026-05-28
+
+Normalización masiva de nomenclatura del dominio — alineación de campos, entidades y tabla de colaboradores.
+
+### Breaking Changes
+
+- **Campos renombrados en request DTOs** — todos los consumidores del API deben actualizarse:
+  - `eventType` → `type` (crear y actualizar evento, filtros de listado)
+  - `locationName` → `venueName` (crear y actualizar evento)
+  - `locationAddress` → `venueAddress` (crear y actualizar evento)
+  - `rsvpEnabled` → `canRsvp` (crear/actualizar evento, filtros de listado)
+  - `willAttend` → `isAttending` (registro de asistencia del organizador y flujo público de RSVP)
+  - `confirmedOpenCompanionCount` → `confirmedCompanions` (submit public RSVP)
+
+- **Campos renombrados en response DTOs** — todos los consumidores deben actualizarse:
+  - `eventType` → `type` (detalle y listado de evento, dashboard, RSVP público)
+  - `locationName` → `venueName` (detalle de evento, RSVP público)
+  - `locationAddress` → `venueAddress` (detalle de evento, RSVP público)
+  - `rsvpEnabled` → `canRsvp` (detalle y listado de evento, dashboard)
+  - `eventLocationName` → `eventVenueName` (dashboard)
+  - `willAttend` → `isAttending` (guest, RSVP overview, RSVP público)
+  - `invitationCode` → `code` (invitation group, RSVP overview, RSVP público)
+  - `invitationLabel` → `label` (invitation group, RSVP overview, RSVP público)
+  - `openCompanionCapacity` → `companionLimit` (invitation group, RSVP overview, RSVP público)
+  - `confirmedOpenCompanionCount` → `confirmedCompanions` (RSVP, RSVP overview, RSVP público)
+
+- **Tabla `event_invitations` → `event_collaborator_invitations`** — requiere re-ejecutar migraciones en entornos no-dev; la FK desde `event_collaborators` se actualiza en consecuencia.
+
+- **Columnas de base de datos renombradas** (en tabla `invitation_groups` y `rsvps`):
+  - `invitation_code` → `code`
+  - `invitation_label` → `label`
+  - `open_companion_capacity` → `companion_limit`
+  - `confirmed_open_companion_count` → `confirmed_companions`
+
+### Cambiado
+
+- **`EventInvitationEntity` → `EventCollaboratorInvitationEntity`** — clase, archivo, tabla y enum `EventInvitationStatus` → `EventCollaboratorInvitationStatus` renombrados para eliminar ambigüedad con `InvitationGroupEntity`
+- **Relación `event.invitations` → `event.collaboratorInvitations`** en `EventEntity`
+- Documentación actualizada en todos los módulos afectados (`events`, `invitations`, `rsvp`, `public`, `dashboard`, `guest-management-domain`, `activity-timeline-domain`)
+
+---
+
 ## [3.7.2] - 2026-05-27
 
 ### Corregido

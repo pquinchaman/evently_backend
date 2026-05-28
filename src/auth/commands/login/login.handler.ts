@@ -5,6 +5,8 @@ import { Repository } from 'typeorm';
 import { LoginCommand } from './login.command';
 import { UserEntity } from '../../../domain/entities/user.entity';
 import { AuthSessionEntity } from '../../../domain/entities/auth-session.entity';
+import { WorkspaceEntity } from '../../../domain/entities/workspace.entity';
+import { WorkspaceType } from '../../../domain/enums/workspace-type.enum';
 import { PasswordHasherService } from '../../services/password-hasher.service';
 import { TokenService } from '../../services/token.service';
 import { RefreshTokenHasherService } from '../../services/refresh-token-hasher.service';
@@ -18,6 +20,8 @@ export class LoginHandler implements ICommandHandler<LoginCommand> {
         private readonly userRepository: Repository<UserEntity>,
         @InjectRepository(AuthSessionEntity)
         private readonly sessionRepository: Repository<AuthSessionEntity>,
+        @InjectRepository(WorkspaceEntity)
+        private readonly workspaceRepository: Repository<WorkspaceEntity>,
         private readonly passwordHasher: PasswordHasherService,
         private readonly tokenService: TokenService,
         private readonly refreshTokenHasher: RefreshTokenHasherService,
@@ -76,11 +80,22 @@ export class LoginHandler implements ICommandHandler<LoginCommand> {
 
         await this.sessionRepository.save(session);
 
+        // Obtener workspace personal del usuario
+        const workspace = await this.workspaceRepository.findOne({
+            where: { ownerId: user.id, type: WorkspaceType.PERSONAL },
+            select: { id: true },
+        });
+
+        if (!workspace) {
+            throw new UnauthorizedException('Workspace personal no encontrado');
+        }
+
         // Generar access token
         const accessToken = this.tokenService.generateAccessToken({
             sub: user.id,
             email: user.email,
             fullName: user.fullName,
+            workspaceId: workspace.id,
             sessionId,
         });
 

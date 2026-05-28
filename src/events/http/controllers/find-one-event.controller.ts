@@ -55,8 +55,8 @@ export class FindOneEventController {
             throw new NotFoundException(`Event with id ${id} not found`);
         }
 
-        // Validar ownership: solo el propietario puede ver el detalle
-        if (event.ownerId !== user.userId) {
+        // Validar ownership: solo miembros del workspace pueden ver el detalle
+        if (event.workspaceId !== user.workspaceId) {
             throw new ForbiddenException(
                 'You can only access your own events',
             );

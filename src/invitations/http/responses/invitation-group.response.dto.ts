@@ -9,13 +9,13 @@ export class InvitationGroupResponseDto {
     eventId: string;
 
     @Expose()
-    invitationCode: string;
+    code: string;
 
     @Expose()
-    invitationLabel: string | null;
+    label: string | null;
 
     @Expose()
-    openCompanionCapacity: number;
+    companionLimit: number;
 
     @Expose()
     @Transform(({ obj }) => {

@@ -19,7 +19,7 @@ export class GetDashboardTrendsHandler
     ) {}
 
     async execute(query: GetDashboardTrendsQuery): Promise<GetDashboardTrendsResult> {
-        const { ownerId } = query;
+        const { workspaceId } = query;
 
         const now = new Date();
         const thirtyDaysAgo = new Date(now);
@@ -32,7 +32,7 @@ export class GetDashboardTrendsHandler
             .addSelect('COUNT(*)', 'count')
             .innerJoin('rsvp.invitationGroup', 'group', 'group.archivedAt IS NULL')
             .innerJoin('group.event', 'event')
-            .where('event.ownerId = :ownerId', { ownerId })
+            .where('event.workspaceId = :workspaceId', { workspaceId })
             .andWhere('event.status != :archived', { archived: EventStatus.ARCHIVED })
             .andWhere('rsvp.status = :confirmed', { confirmed: RsvpStatus.CONFIRMED })
             .andWhere('rsvp.confirmedAt >= :thirtyDaysAgo', { thirtyDaysAgo })

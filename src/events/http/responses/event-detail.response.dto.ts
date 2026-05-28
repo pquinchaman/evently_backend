@@ -40,7 +40,7 @@ export class EventDetailResponseDto {
      * Tipo de evento (wedding, birthday, corporate, etc.)
      */
     @Expose()
-    eventType: string;
+    type: string;
 
     /**
      * Estado del evento (draft, published, cancelled, archived)
@@ -82,13 +82,13 @@ export class EventDetailResponseDto {
      * Nombre del lugar del evento
      */
     @Expose()
-    locationName: string | null;
+    venueName: string | null;
 
     /**
      * Dirección del lugar del evento
      */
     @Expose()
-    locationAddress: string | null;
+    venueAddress: string | null;
 
     /**
      * Descripción del evento
@@ -100,7 +100,7 @@ export class EventDetailResponseDto {
      * Indica si el RSVP está habilitado para este evento
      */
     @Expose()
-    rsvpEnabled: boolean;
+    canRsvp: boolean;
 
     /**
      * Fecha de creación del evento
@@ -129,11 +129,10 @@ export class EventDetailResponseDto {
     updatedAt: string;
 
     /**
-     * ID del propietario del evento
-     * Útil para validaciones de permisos en el frontend
+     * ID del workspace al que pertenece el evento
      */
     @Expose()
-    ownerId: string;
+    workspaceId: string;
 
     /**
      * Días de calendario restantes hasta el inicio del evento.

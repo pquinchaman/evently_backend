@@ -31,7 +31,7 @@ export class FindInvitationGroupsHandler
     async execute(
         query: FindInvitationGroupsQuery,
     ): Promise<InvitationGroupEntity[]> {
-        const { eventId, ownerId } = query.payload;
+        const { eventId, workspaceId } = query.payload;
 
         // Validar que el evento existe y pertenece al usuario
         const event = await this.eventRepository.findOne({
@@ -44,7 +44,7 @@ export class FindInvitationGroupsHandler
             );
         }
 
-        if (event.ownerId !== ownerId) {
+        if (event.workspaceId !== workspaceId) {
             throw new ForbiddenException(
                 'You can only view invitation groups for your own events',
             );

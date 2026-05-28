@@ -34,7 +34,7 @@ export class FindGroupGuestsController {
         const guests = await this.queryBus.execute(
             new FindGroupGuestsQuery({
                 groupId,
-                ownerId: user.userId,
+                workspaceId: user.workspaceId,
             }),
         );
 

@@ -61,17 +61,17 @@ export class UpdateInvitationGroupHandler
         payload: UpdateInvitationGroupCommandPayload,
         _entityManager?: EntityManager,
     ): Promise<void> {
-        if (existingEntity.event.ownerId !== payload.ownerId) {
+        if (existingEntity.event.workspaceId !== payload.workspaceId) {
             throw new ForbiddenException('You can only update invitation groups for your own events');
         }
 
         if (
-            payload.openCompanionCapacity !== undefined &&
+            payload.companionLimit !== undefined &&
             existingEntity.rsvp?.status === RsvpStatus.CONFIRMED &&
-            payload.openCompanionCapacity < existingEntity.rsvp.confirmedOpenCompanionCount
+            payload.companionLimit < existingEntity.rsvp.confirmedCompanions
         ) {
             throw new BadRequestException(
-                'Cannot reduce open companion capacity below the number of confirmed companions',
+                'Cannot reduce companion limit below the number of confirmed companions',
             );
         }
     }
@@ -82,8 +82,8 @@ export class UpdateInvitationGroupHandler
     ): Promise<DeepPartial<InvitationGroupEntity>> {
         const updateData: DeepPartial<InvitationGroupEntity> = {};
 
-        if (payload.invitationLabel !== undefined) updateData.invitationLabel = payload.invitationLabel;
-        if (payload.openCompanionCapacity !== undefined) updateData.openCompanionCapacity = payload.openCompanionCapacity;
+        if (payload.label !== undefined) updateData.label = payload.label;
+        if (payload.companionLimit !== undefined) updateData.companionLimit = payload.companionLimit;
 
         return updateData;
     }
@@ -95,12 +95,12 @@ export class UpdateInvitationGroupHandler
     ): UpdateEventActivityConfig<InvitationGroupEntity> {
         return {
             eventId: before.event.id,
-            actorUserId: payload.ownerId,
+            actorUserId: payload.actorUserId,
             actorLabel: payload.actorLabel,
             action: EventActivityAction.INVITATION_GROUP_UPDATED,
             subjectType: EventActivitySubjectType.INVITATION_GROUP,
             subjectId: after.id,
-            subjectLabel: after.invitationLabel ?? after.invitationCode,
+            subjectLabel: after.label ?? after.code,
             trackableFields: INVITATION_GROUP_TRACKABLE_FIELDS,
         };
     }

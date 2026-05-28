@@ -1,6 +1,6 @@
 export interface FindInvitationGroupsQueryPayload {
     eventId: string;
-    ownerId: string;
+    workspaceId: string;
 }
 
 /**

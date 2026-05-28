@@ -37,26 +37,26 @@ export class SubmitPublicRsvpHandler
     ) {}
 
     async execute(command: SubmitPublicRsvpCommand): Promise<GetPublicInviteResult> {
-        const { invitationCode, status, confirmedOpenCompanionCount, guestAttendance } = command.payload;
+        const { invitationCode, status, confirmedCompanions, guestAttendance } = command.payload;
 
         const group = await this.groupRepository
             .createQueryBuilder('grp')
             .leftJoinAndSelect('grp.event', 'event')
             .leftJoinAndSelect('grp.guests', 'guest', 'guest.removed_at IS NULL')
             .leftJoinAndSelect('grp.rsvp', 'rsvp')
-            .where('grp.invitation_code = :invitationCode', { invitationCode })
+            .where('grp.code = :invitationCode', { invitationCode })
             .andWhere('grp.archived_at IS NULL')
             .orderBy('guest.created_at', 'ASC')
             .getOne();
 
-        if (!group || group.event.status !== EventStatus.PUBLISHED || !group.event.rsvpEnabled) {
+        if (!group || group.event.status !== EventStatus.PUBLISHED || !group.event.canRsvp) {
             throw new NotFoundException('Invitation not found');
         }
 
         if (status === RsvpStatus.CONFIRMED) {
-            if (confirmedOpenCompanionCount > group.openCompanionCapacity) {
+            if (confirmedCompanions > group.companionLimit) {
                 throw new BadRequestException(
-                    `confirmedOpenCompanionCount cannot exceed openCompanionCapacity (${group.openCompanionCapacity})`,
+                    `confirmedCompanions cannot exceed companionLimit (${group.companionLimit})`,
                 );
             }
 
@@ -70,28 +70,28 @@ export class SubmitPublicRsvpHandler
         const isConfirming = status === RsvpStatus.CONFIRMED;
 
         if (isConfirming) {
-            const attendanceMap = new Map(guestAttendance.map((ga) => [ga.guestId, ga.willAttend]));
+            const attendanceMap = new Map(guestAttendance.map((ga) => [ga.guestId, ga.isAttending]));
             for (const guest of group.guests) {
                 if (attendanceMap.has(guest.id)) {
-                    guest.willAttend = attendanceMap.get(guest.id)!;
+                    guest.isAttending = attendanceMap.get(guest.id)!;
                     await this.guestRepository.save(guest);
                 }
             }
         } else {
             for (const guest of group.guests) {
-                guest.willAttend = false;
+                guest.isAttending = false;
                 await this.guestRepository.save(guest);
             }
         }
 
         const confirmedGuestCount = isConfirming
-            ? guestAttendance.filter((ga) => ga.willAttend).length
+            ? guestAttendance.filter((ga) => ga.isAttending).length
             : 0;
 
         const rsvp = group.rsvp ?? this.rsvpRepository.create({ invitationGroupId: group.id });
         rsvp.status = status;
         rsvp.confirmedGuestCount = confirmedGuestCount;
-        rsvp.confirmedOpenCompanionCount = isConfirming ? confirmedOpenCompanionCount : 0;
+        rsvp.confirmedCompanions = isConfirming ? confirmedCompanions : 0;
         rsvp.confirmedAt = new Date();
         const savedRsvp = await this.rsvpRepository.save(rsvp);
 
@@ -126,11 +126,11 @@ export class SubmitPublicRsvpHandler
                 action: EventActivityAction.RSVP_SUBMITTED,
                 subjectType: EventActivitySubjectType.RSVP,
                 subjectId: rsvp.id,
-                subjectLabel: group.invitationLabel ?? group.invitationCode,
+                subjectLabel: group.label ?? group.code,
                 metadata: {
                     rsvpStatus: rsvp.status,
                     confirmedGuestCount: rsvp.confirmedGuestCount,
-                    confirmedOpenCompanionCount: rsvp.confirmedOpenCompanionCount,
+                    confirmedCompanions: rsvp.confirmedCompanions,
                     invitationGroupId: group.id,
                 },
             });
@@ -163,9 +163,9 @@ export class SubmitPublicRsvpHandler
         }
 
         for (const guest of group.guests) {
-            if (guest.willAttend === null || guest.willAttend === undefined) continue;
+            if (guest.isAttending === null || guest.isAttending === undefined) continue;
 
-            const guestAction = guest.willAttend
+            const guestAction = guest.isAttending
                 ? EventActivityAction.GUEST_ATTENDANCE_CONFIRMED
                 : EventActivityAction.GUEST_ATTENDANCE_DECLINED;
 

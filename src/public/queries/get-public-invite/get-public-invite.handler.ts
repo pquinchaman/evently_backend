@@ -26,12 +26,12 @@ export class GetPublicInviteHandler
             .leftJoinAndSelect('grp.event', 'event')
             .leftJoinAndSelect('grp.guests', 'guest', 'guest.removed_at IS NULL')
             .leftJoinAndSelect('grp.rsvp', 'rsvp')
-            .where('grp.invitation_code = :invitationCode', { invitationCode })
+            .where('grp.code = :invitationCode', { invitationCode })
             .andWhere('grp.archived_at IS NULL')
             .orderBy('guest.created_at', 'ASC')
             .getOne();
 
-        if (!group || group.event.status !== EventStatus.PUBLISHED || !group.event.rsvpEnabled) {
+        if (!group || group.event.status !== EventStatus.PUBLISHED || !group.event.canRsvp) {
             throw new NotFoundException('Invitation not found');
         }
 

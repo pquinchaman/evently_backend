@@ -1,6 +1,6 @@
 import { MigrationInterface, QueryRunner, Table, TableForeignKey, TableIndex } from 'typeorm';
 
-export class CreateAuthSessionsTable1710000000005 implements MigrationInterface {
+export class CreateAuthSessionsTable1750000000002 implements MigrationInterface {
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.createTable(
             new Table({
@@ -70,7 +70,6 @@ export class CreateAuthSessionsTable1710000000005 implements MigrationInterface 
             true,
         );
 
-        // Índice en user_id para buscar sesiones por usuario
         await queryRunner.createIndex(
             'auth_sessions',
             new TableIndex({
@@ -79,7 +78,6 @@ export class CreateAuthSessionsTable1710000000005 implements MigrationInterface 
             }),
         );
 
-        // Índice en expires_at para limpieza de sesiones expiradas
         await queryRunner.createIndex(
             'auth_sessions',
             new TableIndex({
@@ -88,7 +86,6 @@ export class CreateAuthSessionsTable1710000000005 implements MigrationInterface 
             }),
         );
 
-        // Foreign Key hacia users
         await queryRunner.createForeignKey(
             'auth_sessions',
             new TableForeignKey({

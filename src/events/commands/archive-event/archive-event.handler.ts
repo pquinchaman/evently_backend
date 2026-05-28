@@ -47,7 +47,7 @@ export class ArchiveEventHandler
         payload: ArchiveEventCommandPayload,
         _entityManager?: EntityManager,
     ): Promise<void> {
-        if (existingEntity.ownerId !== payload.ownerId) {
+        if (existingEntity.workspaceId !== payload.workspaceId) {
             throw new ForbiddenException('You can only archive your own events');
         }
 
@@ -73,7 +73,7 @@ export class ArchiveEventHandler
     ): UpdateEventActivityConfig<EventEntity> {
         return {
             eventId: after.id,
-            actorUserId: payload.ownerId,
+            actorUserId: payload.actorUserId,
             actorLabel: payload.actorLabel,
             action: EventActivityAction.EVENT_ARCHIVED,
             subjectType: EventActivitySubjectType.EVENT,

@@ -7,9 +7,9 @@ import { FindPaginatedEntityQueryLike } from '../../../shared/cqrs';
  */
 export interface FindPaginatedEventsFilters {
     /**
-     * ID del usuario propietario de los eventos (obligatorio)
+     * ID del workspace al que pertenecen los eventos (obligatorio)
      */
-    ownerId: string;
+    workspaceId: string;
 
     /**
      * Texto de búsqueda (busca en título, descripción y ubicación)
@@ -19,12 +19,12 @@ export interface FindPaginatedEventsFilters {
     /**
      * Tipo de evento (wedding, birthday, etc)
      */
-    eventType?: EventType;
+    type?: EventType;
 
     /**
      * Filtrar por estado de RSVP habilitado/deshabilitado
      */
-    rsvpEnabled?: boolean;
+    canRsvp?: boolean;
 
     /**
      * Filtrar por estado del ciclo de vida del evento
@@ -65,7 +65,7 @@ export interface FindPaginatedEventsQueryPayload {
  *     limit: 10,
  *     filters: {
  *       ownerId: user.userId,
- *       eventType: EventType.WEDDING,
+ *       type: EventType.WEDDING,
  *       search: 'boda'
  *     }
  *   })

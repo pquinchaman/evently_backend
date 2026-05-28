@@ -24,16 +24,16 @@ export interface RsvpOverviewGuestItem {
     fullName: string;
     ageGroup: GuestAgeGroup;
     isGroupContact: boolean;
-    willAttend: boolean | null;
+    isAttending: boolean | null;
 }
 
 export interface RsvpOverviewGroupItem {
     groupId: string;
-    invitationLabel: string | null;
-    invitationCode: string;
-    openCompanionCapacity: number;
+    label: string | null;
+    code: string;
+    companionLimit: number;
     rsvpStatus: RsvpStatus;
-    confirmedOpenCompanionCount: number;
+    confirmedCompanions: number;
     confirmedAt: string | null;
     guests: RsvpOverviewGuestItem[];
 }

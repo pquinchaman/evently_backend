@@ -57,7 +57,7 @@ export class UpdateGuestHandler
         payload: UpdateGuestCommandPayload,
         _entityManager?: EntityManager,
     ): Promise<void> {
-        if (existingEntity.invitationGroup.event.ownerId !== payload.ownerId) {
+        if (existingEntity.invitationGroup.event.workspaceId !== payload.workspaceId) {
             throw new ForbiddenException('You can only update guests of your own events');
         }
 
@@ -94,7 +94,7 @@ export class UpdateGuestHandler
     ): UpdateEventActivityConfig<GuestEntity> {
         return {
             eventId: after.invitationGroup.event.id,
-            actorUserId: payload.ownerId,
+            actorUserId: payload.actorUserId,
             actorLabel: payload.actorLabel,
             action: EventActivityAction.GUEST_UPDATED,
             subjectType: EventActivitySubjectType.GUEST,

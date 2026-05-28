@@ -22,9 +22,9 @@ Representa la unidad de invitación.
 
 Campos relevantes:
 
-- `invitationCode`
-- `invitationLabel`
-- `openCompanionCapacity`
+- `code`
+- `label`
+- `companionLimit`
 - `archivedAt`
 
 Casos comunes:
@@ -55,7 +55,7 @@ Campos relevantes:
 
 - `status`
 - `confirmedGuestCount`
-- `confirmedOpenCompanionCount`
+- `confirmedCompanions`
 - `confirmedAt`
 
 ## Decisiones relevantes
@@ -98,7 +98,7 @@ No forma parte del alcance base actual salvo en `EventEntity`, donde ya existe `
 
 ### Crear invitación con plus-one
 
-- crear grupo con `openCompanionCapacity > 0`
+- crear grupo con `companionLimit > 0`
 - crear guest nominal
 - crear RSVP inicial
 
@@ -150,7 +150,7 @@ El handler debe validar:
 - que el código exista y el grupo no esté archivado
 - que el evento tenga RSVP habilitado
 - que `confirmedGuestCount` no exceda los guests activos
-- que `confirmedOpenCompanionCount` no exceda `openCompanionCapacity`
+- que `confirmedCompanions` no exceda `companionLimit`
 
 ## Métricas de dashboard
 
@@ -158,13 +158,13 @@ El agregado de invitados expone métricas como:
 
 - `invitedGroups`
 - `invitedGuestCount`
-- `openCompanionCapacity`
+- `companionLimit`
 - `totalInvitedCapacity`
 - `pendingGroups`
 - `confirmedGroups`
 - `declinedGroups`
 - `confirmedGuestCount`
-- `confirmedOpenCompanionCount`
+- `confirmedCompanions`
 - `totalConfirmedAttendees`
 
 ## Extensibilidad esperada

@@ -26,7 +26,7 @@ export class EventListItemResponseDto {
     slug: string;
 
     @Expose()
-    eventType: string;
+    type: string;
 
     @Expose()
     status: string;
@@ -71,10 +71,10 @@ export class EventListItemResponseDto {
     createdAt: string; // Date → ISO 8601 timestamp para precisión temporal
 
     @Expose()
-    locationName: string;
+    venueName: string;
 
     @Expose()
-    rsvpEnabled: boolean;
+    canRsvp: boolean;
 
     /**
      * Días de calendario restantes hasta el inicio del evento.

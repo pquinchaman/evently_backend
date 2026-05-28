@@ -17,12 +17,12 @@ import {
 interface RawDashboardRow {
     eventId: string;
     eventTitle: string;
-    eventType: string;
+    type: string;
     eventStartsAt: Date;
     eventTimeZone: string;
-    eventLocationName: string | null;
+    eventVenueName: string | null;
     eventStatus: string;
-    rsvpEnabled: number;
+    canRsvp: number;
     totalGuests: string;
     confirmedGuests: string;
     declinedGuests: string;
@@ -47,7 +47,7 @@ export class GetDashboardHandler
     ) {}
 
     async execute(query: GetDashboardQuery): Promise<GetDashboardResult> {
-        const { ownerId } = query;
+        const { workspaceId } = query;
         const now = new Date();
         const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
@@ -56,23 +56,23 @@ export class GetDashboardHandler
                 .createQueryBuilder('event')
                 .select('event.id', 'eventId')
                 .addSelect('event.title', 'eventTitle')
-                .addSelect('event.eventType', 'eventType')
+                .addSelect('event.type', 'type')
                 .addSelect('event.startsAt', 'eventStartsAt')
                 .addSelect('event.timeZone', 'eventTimeZone')
-                .addSelect('event.locationName', 'eventLocationName')
+                .addSelect('event.venueName', 'eventVenueName')
                 .addSelect('event.status', 'eventStatus')
-                .addSelect('event.rsvpEnabled', 'rsvpEnabled')
+                .addSelect('event.canRsvp', 'canRsvp')
                 .addSelect('COUNT(DISTINCT guest.id)', 'totalGuests')
                 .addSelect(
-                    'SUM(CASE WHEN guest.will_attend = 1 THEN 1 ELSE 0 END)',
+                    'SUM(CASE WHEN guest.is_attending = 1 THEN 1 ELSE 0 END)',
                     'confirmedGuests',
                 )
                 .addSelect(
-                    'SUM(CASE WHEN guest.will_attend = 0 THEN 1 ELSE 0 END)',
+                    'SUM(CASE WHEN guest.is_attending = 0 THEN 1 ELSE 0 END)',
                     'declinedGuests',
                 )
                 .addSelect(
-                    'SUM(CASE WHEN guest.will_attend IS NULL AND guest.id IS NOT NULL THEN 1 ELSE 0 END)',
+                    'SUM(CASE WHEN guest.is_attending IS NULL AND guest.id IS NOT NULL THEN 1 ELSE 0 END)',
                     'pendingGuests',
                 )
                 .addSelect(
@@ -92,13 +92,13 @@ export class GetDashboardHandler
                     'childrenCount',
                 )
                 .addSelect(
-                    'COALESCE(SUM(rsvp.confirmed_open_companion_count), 0)',
+                    'COALESCE(SUM(rsvp.confirmed_companions), 0)',
                     'confirmedOpenCompanions',
                 )
                 .leftJoin('event.invitationGroups', 'group', 'group.archived_at IS NULL')
                 .leftJoin('group.guests', 'guest', 'guest.removed_at IS NULL')
                 .leftJoin('group.rsvp', 'rsvp')
-                .where('event.ownerId = :ownerId', { ownerId })
+                .where('event.workspaceId = :workspaceId', { workspaceId })
                 .andWhere('event.status != :archived', { archived: EventStatus.ARCHIVED })
                 .groupBy('event.id')
                 .orderBy('event.startsAt', 'ASC')
@@ -110,7 +110,7 @@ export class GetDashboardHandler
                 .select('COUNT(*)', 'count')
                 .innerJoin('rsvp.invitationGroup', 'group', 'group.archivedAt IS NULL')
                 .innerJoin('group.event', 'event')
-                .where('event.ownerId = :ownerId', { ownerId })
+                .where('event.workspaceId = :workspaceId', { workspaceId })
                 .andWhere('event.status != :archived', { archived: EventStatus.ARCHIVED })
                 .andWhere('rsvp.status = :confirmed', { confirmed: RsvpStatus.CONFIRMED })
                 .andWhere('rsvp.confirmedAt >= :startOfMonth', { startOfMonth })
@@ -120,24 +120,24 @@ export class GetDashboardHandler
         const confirmedThisMonth = Number(confirmedThisMonthRaw?.count ?? 0);
 
         const events: DashboardEventItem[] = rows.map((row) => {
-            const total      = Number(row.totalGuests);
-            const confirmed  = Number(row.confirmedGuests);
-            const rsvpEnabled = Boolean(Number(row.rsvpEnabled));
+            const total    = Number(row.totalGuests);
+            const confirmed = Number(row.confirmedGuests);
+            const canRsvp   = Boolean(Number(row.canRsvp));
 
             return {
-                eventId:           row.eventId,
-                eventTitle:        row.eventTitle,
-                eventType:         row.eventType as EventType,
-                eventStartsAt:     new Date(row.eventStartsAt).toISOString(),
-                eventTimeZone:     row.eventTimeZone,
-                eventLocationName: row.eventLocationName ?? null,
-                status:            row.eventStatus as EventStatus,
-                rsvpEnabled,
+                eventId:        row.eventId,
+                eventTitle:     row.eventTitle,
+                type:           row.type as EventType,
+                eventStartsAt:  new Date(row.eventStartsAt).toISOString(),
+                eventTimeZone:  row.eventTimeZone,
+                eventVenueName: row.eventVenueName ?? null,
+                status:         row.eventStatus as EventStatus,
+                canRsvp,
                 totalGuests:       total,
-                confirmedGuests:   rsvpEnabled ? confirmed : null,
-                declinedGuests:    rsvpEnabled ? Number(row.declinedGuests) : null,
-                pendingGuests:     rsvpEnabled ? Number(row.pendingGuests) : null,
-                confirmationRate:  rsvpEnabled && total > 0
+                confirmedGuests:   canRsvp ? confirmed : null,
+                declinedGuests:    canRsvp ? Number(row.declinedGuests) : null,
+                pendingGuests:     canRsvp ? Number(row.pendingGuests) : null,
+                confirmationRate:  canRsvp && total > 0
                     ? Math.round((confirmed / total) * 100)
                     : null,
                 seniorsCount:             Number(row.seniorsCount),
@@ -148,7 +148,7 @@ export class GetDashboardHandler
             };
         });
 
-        const rsvpEvents      = events.filter((e) => e.rsvpEnabled);
+        const rsvpEvents      = events.filter((e) => e.canRsvp);
         const totalGuests     = rsvpEvents.reduce((sum, e) => sum + e.totalGuests, 0);
         const confirmedGuests = rsvpEvents.reduce((sum, e) => sum + (e.confirmedGuests ?? 0), 0);
         const declinedGuests  = rsvpEvents.reduce((sum, e) => sum + (e.declinedGuests ?? 0), 0);

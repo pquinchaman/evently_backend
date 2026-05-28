@@ -9,20 +9,20 @@ import { RsvpStatus } from '../../../domain/enums/rsvp-status.enum';
 export interface GetPublicInviteResult {
     event: {
         title: string;
-        eventType: EventType;
+        type: EventType;
         startsAt: string;
         timeZone: string;
-        locationName: string | null;
-        locationAddress: string | null;
+        venueName: string | null;
+        venueAddress: string | null;
     };
     invitationGroup: {
-        invitationCode: string;
-        invitationLabel: string | null;
-        openCompanionCapacity: number;
+        code: string;
+        label: string | null;
+        companionLimit: number;
         rsvp: {
             status: RsvpStatus;
             confirmedGuestCount: number;
-            confirmedOpenCompanionCount: number;
+            confirmedCompanions: number;
             confirmedAt: string | null;
         };
         guests: {
@@ -30,7 +30,7 @@ export interface GetPublicInviteResult {
             fullName: string;
             ageGroup: GuestAgeGroup;
             isGroupContact: boolean;
-            willAttend: boolean | null;
+            isAttending: boolean | null;
         }[];
     };
 }

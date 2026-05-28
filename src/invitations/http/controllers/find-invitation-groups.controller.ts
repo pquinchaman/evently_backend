@@ -34,7 +34,7 @@ export class FindInvitationGroupsController {
         const invitationGroups = await this.queryBus.execute(
             new FindInvitationGroupsQuery({
                 eventId,
-                ownerId: user.userId,
+                workspaceId: user.workspaceId,
             }),
         );
 
