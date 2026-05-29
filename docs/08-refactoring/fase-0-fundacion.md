@@ -6,7 +6,7 @@
 >
 > **Estimación:** 6–8 días
 > **Prerequisito:** ninguno
-> **Estado:** `[ ] No iniciada`
+> **Estado:** `[x] Completada (código)`
 
 ---
 
@@ -108,43 +108,30 @@ INDEX (invitation_token)
 
 ## Base de datos — migraciones
 
-- [ ] Eliminar los 7 archivos existentes en `src/database/migrations/`
-- [ ] Crear `0001-CreateUsersTable.ts` — igual a la actual
-- [ ] Crear `0002-CreateAuthSessionsTable.ts` — igual a la actual
-- [ ] Crear `0003-CreateWorkspacesTable.ts` — según schema `workspaces` arriba
-- [ ] Crear `0004-CreateWorkspaceMembersTable.ts` — según schema `workspace_members` arriba
-- [ ] Crear `0005-CreateEventsTable.ts` — según schema `events` modificado arriba
-- [ ] Crear `0006-CreateEventCollaboratorsTable.ts` — según schema `event_collaborators` arriba
-- [ ] Crear `0007-CreateInvitationGroupsTable.ts` — igual a la actual
-- [ ] Crear `0008-CreateGuestsTable.ts` — igual a la actual
-- [ ] Crear `0009-CreateRsvpsTable.ts` — igual a la actual
-- [ ] Crear `0010-CreateEventActivityTable.ts` — igual a la actual
+- [x] Migraciones reescritas (12 archivos numerados 001–012, incluyendo `workspace_invitations` y `event_collaborator_invitations`)
+  - Todas usan `workspace_id` (no `owner_id`)
+  - Estructura final difiere ligeramente del plan original (12 migraciones en lugar de 10)
 
 ---
 
 ## Entidades de dominio
 
-- [ ] Crear `src/domain/entities/workspace.entity.ts`
+- [x] Crear `src/domain/entities/workspace.entity.ts`
   - Campos: `id`, `name`, `type`, `slug`, `ownerId`, `contactEmail`, `logoUrl`, `createdAt`, `updatedAt`
-  - Relaciones: `ManyToOne owner→UserEntity`, `OneToMany members→WorkspaceMemberEntity`, `OneToMany events→EventEntity`
-- [ ] Crear `src/domain/entities/workspace-member.entity.ts`
-  - Campos: `id`, `workspaceId`, `userId`, `invitedEmail`, `role`, `invitedById`, `invitationToken`, `tokenExpiresAt`, `status`, `createdAt`, `updatedAt`
-  - Relaciones: `ManyToOne workspace→WorkspaceEntity`, `ManyToOne user→UserEntity (nullable)`, `ManyToOne invitedBy→UserEntity`
-- [ ] Crear `src/domain/entities/event-collaborator.entity.ts`
-  - Campos: `id`, `eventId`, `userId`, `invitedEmail`, `role`, `invitedById`, `invitationToken`, `tokenExpiresAt`, `status`, `createdAt`, `updatedAt`
-  - Relaciones: `ManyToOne event→EventEntity`, `ManyToOne user→UserEntity (nullable)`, `ManyToOne invitedBy→UserEntity`
-- [ ] Actualizar `src/domain/entities/event.entity.ts`
-  - Eliminar `ownerId`, `owner` (campo y relación)
-  - Agregar `workspaceId: string`, `workspace: WorkspaceEntity` (ManyToOne FK→workspaces)
-  - Agregar `contactEmail: string | null`
-- [ ] Actualizar `src/domain/entities/user.entity.ts`
-  - Agregar relación `OneToMany workspaceMembers→WorkspaceMemberEntity`
-- [ ] Crear enums en `src/domain/enums/`:
-  - [ ] `workspace-type.enum.ts` — `PERSONAL = 'personal'`, `TEAM = 'team'`
-  - [ ] `workspace-member-role.enum.ts` — `OWNER`, `ADMIN`, `ORGANIZER`, `VIEWER`, `CLIENT`
-  - [ ] `workspace-member-status.enum.ts` — `ACTIVE`, `PENDING`, `REJECTED`, `SUSPENDED`
-  - [ ] `event-collaborator-role.enum.ts` — `CO_ORGANIZER`, `VIEWER`, `CLIENT`
-  - [ ] `event-collaborator-status.enum.ts` — `ACTIVE`, `PENDING`, `REJECTED`
+  - Relaciones: `owner→UserEntity`, `members→WorkspaceMemberEntity`, `events→EventEntity`
+- [x] Crear `src/domain/entities/workspace-member.entity.ts`
+  - Campos: `id`, `workspaceId`, `userId`, `role`, `invitationId`, `createdAt`, `updatedAt`, `deletedAt`
+  - Sin campo `status` — usa soft-delete (`deletedAt`) en lugar de enum de estado
+- [x] Crear `src/domain/entities/event-collaborator.entity.ts`
+- [x] Actualizar `src/domain/entities/event.entity.ts`
+  - Sin `ownerId`; tiene `workspaceId`, `workspace`, `contactEmail`
+- [x] Actualizar `src/domain/entities/user.entity.ts`
+  - Relación `OneToMany workspaceMemberships→WorkspaceMemberEntity`
+- [x] Crear enums en `src/domain/enums/`:
+  - [x] `workspace-type.enum.ts`
+  - [x] `workspace-member-role.enum.ts`
+  - [x] `event-collaborator-role.enum.ts`
+  - > `workspace-member-status.enum.ts` y `event-collaborator-status.enum.ts` no se crearon — el diseño adoptado usa soft-delete en lugar de enum de estado
 
 ---
 
@@ -152,89 +139,81 @@ INDEX (invitation_token)
 
 ### WorkspaceAccessService
 
-- [ ] Crear `src/shared/security/services/workspace-access.service.ts`
-- [ ] Crear enum `WorkspaceAction` en `src/shared/security/enums/workspace-action.enum.ts`
+- [x] Crear `src/shared/security/services/workspace-access.service.ts`
+- [x] Crear enum `WorkspaceAction` en `src/shared/security/enums/workspace-action.enum.ts`
   ```typescript
   VIEW, MANAGE_MEMBERS, MANAGE_EVENTS, DELETE, UPDATE_SETTINGS
   ```
-- [ ] Implementar `assertCan(userId: string, workspaceId: string, action: WorkspaceAction): Promise<void>`
-  - Resuelve: owner del workspace → permite todo
-  - Resuelve: miembro activo → permisos según rol
-  - Lanza `ForbiddenException` si ninguno aplica
-- [ ] Implementar `can(userId: string, workspaceId: string, action: WorkspaceAction): Promise<boolean>`
-  - Misma lógica, retorna booleano en lugar de lanzar excepción
+- [x] Implementar `assertOwnership(userId, workspaceOwnerId, action)` — versión Fase 0 B2C (comparación directa de IDs)
+  > `assertCan()` con jerarquía multi-rol queda para Fase 1 (workspace_members)
+- [ ] Implementar `can(userId: string, workspaceId: string, action: WorkspaceAction): Promise<boolean>` — Fase 1
 
 ### EventAccessService
 
-- [ ] Crear `src/shared/security/services/event-access.service.ts`
-- [ ] Crear enum `EventAction` en `src/shared/security/enums/event-action.enum.ts`
+- [x] Crear `src/shared/security/services/event-access.service.ts`
+- [x] Crear enum `EventAction` en `src/shared/security/enums/event-action.enum.ts`
   ```typescript
   VIEW, EDIT, PUBLISH, CANCEL, ARCHIVE, MANAGE_GUESTS,
   INVITE_COLLABORATOR, TRANSFER_OWNERSHIP
   ```
-- [ ] Implementar jerarquía de resolución:
-  1. `workspace.owner_id === userId` → PERMITIDO para todo
-  2. Rol en `workspace_members` (activo) → permisos según rol
-  3. Rol en `event_collaborators` (activo) → override granular
-  4. Ninguno → `ForbiddenException`
-- [ ] Implementar `assertCan(userId, eventId, action: EventAction): Promise<void>`
-- [ ] Implementar `can(userId, eventId, action: EventAction): Promise<boolean>`
-- [ ] Exportar servicios desde `src/shared/security/index.ts`
+- [x] Implementar `assertOwnership(userWorkspaceId, eventWorkspaceId, action)` — versión Fase 0 B2C
+  > Jerarquía completa (workspace_members + event_collaborators) queda para Fase 1
+- [ ] Implementar `assertCan(userId, eventId, action: EventAction): Promise<void>` — Fase 1
+- [ ] Implementar `can(userId, eventId, action: EventAction): Promise<boolean>` — Fase 1
+- [x] Exportar servicios desde `src/shared/security/index.ts`
 
 ---
 
 ## Módulo Workspaces — base
 
-- [ ] Crear estructura `src/workspaces/`
-- [ ] Comando `CreateWorkspaceCommand` + `CreateWorkspaceHandler`
+- [x] Crear estructura `src/workspaces/`
+- [x] Comando `CreateWorkspaceCommand` + `CreateWorkspaceHandler`
   - Recibe: `ownerId`, `name`, `type`, `slug` (generado automáticamente)
   - Crea workspace + workspace_member con `role = OWNER, status = ACTIVE` en transacción
-- [ ] Query `FindWorkspaceQuery` + `FindWorkspaceHandler`
-- [ ] `WorkspacesModule` — declarar providers, importar `TypeOrmModule.forFeature([WorkspaceEntity, WorkspaceMemberEntity])`
-- [ ] Registrar `WorkspacesModule` en `AppModule`
+- [x] Query `FindWorkspaceQuery` + `FindWorkspaceHandler`
+- [x] `WorkspacesModule` — declarar providers, importar `TypeOrmModule.forFeature([WorkspaceEntity, WorkspaceMemberEntity])`
+- [x] Registrar `WorkspacesModule` en `AppModule`
 
 ---
 
 ## Módulo Auth — integración workspace personal
 
-- [ ] En `RegisterHandler` (o donde se crea el usuario): al crear usuario, ejecutar `CreateWorkspaceCommand` en la misma transacción
+- [x] En `RegisterHandler`: al crear usuario, crear workspace personal + workspace_member en la misma transacción
   - `type = PERSONAL`
   - `name = user.fullName`
-  - `slug` generado desde el email (sanitizado)
+  - `slug` generado desde `fullName` (kebab-case + sufijo aleatorio de 4 chars)
   - El usuario queda como `workspace_member` con `role = OWNER, status = ACTIVE`
-- [ ] Actualizar `AccessTokenPayload` interface — agregar `workspaceId: string`
-- [ ] Actualizar `AuthenticatedUser` interface — agregar `workspaceId: string`
-- [ ] Al generar el JWT en login: incluir `workspaceId` del workspace personal del usuario
+- [x] Actualizar `AccessTokenPayload` interface — tiene `workspaceId: string`
+- [x] Actualizar `AuthenticatedUser` interface — tiene `workspaceId: string`
+- [x] Al generar el JWT en login: incluye `workspaceId` (LoginHandler y RefreshTokenHandler)
 
 ---
 
 ## Refactor de command handlers existentes
 
-> Reemplazar el check `ownerId !== payload.ownerId` por llamada al `EventAccessService`.
+> Reemplazar el check inline de ownership por llamada al `EventAccessService`.
 > Inyectar `EventAccessService` en cada handler vía constructor.
 
-- [ ] `CreateEventHandler` — recibir `workspaceId` del payload (viene del JWT), asignar `event.workspaceId`
-- [ ] `UpdateEventHandler` — `beforeUpdate`: reemplazar check inline por `await this.eventAccessService.assertCan(payload.actorId, payload.id, EventAction.EDIT)`
-- [ ] `PublishEventHandler` — `beforeUpdate`: reemplazar check inline por `assertCan(..., EventAction.PUBLISH)`
-- [ ] `CancelEventHandler` — `beforeUpdate`: reemplazar check inline por `assertCan(..., EventAction.CANCEL)`
-- [ ] `ArchiveEventHandler` — `beforeUpdate`: reemplazar check inline por `assertCan(..., EventAction.ARCHIVE)`
+- [x] `CreateEventHandler` — recibe `workspaceId` del payload (viene del JWT), asigna `event.workspaceId`
+- [x] `UpdateEventHandler` — `beforeUpdate`: usa `eventAccessService.assertOwnership(..., EventAction.EDIT)`
+- [x] `PublishEventHandler` — `beforeUpdate`: usa `eventAccessService.assertOwnership(..., EventAction.PUBLISH)`
+- [x] `CancelEventHandler` — `beforeUpdate`: usa `eventAccessService.assertOwnership(..., EventAction.CANCEL)`
+- [x] `ArchiveEventHandler` — `beforeUpdate`: usa `eventAccessService.assertOwnership(..., EventAction.ARCHIVE)`
 
 ---
 
 ## Refactor de queries existentes
 
-- [ ] `FindPaginatedEventsHandler`
-  - Cambiar filtro `event.ownerId = :ownerId` → `event.workspaceId = :workspaceId`
-  - El `workspaceId` llega del JWT via payload
-- [ ] `FindOneEventHandler`
-  - Agregar verificación de acceso: `await eventAccessService.assertCan(userId, event.id, EventAction.VIEW)` después de encontrar la entidad
+- [x] `FindPaginatedEventsHandler` — filtra por `event.workspaceId = :workspaceId` (no ownerId)
+- [x] `FindOneEventController` — usa `eventAccessService.assertOwnership(..., EventAction.VIEW)` tras encontrar el evento
 
 ---
 
 ## Seeders
 
-- [ ] Actualizar seeder de usuarios: al crear cada usuario, crear su workspace personal
-- [ ] Actualizar seeder de eventos: usar `workspaceId` en lugar de `ownerId`
+- [x] `WorkspaceSeeder` — crea workspace personal para Ana, Carlos y José + workspace team "Eventos Élite"
+- [x] `WorkspaceMemberSeeder` — crea membresías (owner/organizer) para todos los workspaces
+- [x] `EventSeeder` — usa `workspaceId` en todos los eventos (no `ownerId`)
 
 ---
 

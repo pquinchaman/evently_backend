@@ -19,7 +19,7 @@ const MAX_LIMIT = 100;
  * Devuelve el timeline de un evento paginado por cursor.
  *
  * Reglas:
- * - Sólo el `ownerId` del evento puede leer su timeline (validación explícita).
+ * - Sólo el workspace del evento puede leer su timeline (validación explícita por workspaceId).
  * - Orden: `created_at DESC, id DESC` — newest first, con desempate estable por id.
  * - Cursor: opaco para el cliente; encodea `{createdAt, id}` del último item visto.
  * - `limit` se clampea entre 1 y `MAX_LIMIT`.

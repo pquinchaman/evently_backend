@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CommandHandler, EventBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DeepPartial, EntityManager } from 'typeorm';
@@ -10,6 +10,8 @@ import { EventEntity } from '../../../domain/entities/event.entity';
 import { EventActivityAction } from '../../../domain/enums/event-activity-action.enum';
 import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
 import { UpdateEventCommand, UpdateEventCommandPayload } from './update-event.command';
+import { EventAccessService } from '../../../shared/security/services/event-access.service';
+import { EventAction } from '../../../shared/security/enums/event-action.enum';
 import { EventSlugService } from '../../services/event-slug.service';
 import { EVENT_TRACKABLE_FIELDS } from '../../constants/event-trackable-fields';
 import { resolveRepository } from '../../../shared/utils/repository.utils';
@@ -33,6 +35,7 @@ export class UpdateEventHandler
         protected readonly repository: Repository<EventEntity>,
         protected readonly eventSlugService: EventSlugService,
         private readonly eventBus: EventBus,
+        private readonly eventAccessService: EventAccessService,
     ) {
         super(repository);
     }
@@ -56,9 +59,7 @@ export class UpdateEventHandler
         payload: UpdateEventCommandPayload,
         _entityManager?: EntityManager,
     ): Promise<void> {
-        if (existingEntity.workspaceId !== payload.workspaceId) {
-            throw new ForbiddenException('You can only update your own events');
-        }
+        this.eventAccessService.assertOwnership(payload.workspaceId, existingEntity.workspaceId, EventAction.EDIT);
     }
 
     protected async resolveUpdateContext(

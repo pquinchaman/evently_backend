@@ -8,6 +8,7 @@ import { RsvpModule } from './rsvp/rsvp.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { PublicModule } from './public/public.module';
 import { ActivityModule } from './activity/activity.module';
+import { WorkspacesModule } from './workspaces/workspaces.module';
 
 @Module({
     imports: [
@@ -37,6 +38,7 @@ import { ActivityModule } from './activity/activity.module';
         DashboardModule,
         PublicModule,
         ActivityModule,
+        WorkspacesModule,
     ],
 })
 export class AppModule {}

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { CommandHandler, EventBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DeepPartial, EntityManager } from 'typeorm';
@@ -11,6 +11,8 @@ import { EventStatus } from '../../../domain/enums/event-status.enum';
 import { EventActivityAction } from '../../../domain/enums/event-activity-action.enum';
 import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
 import { PublishEventCommand, PublishEventCommandPayload } from './publish-event.command';
+import { EventAccessService } from '../../../shared/security/services/event-access.service';
+import { EventAction } from '../../../shared/security/enums/event-action.enum';
 import { resolveRepository } from '../../../shared/utils/repository.utils';
 const STATUS_TRACKABLE: ReadonlyArray<keyof EventEntity> = ['status'];
 
@@ -24,6 +26,7 @@ export class PublishEventHandler
         @InjectRepository(EventEntity)
         protected readonly repository: Repository<EventEntity>,
         private readonly eventBus: EventBus,
+        private readonly eventAccessService: EventAccessService,
     ) {
         super(repository);
     }
@@ -47,9 +50,7 @@ export class PublishEventHandler
         payload: PublishEventCommandPayload,
         _entityManager?: EntityManager,
     ): Promise<void> {
-        if (existingEntity.workspaceId !== payload.workspaceId) {
-            throw new ForbiddenException('You can only publish your own events');
-        }
+        this.eventAccessService.assertOwnership(payload.workspaceId, existingEntity.workspaceId, EventAction.PUBLISH);
 
         if (existingEntity.status !== EventStatus.DRAFT) {
             throw new BadRequestException(

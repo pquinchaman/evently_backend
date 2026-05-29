@@ -6,7 +6,7 @@ import { EventEntity } from '../../domain/entities/event.entity';
  * Excluidos a propósito:
  * - `slug`: derivado del título; el título mismo se loguea.
  * - `status`: tiene actions dedicadas de transición (`EVENT_PUBLISHED`, `EVENT_CANCELLED`, `EVENT_ARCHIVED`).
- * - `updatedById`, `updatedAt`, `createdAt`, `createdById`, `ownerId`: auditoría técnica, no contenido del evento.
+ * - `updatedById`, `updatedAt`, `createdAt`, `createdById`, `workspaceId`: auditoría técnica, no contenido del evento.
  *
  * Ver [Activity Timeline Domain](../../../docs/03-domain/activity-timeline-domain.md)
  * para el catálogo completo y reglas de trackeo.

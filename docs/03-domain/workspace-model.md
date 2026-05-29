@@ -83,8 +83,8 @@ POST /auth/register
 
 El usuario no sabe que se creó un workspace — desde su perspectiva solo "creó una cuenta".
 
-> **Estado actual**: este flujo está pendiente de implementar en el endpoint de registro.
-> Hoy lo hacen los seeders manualmente para el entorno local.
+> **Estado actual**: implementado en `RegisterUserHandler` — crea usuario, workspace personal
+> y workspace_member en una sola transacción.
 
 ---
 
@@ -137,7 +137,8 @@ POST /workspaces
      → status: ACTIVE
 ```
 
-> **Estado actual**: pendiente de implementar (`CreateWorkspaceCommand`).
+> **Estado actual**: `CreateWorkspaceCommand/Handler` implementados en `src/workspaces/`.
+> El endpoint HTTP (`POST /workspaces`) está pendiente para Fase 1.
 
 ---
 
@@ -264,9 +265,10 @@ Para cualquier acción sobre un evento, el sistema evalúa en orden:
 4. Ninguno                               → ForbiddenException
 ```
 
-> **Estado actual**: la lógica 1 está implementada (comparación directa workspace_id en
-> cada handler). Los niveles 2 y 3 se implementarán en `WorkspaceAccessService` y
-> `EventAccessService` (Fase 0 pendiente).
+> **Estado actual**: `WorkspaceAccessService` y `EventAccessService` implementados en
+> `src/shared/security/` con `assertOwnership()` (lógica 1: comparación directa de
+> workspace IDs). Los niveles 2 y 3 (jerarquía de roles vía `workspace_members` y
+> `event_collaborators`) quedan para Fase 1.
 
 ---
 

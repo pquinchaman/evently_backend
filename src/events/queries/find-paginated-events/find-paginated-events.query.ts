@@ -64,7 +64,7 @@ export interface FindPaginatedEventsQueryPayload {
  *     page: 1,
  *     limit: 10,
  *     filters: {
- *       ownerId: user.userId,
+ *       workspaceId: user.workspaceId,
  *       type: EventType.WEDDING,
  *       search: 'boda'
  *     }

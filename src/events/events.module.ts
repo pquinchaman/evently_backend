@@ -25,6 +25,7 @@ import { ArchiveEventController } from './http/controllers/archive-event.control
 // Services
 import { EventSlugService } from './services/event-slug.service';
 import { ResourceSerializer } from '../shared/http';
+import { EventAccessService } from '../shared/security/services/event-access.service';
 
 // Resolvers
 import { EventSchedulePayloadResolver } from './http/resolvers/event-schedule-payload.resolver';
@@ -46,7 +47,7 @@ const Controllers = [
     CancelEventController,
     ArchiveEventController,
 ];
-const Services = [EventSlugService, ResourceSerializer];
+const Services = [EventSlugService, ResourceSerializer, EventAccessService];
 const Resolvers = [EventSchedulePayloadResolver];
 
 @Module({

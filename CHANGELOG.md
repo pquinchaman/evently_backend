@@ -5,6 +5,42 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [5.0.0] - 2026-05-28
+
+Fase 0 del modelo Workspace: migración de ownership de eventos de `owner_id` a `workspace_id` e integración transaccional del workspace personal en el flujo de registro y autenticación.
+
+### Breaking Changes
+
+- **`events.owner_id` eliminado** — la FK de propiedad de eventos ahora es `workspace_id` (FK → `workspaces.id`); entornos con el esquema anterior requieren drop + recreación completa de la base de datos
+- **Payload del JWT** incluye `workspaceId` — todos los access tokens existentes son inválidos; el frontend debe re-autenticar tras el despliegue
+- **`POST /api/auth/login`** falla con 401 si el usuario autenticado no tiene workspace personal asociado (condición no alcanzable en nuevas cuentas registradas tras este release)
+- **Migraciones reescritas desde cero** — 12 archivos numerados `1750000000001–012` reemplazan la serie `1710000000001–007`; solo es compatible con bases de datos nuevas
+
+### Agregado
+
+- **5 nuevas tablas**: `workspaces`, `workspace_invitations`, `workspace_members`, `event_collaborators`, `event_collaborator_invitations`
+- **5 nuevas entidades TypeORM** — `WorkspaceEntity`, `WorkspaceMemberEntity`, `WorkspaceInvitationEntity`, `EventCollaboratorEntity`, `EventCollaboratorInvitationEntity`
+- **`WorkspacesModule`** (`src/workspaces/`) — `CreateWorkspaceCommand/Handler`, `FindWorkspaceQuery/Handler` (interno, sin endpoint HTTP aún)
+- **`WorkspaceAccessService`** en `src/shared/security/` — `assertOwnership(userId, workspaceOwnerId, action: WorkspaceAction)` (Fase 0: comparación directa de IDs)
+- **`EventAccessService`** en `src/shared/security/` — `assertOwnership(userWorkspaceId, eventWorkspaceId, action: EventAction)` (Fase 0: comparación directa de IDs)
+- **Enums de dominio** — `WorkspaceType`, `WorkspaceMemberRole`, `WorkspaceInvitationStatus`, `EventCollaboratorRole`, `EventCollaboratorInvitationStatus`, `WorkspaceAction`, `EventAction`
+- **`EventEntity.contactEmail`** — campo nullable para el futuro flujo de claim de evento
+- **Seeders** — `WorkspaceSeeder`, `WorkspaceMemberSeeder`, `WorkspaceInvitationSeeder`; tres perfiles (Ana Torres B2B owner, Carlos Mendoza B2B organizer, José García B2C)
+- **Documentación** — `docs/03-domain/workspace-model.md`, `docs/02-architecture/adr/ADR-005-workspace-model-b2c-b2b-refactor.md`, `docs/08-refactoring/` (plan de 4 fases)
+
+### Cambiado
+
+- **`POST /api/auth/register`** — crea workspace personal + `workspace_member` con `role=OWNER` en la misma transacción que el usuario
+- **`POST /api/auth/login`** / **`POST /api/auth/refresh`** — resuelven el workspace personal del usuario e incluyen `workspaceId` en el access token generado
+- **`AuthenticatedUser` / `AccessTokenPayload`** — nuevo campo obligatorio `workspaceId: string`
+- **`EventEntity`** — `ownerId` reemplazado por `workspaceId`; nuevas relaciones `collaborators` y `collaboratorInvitations`
+- **`CreateEventHandler`** — asigna `event.workspaceId` desde el JWT (reemplaza `ownerId`)
+- **`FindPaginatedEventsHandler`** — filtra por `workspace_id = :workspaceId` (reemplaza `owner_id`)
+- **`UpdateEventHandler`, `PublishEventHandler`, `CancelEventHandler`, `ArchiveEventHandler`** — usan `EventAccessService.assertOwnership()` en lugar de comparación inline de `owner_id`
+- **`FindOneEventController`** — usa `EventAccessService.assertOwnership(..., EventAction.VIEW)`
+
+---
+
 ## [4.0.0] - 2026-05-28
 
 Normalización masiva de nomenclatura del dominio — alineación de campos, entidades y tabla de colaboradores.

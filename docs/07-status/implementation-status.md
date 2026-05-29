@@ -4,8 +4,9 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 
 ## Estado general
 
-- Auth: implementado
-- Events: implementado (CRUD + estados del ciclo de vida + scheduling con timezone + filtros status/period)
+- Auth: implementado (registro crea workspace personal; JWT incluye `workspaceId`)
+- Workspaces: Fase 0 implementada (modelo de datos, entidades, servicios de autorización, integración en auth; sin endpoints HTTP propios aún)
+- Events: implementado (CRUD + estados del ciclo de vida + scheduling con timezone + filtros status/period; ownership vía `workspace_id`)
 - Invitations: implementado (creación, listado y edición de invitation groups y guests)
 - RSVP: implementado (overview con conteos, detalle por evento, registro de asistencia del organizador)
 - Public: implementado (consulta de invitación por código y confirmación pública de RSVP sin autenticación)
@@ -15,9 +16,9 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 
 ### Auth
 
-- `POST /api/auth/register` - Registro de usuario (201 envelope)
-- `POST /api/auth/login` - Login con JWT (200 envelope)
-- `POST /api/auth/refresh` - Refresh token (200 envelope)
+- `POST /api/auth/register` - Registro de usuario; crea usuario + workspace personal + workspace_member en una transacción (201 envelope)
+- `POST /api/auth/login` - Login con JWT; incluye `workspaceId` del workspace personal en el access token (200 envelope)
+- `POST /api/auth/refresh` - Refresh token; incluye `workspaceId` en el nuevo access token (200 envelope)
 - `GET /api/auth/me` - Usuario actual (200 envelope)
 - `POST /api/auth/change-password` - Cambio de contraseña autenticado; valida contraseña actual, rechaza si nueva es igual a la actual (200 envelope)
 

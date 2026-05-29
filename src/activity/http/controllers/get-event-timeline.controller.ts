@@ -15,9 +15,9 @@ import { GetEventTimelineResult } from '../../queries/get-event-timeline/get-eve
  *
  * Retorna el timeline de actividad del evento paginado por cursor.
  *
- * Sólo el `ownerId` del evento puede leerlo: la validación ocurre en el
- * query handler. El cursor es opaco para el cliente — se devuelve como string
- * y se reenvía tal cual para la siguiente página.
+ * Sólo el workspace del evento puede leerlo: la validación ocurre en el
+ * query handler comparando workspaceId. El cursor es opaco para el cliente —
+ * se devuelve como string y se reenvía tal cual para la siguiente página.
  */
 @Controller('events/:eventId/timeline')
 @UseGuards(JwtAuthGuard)

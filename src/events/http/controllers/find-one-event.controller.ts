@@ -4,7 +4,6 @@ import {
     Param,
     UseGuards,
     NotFoundException,
-    ForbiddenException,
 } from '@nestjs/common';
 import { QueryBus } from '@nestjs/cqrs';
 import {
@@ -15,6 +14,8 @@ import {
 import { SuccessMessage, ResourceSerializer } from '../../../shared/http';
 import { FindOneEventQuery } from '../../queries/find-one-event/find-one-event.query';
 import { EventDetailResponseDto } from '../responses/event-detail.response.dto';
+import { EventAccessService } from '../../../shared/security/services/event-access.service';
+import { EventAction } from '../../../shared/security/enums/event-action.enum';
 
 /**
  * Controller para obtener el detalle de un evento por ID.
@@ -35,6 +36,7 @@ export class FindOneEventController {
     constructor(
         private readonly queryBus: QueryBus,
         private readonly serializer: ResourceSerializer,
+        private readonly eventAccessService: EventAccessService,
     ) {}
 
     @Get(':id')
@@ -56,11 +58,7 @@ export class FindOneEventController {
         }
 
         // Validar ownership: solo miembros del workspace pueden ver el detalle
-        if (event.workspaceId !== user.workspaceId) {
-            throw new ForbiddenException(
-                'You can only access your own events',
-            );
-        }
+        this.eventAccessService.assertOwnership(user.workspaceId, event.workspaceId, EventAction.VIEW);
 
         // Serializar a DTO de respuesta
         return this.serializer.serialize(event, EventDetailResponseDto);
