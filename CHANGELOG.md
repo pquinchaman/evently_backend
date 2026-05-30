@@ -5,6 +5,51 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [5.2.0] - 2026-05-30
+
+Fase 2 — Gestión de Workspaces + Auth Sessions persistidas: API completa de workspaces, rotación de refresh tokens respaldada por base de datos, switch de workspace activo y servicio de permisos por rol.
+
+### Agregado
+
+- **Módulo `workspaces`** (`src/workspaces/`) — API de gestión de workspaces
+  - `POST /workspaces` — crear workspace de equipo; genera slug único a partir del nombre; crea al creador como miembro con rol `OWNER` en transacción atómica
+  - `PATCH /workspaces/:id` — actualizar `name` y/o `contactEmail`; requiere rol `OWNER` o `ADMIN` (evaluado por `WorkspaceAccessService`)
+  - `GET /workspaces/mine` — listar todos los workspaces en los que el usuario tiene membresía, ordenados por `createdAt ASC`
+  - `GET /workspaces/:id` — obtener workspace por ID; requiere ser el `owner` del workspace
+
+- **`POST /workspaces/:id/switch`** (`SwitchWorkspaceController` + `SwitchWorkspaceHandler`) — cambiar workspace activo
+  - Valida que el usuario sea `owner` o miembro activo del workspace destino
+  - Rota la sesión: revoca la sesión actual (`revokedAt`, `replacedBySessionId`) y crea una nueva con el `workspaceId` del workspace destino
+  - Emite nuevos `accessToken` y `refreshToken` con el contexto del workspace seleccionado
+
+- **`AuthSessionEntity`** (`src/domain/entities/auth-session.entity.ts`) — entidad de sesiones de autenticación persistidas
+  - Campos: `id`, `refreshTokenHash`, `expiresAt`, `revokedAt`, `lastUsedAt`, `userAgent`, `ipAddress`, `replacedBySessionId`, `workspaceId`, `userId`
+  - FK hacia `users` con `onDelete: CASCADE`
+
+- **Migración `CreateAuthSessionsTable`** — crea tabla `auth_sessions` con índices sobre `user_id` y `expires_at`; FK hacia `workspaces` con `onDelete: SET NULL`
+
+- **`WorkspaceAccessService`** (`src/shared/security/services/workspace-access.service.ts`) — servicio de autorización con jerarquía de roles
+  - `assertOwnership(userId, ownerId, action)` — verificación síncrona (Fase B2C actual): lanza `ForbiddenException` si el usuario no es el owner
+  - `assertCan(actorId, workspace, action)` — verificación asíncrona con lookup a `workspace_members` (preparado para Fase B2B)
+  - `can(actorId, workspace, action)` — retorna `boolean`; matriz de permisos: `OWNER` → todo, `ADMIN` → VIEW/MANAGE_MEMBERS/MANAGE_EVENTS/UPDATE_SETTINGS, `ORGANIZER` → VIEW/MANAGE_EVENTS, `VIEWER`/`CLIENT` → VIEW
+
+- **`WorkspaceMemberInvitationEntity`** (`src/domain/entities/workspace-member-invitation.entity.ts`) — infraestructura para invitaciones a workspace; campos: `role`, `recipientEmail`, `acceptToken`, `status`, `tokenExpiresAt`, `invitedById`, `workspaceId`
+
+### Cambiado
+
+- **`RefreshTokenHandler`** — refactorizado para usar `AuthSessionEntity` en lugar de cualquier mecanismo anterior
+  - Implementa rotación de refresh tokens: cada uso invalida el token anterior (`revokedAt` + `replacedBySessionId`) y emite uno nuevo con nueva sesión
+  - Detección de reuso: si el hash no coincide, revoca la sesión inmediatamente (posible token robado)
+  - Conserva el `workspaceId` activo de la sesión anterior al rotar; si no tiene workspace, resuelve el workspace personal del usuario
+
+- **`JwtStrategy`** — ahora valida en cada request autenticado que el `userId` tiene acceso al `workspaceId` embebido en el token (owner directo o membresía activa en `workspace_members`); lanza `UnauthorizedException` si el workspace no existe o el usuario no tiene acceso
+
+### Fixed
+
+- **`GET /workspaces/mine` no retornaba datos** — `GetMyWorkspacesController` estaba registrado después de `GetWorkspaceController` en `HttpControllers`; NestJS resolvía `/workspaces/mine` como `/:id = "mine"`. Solucionado reordenando los controladores para que la ruta estática preceda al parámetro dinámico.
+
+---
+
 ## [5.1.0] - 2026-05-29
 
 Fase 1 — Colaboración B2C: módulos `event-collaborators` y `event-ownership` con flujos completos de invitación, transferencia y claim de eventos.

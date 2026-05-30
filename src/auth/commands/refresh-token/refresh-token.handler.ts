@@ -115,7 +115,7 @@ export class RefreshTokenHandler implements ICommandHandler<RefreshTokenCommand>
             const expiresIn = process.env.JWT_REFRESH_EXPIRES_IN || '30d';
             const expiresAt = this.calculateExpirationDate(expiresIn);
 
-            // Crear nueva sesión
+            // Crear nueva sesión conservando el workspace activo
             const newSession = sessionRepo.create({
                 id: newSessionId,
                 userId: session.userId,
@@ -124,6 +124,7 @@ export class RefreshTokenHandler implements ICommandHandler<RefreshTokenCommand>
                 lastUsedAt: new Date(),
                 userAgent: session.userAgent,
                 ipAddress: session.ipAddress,
+                workspaceId: session.workspaceId ?? null,
             });
 
             await sessionRepo.save(newSession);
@@ -137,14 +138,21 @@ export class RefreshTokenHandler implements ICommandHandler<RefreshTokenCommand>
                 },
             );
 
-            // Obtener workspace personal del usuario
-            const workspace = await this.workspaceRepository.findOne({
-                where: { ownerId: session.user.id, type: WorkspaceType.PERSONAL },
-                select: { id: true },
-            });
+            // Resolver workspace activo: usar el del switch si existe, si no el personal
+            let workspaceId: string;
+            if (session.workspaceId) {
+                workspaceId = session.workspaceId;
+            } else {
+                const personalWorkspace = await this.workspaceRepository.findOne({
+                    where: { ownerId: session.user.id, type: WorkspaceType.PERSONAL },
+                    select: { id: true },
+                });
 
-            if (!workspace) {
-                throw new UnauthorizedException('Workspace personal no encontrado');
+                if (!personalWorkspace) {
+                    throw new UnauthorizedException('Workspace personal no encontrado');
+                }
+
+                workspaceId = personalWorkspace.id;
             }
 
             // Generar nuevo access token
@@ -152,7 +160,7 @@ export class RefreshTokenHandler implements ICommandHandler<RefreshTokenCommand>
                 sub: session.user.id,
                 email: session.user.email,
                 fullName: session.user.fullName,
-                workspaceId: workspace.id,
+                workspaceId,
                 sessionId: newSessionId,
             });
 

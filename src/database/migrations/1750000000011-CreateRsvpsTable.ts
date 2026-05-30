@@ -59,6 +59,7 @@ export class CreateRsvpsTable1750000000011 implements MigrationInterface {
         await queryRunner.createForeignKey(
             'rsvps',
             new TableForeignKey({
+                name: 'FK_RSVPS_INVITATION_GROUP_ID',
                 columnNames: ['invitation_group_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'invitation_groups',

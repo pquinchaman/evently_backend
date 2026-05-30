@@ -1,4 +1,4 @@
-export enum WorkspaceInvitationStatus {
+export enum WorkspaceMemberInvitationStatus {
     PENDING = 'pending',
     ACCEPTED = 'accepted',
     REJECTED = 'rejected',

@@ -75,6 +75,7 @@ export class CreateEventCollaboratorInvitationsTable1750000000007 implements Mig
         await queryRunner.createForeignKey(
             'event_collaborator_invitations',
             new TableForeignKey({
+                name: 'FK_EVENT_COLLABORATOR_INVITATIONS_EVENT_ID',
                 columnNames: ['event_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'events',
@@ -85,6 +86,7 @@ export class CreateEventCollaboratorInvitationsTable1750000000007 implements Mig
         await queryRunner.createForeignKey(
             'event_collaborator_invitations',
             new TableForeignKey({
+                name: 'FK_EVENT_COLLABORATOR_INVITATIONS_INVITED_BY_ID',
                 columnNames: ['invited_by_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'users',

@@ -5,7 +5,10 @@
 >
 > **Estimación:** 7–9 días backend (+ 5–6 días frontend)
 > **Prerequisito:** Fase 1 completada
-> **Estado:** `[ ] No iniciada`
+> **Estado:** `[~] En progreso`
+>
+> **Nota — Activity Log:** Fase 2 no registra actividad en el activity log. Ese flujo
+> corresponde a un módulo separado que se integrará en Fase 3.
 
 ---
 
@@ -33,20 +36,21 @@
 
 ### Comando: CreateTeamWorkspace
 
-- [ ] `CreateTeamWorkspaceCommand` + handler
-  - Payload: `{ ownerId, name, contactEmail? }` — `type` siempre `TEAM`, no viene del request
-  - Validar que `name` no esté vacío (obligatorio para workspaces de equipo)
-  - Crear workspace con `type = TEAM`
-  - Crear registro en `workspace_members` con `role = OWNER`
-  - El creador mantiene su workspace personal (los dos coexisten)
-- [ ] Endpoint: `POST /workspaces` — body: `{ name, contactEmail? }` — requiere JWT
+> **Decisión de implementación:** El `CreateWorkspaceHandler` existente ya soporta cualquier `type`.
+> Se reutiliza con `type = WorkspaceType.TEAM` fijo en el controller — sin nuevo command ni handler.
+
+- [x] `CreateTeamWorkspaceRequestDto` — body: `{ name, contactEmail? }`
+- [x] `CreateTeamWorkspaceController` — `POST /workspaces` — fija `type = TEAM`, despacha `CreateWorkspaceCommand`
+- [x] `WorkspaceAccessService.assertCan` — jerarquía completa (OWNER → ADMIN → ORGANIZER → VIEWER/CLIENT)
 
 ### Comando: UpdateWorkspace
 
-- [ ] `UpdateWorkspaceCommand` + handler
-  - Payload: `{ workspaceId, name?, contactEmail?, actorId }`
-  - `assertCan(actorId, workspaceId, WorkspaceAction.UPDATE_SETTINGS)` — owner y admin
-- [ ] Endpoint: `PATCH /workspaces/:id`
+> **Base CQRS:** Usa `UpdateEntityHandler`. Auth en `beforeUpdate` vía `assertCan`.
+
+- [x] `UpdateWorkspaceCommand` — payload: `{ workspaceId, actorId, name?, contactEmail? }`
+- [x] `UpdateWorkspaceHandler` — extiende `UpdateEntityHandler<WorkspaceEntity>`
+- [x] `UpdateWorkspaceRequestDto` — body: `{ name?, contactEmail? }` (contactEmail acepta null para limpiar)
+- [x] `UpdateWorkspaceController` — `PATCH /workspaces/:id`
 
 ### Query: FindUserWorkspaces _(ya cubierta — ver nota de diseño arriba)_
 
@@ -61,12 +65,25 @@
 
 ## Workspace switcher — contexto activo en JWT
 
-- [ ] Endpoint `POST /workspaces/:id/switch`
-  - Verifica que el usuario es miembro activo del workspace
-  - Genera nuevo par de tokens JWT con `workspaceId` del workspace seleccionado
-  - El frontend reemplaza sus tokens y recarga el contexto de workspace
-- [ ] El middleware de auth valida que el `workspaceId` del JWT corresponde a un workspace
-  donde el usuario tiene membresía activa (previene manipulación del token)
+> **Base CQRS:** No aplica — operación multi-paso de auth (verificar membresía → rotar sesión
+> → generar tokens). Plain `ICommandHandler`, mismo patrón que `LoginHandler`.
+>
+> **Decisión de implementación:** `active_workspace_id` nullable en `auth_sessions`.
+> El `RefreshTokenHandler` lo conserva en cada rotación, evitando que un refresh
+> resetee el contexto al workspace personal.
+> El handler (`SwitchWorkspaceHandler`) vive en `AuthModule`; el controller en `WorkspacesModule`.
+
+- [x] Migración `1750000000014-AddActiveWorkspaceToAuthSessions` — columna `active_workspace_id` nullable con FK a `workspaces`
+- [x] `AuthSessionEntity.activeWorkspaceId` — campo nullable
+- [x] `SwitchWorkspaceCommand` + `SwitchWorkspaceHandler` en `AuthModule`
+  - Verifica membresía activa (owner o workspace_member sin soft-delete)
+  - Rota la sesión: nueva con `activeWorkspaceId`, anterior marcada como reemplazada
+  - Retorna par de tokens (`LoginResponseDto`)
+- [x] `RefreshTokenHandler` — resuelve `activeWorkspaceId` de la sesión; si no hay, cae al workspace personal. Propaga `activeWorkspaceId` en la nueva sesión rotada.
+- [x] `JwtStrategy.validate()` — valida membresía activa en cada request:
+  - Si `workspace.ownerId === userId` → válido sin query extra (fast path para B2C)
+  - Si no → consulta `workspace_members`; 401 si no hay membresía activa
+- [x] `SwitchWorkspaceController` — `POST /workspaces/:id/switch` en `WorkspacesModule`
 
 ---
 

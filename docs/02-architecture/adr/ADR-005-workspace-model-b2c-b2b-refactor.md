@@ -197,7 +197,6 @@ ADR-003 queda **supersedido**. Las observaciones sobre naming genérico y separa
 
 ## Referencias
 
-- [Plan de Refactorización Radical](../../../../REFACTORING-PLAN.md)
 - [ADR-003 — supersedido](./ADR-003-b2c-to-b2b-product-evolution.md)
 - [Módulo Events](../../04-modules/events-module.md)
 - [Convenciones de seguridad](../security-conventions.md)

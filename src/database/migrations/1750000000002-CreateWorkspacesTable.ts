@@ -1,6 +1,6 @@
 import { MigrationInterface, QueryRunner, Table, TableForeignKey, TableIndex } from 'typeorm';
 
-export class CreateWorkspacesTable1750000000003 implements MigrationInterface {
+export class CreateWorkspacesTable1750000000002 implements MigrationInterface {
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.createTable(
             new Table({
@@ -66,6 +66,7 @@ export class CreateWorkspacesTable1750000000003 implements MigrationInterface {
         await queryRunner.createForeignKey(
             'workspaces',
             new TableForeignKey({
+                name: 'FK_WORKSPACES_OWNER_ID',
                 columnNames: ['owner_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'users',

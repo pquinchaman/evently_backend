@@ -10,7 +10,7 @@ import {
 } from 'typeorm';
 import { WorkspaceEntity } from './workspace.entity';
 import { UserEntity } from './user.entity';
-import { WorkspaceInvitationEntity } from './workspace-invitation.entity';
+import { WorkspaceMemberInvitationEntity } from './workspace-member-invitation.entity';
 import { WorkspaceMemberRole } from '../enums/workspace-member-role.enum';
 
 @Entity('workspace_members')
@@ -39,9 +39,9 @@ export class WorkspaceMemberEntity {
     @Column({ name: 'workspace_id', type: 'uuid' })
     workspaceId: string;
 
-    @ManyToOne(() => WorkspaceInvitationEntity, { nullable: true, onDelete: 'SET NULL' })
+    @ManyToOne(() => WorkspaceMemberInvitationEntity, { nullable: true, onDelete: 'SET NULL' })
     @JoinColumn({ name: 'invitation_id' })
-    invitation: WorkspaceInvitationEntity | null;
+    invitation: WorkspaceMemberInvitationEntity | null;
 
     @ManyToOne(() => UserEntity, (user) => user.workspaceMemberships, { onDelete: 'CASCADE' })
     @JoinColumn({ name: 'user_id' })

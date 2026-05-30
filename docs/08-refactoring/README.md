@@ -1,7 +1,6 @@
 # Refactorización Backend — Índice
 
-> Documentación técnica del refactor. Ver el tracker maestro en
-> [REFACTORING-PLAN.md](../../../../REFACTORING-PLAN.md)
+> Documentación técnica del refactor.
 
 ---
 

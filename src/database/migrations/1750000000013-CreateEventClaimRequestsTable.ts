@@ -50,6 +50,7 @@ export class CreateEventClaimRequestsTable1750000000013 implements MigrationInte
         await queryRunner.createForeignKey(
             'event_claim_requests',
             new TableForeignKey({
+                name: 'FK_EVENT_CLAIM_REQUESTS_EVENT_ID',
                 columnNames: ['event_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'events',
@@ -60,6 +61,7 @@ export class CreateEventClaimRequestsTable1750000000013 implements MigrationInte
         await queryRunner.createForeignKey(
             'event_claim_requests',
             new TableForeignKey({
+                name: 'FK_EVENT_CLAIM_REQUESTS_REQUESTED_BY_ID',
                 columnNames: ['requested_by_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'users',

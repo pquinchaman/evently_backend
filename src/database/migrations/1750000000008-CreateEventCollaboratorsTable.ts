@@ -64,6 +64,7 @@ export class CreateEventCollaboratorsTable1750000000008 implements MigrationInte
         await queryRunner.createForeignKey(
             'event_collaborators',
             new TableForeignKey({
+                name: 'FK_EVENT_COLLABORATORS_EVENT_ID',
                 columnNames: ['event_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'events',
@@ -74,6 +75,7 @@ export class CreateEventCollaboratorsTable1750000000008 implements MigrationInte
         await queryRunner.createForeignKey(
             'event_collaborators',
             new TableForeignKey({
+                name: 'FK_EVENT_COLLABORATORS_USER_ID',
                 columnNames: ['user_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'users',
@@ -84,6 +86,7 @@ export class CreateEventCollaboratorsTable1750000000008 implements MigrationInte
         await queryRunner.createForeignKey(
             'event_collaborators',
             new TableForeignKey({
+                name: 'FK_EVENT_COLLABORATORS_INVITATION_ID',
                 columnNames: ['invitation_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'event_collaborator_invitations',

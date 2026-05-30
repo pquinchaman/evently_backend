@@ -10,10 +10,10 @@ import {
 import { WorkspaceEntity } from './workspace.entity';
 import { UserEntity } from './user.entity';
 import { WorkspaceMemberRole } from '../enums/workspace-member-role.enum';
-import { WorkspaceInvitationStatus } from '../enums/workspace-invitation-status.enum';
+import { WorkspaceMemberInvitationStatus } from '../enums/workspace-member-invitation-status.enum';
 
-@Entity('workspace_invitations')
-export class WorkspaceInvitationEntity {
+@Entity('workspace_member_invitations')
+export class WorkspaceMemberInvitationEntity {
     @PrimaryGeneratedColumn('uuid')
     id: string;
 
@@ -28,10 +28,10 @@ export class WorkspaceInvitationEntity {
 
     @Column({
         type: 'enum',
-        enum: WorkspaceInvitationStatus,
-        default: WorkspaceInvitationStatus.PENDING,
+        enum: WorkspaceMemberInvitationStatus,
+        default: WorkspaceMemberInvitationStatus.PENDING,
     })
-    status: WorkspaceInvitationStatus;
+    status: WorkspaceMemberInvitationStatus;
 
     @CreateDateColumn({ name: 'created_at' })
     createdAt: Date;

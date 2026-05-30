@@ -26,6 +26,7 @@ import { EventCollaboratorsController } from './http/controllers/event-collabora
 
 // Shared
 import { EventAccessService } from '../shared/security/services/event-access.service';
+import { InvitationTokenService } from '../shared/invitations';
 import { ResourceSerializer } from '../shared/http/serializers/resource.serializer';
 
 const CommandHandlers = [
@@ -54,6 +55,6 @@ const HttpControllers = [
         ]),
     ],
     controllers: HttpControllers,
-    providers: [...CommandHandlers, ...QueryHandlers, ...Listeners, EventAccessService, ResourceSerializer],
+    providers: [...CommandHandlers, ...QueryHandlers, ...Listeners, EventAccessService, InvitationTokenService, ResourceSerializer],
 })
 export class EventCollaboratorsModule {}

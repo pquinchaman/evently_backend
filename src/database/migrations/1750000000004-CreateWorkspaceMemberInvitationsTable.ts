@@ -1,10 +1,10 @@
 import { MigrationInterface, QueryRunner, Table, TableForeignKey, TableIndex, TableUnique } from 'typeorm';
 
-export class CreateWorkspaceInvitationsTable1750000000004 implements MigrationInterface {
+export class CreateWorkspaceMemberInvitationsTable1750000000004 implements MigrationInterface {
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.createTable(
             new Table({
-                name: 'workspace_invitations',
+                name: 'workspace_member_invitations',
                 columns: [
                     {
                         name: 'id',
@@ -64,7 +64,7 @@ export class CreateWorkspaceInvitationsTable1750000000004 implements MigrationIn
                 ],
                 uniques: [
                     new TableUnique({
-                        name: 'UQ_WORKSPACE_INVITATIONS_EMAIL',
+                        name: 'UQ_WORKSPACE_MEMBER_INVITATIONS_EMAIL',
                         columnNames: ['workspace_id', 'recipient_email'],
                     }),
                 ],
@@ -73,8 +73,9 @@ export class CreateWorkspaceInvitationsTable1750000000004 implements MigrationIn
         );
 
         await queryRunner.createForeignKey(
-            'workspace_invitations',
+            'workspace_member_invitations',
             new TableForeignKey({
+                name: 'FK_WORKSPACE_MEMBER_INVITATIONS_WORKSPACE_ID',
                 columnNames: ['workspace_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'workspaces',
@@ -83,8 +84,9 @@ export class CreateWorkspaceInvitationsTable1750000000004 implements MigrationIn
         );
 
         await queryRunner.createForeignKey(
-            'workspace_invitations',
+            'workspace_member_invitations',
             new TableForeignKey({
+                name: 'FK_WORKSPACE_MEMBER_INVITATIONS_INVITED_BY_ID',
                 columnNames: ['invited_by_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'users',
@@ -93,23 +95,23 @@ export class CreateWorkspaceInvitationsTable1750000000004 implements MigrationIn
         );
 
         await queryRunner.createIndex(
-            'workspace_invitations',
+            'workspace_member_invitations',
             new TableIndex({
-                name: 'IDX_WORKSPACE_INVITATIONS_WORKSPACE_ID',
+                name: 'IDX_WORKSPACE_MEMBER_INVITATIONS_WORKSPACE_ID',
                 columnNames: ['workspace_id'],
             }),
         );
 
         await queryRunner.createIndex(
-            'workspace_invitations',
+            'workspace_member_invitations',
             new TableIndex({
-                name: 'IDX_WORKSPACE_INVITATIONS_TOKEN',
+                name: 'IDX_WORKSPACE_MEMBER_INVITATIONS_TOKEN',
                 columnNames: ['accept_token'],
             }),
         );
     }
 
     public async down(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.dropTable('workspace_invitations');
+        await queryRunner.dropTable('workspace_member_invitations');
     }
 }

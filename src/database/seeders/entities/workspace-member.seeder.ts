@@ -4,7 +4,7 @@ import { WorkspaceMemberEntity } from '../../../domain/entities/workspace-member
 import { WorkspaceMemberRole } from '../../../domain/enums/workspace-member-role.enum';
 import { USER_ANA_ID, USER_CARLOS_ID, USER_JOSE_ID } from './user.seeder';
 import { WS_ANA_PERSONAL, WS_CARLOS_PERSONAL, WS_EVENTOS_ELITE, WS_JOSE_PERSONAL } from './workspace.seeder';
-import { INV_CARLOS_EVENTOS_ELITE } from './workspace-invitation.seeder';
+import { INV_CARLOS_EVENTOS_ELITE } from './workspace-member-invitation.seeder';
 
 export class WorkspaceMemberSeeder extends Seeder<WorkspaceMemberEntity> {
     protected entity = WorkspaceMemberEntity;

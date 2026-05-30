@@ -88,6 +88,7 @@ export class CreateEventActivityTable1750000000012 implements MigrationInterface
         await queryRunner.createForeignKey(
             'event_activity',
             new TableForeignKey({
+                name: 'FK_EVENT_ACTIVITY_EVENT_ID',
                 columnNames: ['event_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'events',
@@ -98,6 +99,7 @@ export class CreateEventActivityTable1750000000012 implements MigrationInterface
         await queryRunner.createForeignKey(
             'event_activity',
             new TableForeignKey({
+                name: 'FK_EVENT_ACTIVITY_ACTOR_USER_ID',
                 columnNames: ['actor_user_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'users',

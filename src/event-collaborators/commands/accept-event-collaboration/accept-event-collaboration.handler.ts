@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
@@ -6,6 +6,7 @@ import { EventCollaboratorInvitationEntity } from '../../../domain/entities/even
 import { EventCollaboratorEntity } from '../../../domain/entities/event-collaborator.entity';
 import { UserEntity } from '../../../domain/entities/user.entity';
 import { EventCollaboratorInvitationStatus } from '../../../domain/enums/event-collaborator-invitation-status.enum';
+import { InvitationTokenService } from '../../../shared/invitations';
 import { InviteeNotRegisteredException } from '../../exceptions/invitee-not-registered.exception';
 import { AcceptEventCollaborationCommand } from './accept-event-collaboration.command';
 import { AcceptEventCollaborationResult } from './accept-event-collaboration.result';
@@ -21,6 +22,7 @@ export class AcceptEventCollaborationHandler
         @InjectRepository(UserEntity)
         private readonly userRepository: Repository<UserEntity>,
         private readonly dataSource: DataSource,
+        private readonly invitationToken: InvitationTokenService,
     ) {}
 
     async execute(command: AcceptEventCollaborationCommand): Promise<AcceptEventCollaborationResult> {
@@ -42,19 +44,7 @@ export class AcceptEventCollaborationHandler
             throw new NotFoundException('Invitación no encontrada o token inválido');
         }
 
-        if (invitation.status !== EventCollaboratorInvitationStatus.PENDING) {
-            throw new UnprocessableEntityException({
-                code: 'INVITATION_NOT_PENDING',
-                message: 'Esta invitación ya fue procesada o expiró.',
-            });
-        }
-
-        if (invitation.tokenExpiresAt && invitation.tokenExpiresAt < new Date()) {
-            throw new UnprocessableEntityException({
-                code: 'INVITATION_EXPIRED',
-                message: 'El token de invitación ha expirado.',
-            });
-        }
+        this.invitationToken.assertValid(invitation);
 
         const user = await this.userRepository.findOne({
             where: { email: invitation.recipientEmail },

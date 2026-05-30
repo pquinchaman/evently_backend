@@ -1,9 +1,10 @@
-import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { EventCollaboratorInvitationEntity } from '../../../domain/entities/event-collaborator-invitation.entity';
 import { EventCollaboratorInvitationStatus } from '../../../domain/enums/event-collaborator-invitation-status.enum';
+import { InvitationTokenService } from '../../../shared/invitations';
 import { RejectEventCollaborationCommand } from './reject-event-collaboration.command';
 
 @Injectable()
@@ -12,6 +13,7 @@ export class RejectEventCollaborationHandler implements ICommandHandler<RejectEv
     constructor(
         @InjectRepository(EventCollaboratorInvitationEntity)
         private readonly invitationRepository: Repository<EventCollaboratorInvitationEntity>,
+        private readonly invitationToken: InvitationTokenService,
     ) {}
 
     async execute(command: RejectEventCollaborationCommand): Promise<void> {
@@ -26,19 +28,7 @@ export class RejectEventCollaborationHandler implements ICommandHandler<RejectEv
             throw new NotFoundException('Invitación no encontrada o token inválido');
         }
 
-        if (invitation.status !== EventCollaboratorInvitationStatus.PENDING) {
-            throw new UnprocessableEntityException({
-                code: 'INVITATION_NOT_PENDING',
-                message: 'Esta invitación ya fue procesada o expiró.',
-            });
-        }
-
-        if (invitation.tokenExpiresAt && invitation.tokenExpiresAt < new Date()) {
-            throw new UnprocessableEntityException({
-                code: 'INVITATION_EXPIRED',
-                message: 'El token de invitación ha expirado.',
-            });
-        }
+        this.invitationToken.assertValid(invitation);
 
         await this.invitationRepository.update(invitation.id, {
             status: EventCollaboratorInvitationStatus.REJECTED,

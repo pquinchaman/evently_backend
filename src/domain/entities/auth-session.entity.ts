@@ -14,13 +14,6 @@ export class AuthSessionEntity {
     @PrimaryColumn({ type: 'varchar', length: 36 })
     id: string;
 
-    @Column({ name: 'user_id', type: 'varchar', length: 36 })
-    userId: string;
-
-    @ManyToOne(() => UserEntity, { onDelete: 'CASCADE' })
-    @JoinColumn({ name: 'user_id' })
-    user: UserEntity;
-
     @Column({ name: 'refresh_token_hash', type: 'varchar', length: 255 })
     refreshTokenHash: string;
 
@@ -29,9 +22,6 @@ export class AuthSessionEntity {
 
     @Column({ name: 'revoked_at', type: 'timestamp', nullable: true })
     revokedAt: Date | null;
-
-    @Column({ name: 'replaced_by_session_id', type: 'varchar', length: 36, nullable: true })
-    replacedBySessionId: string | null;
 
     @Column({ name: 'last_used_at', type: 'timestamp', nullable: true })
     lastUsedAt: Date | null;
@@ -47,4 +37,17 @@ export class AuthSessionEntity {
 
     @UpdateDateColumn({ name: 'updated_at' })
     updatedAt: Date;
+
+    @Column({ name: 'replaced_by_session_id', type: 'varchar', length: 36, nullable: true })
+    replacedBySessionId: string | null;
+
+    @Column({ name: 'workspace_id', type: 'varchar', length: 36, nullable: true })
+    workspaceId: string | null;
+
+    @Column({ name: 'user_id', type: 'varchar', length: 36 })
+    userId: string;
+
+    @ManyToOne(() => UserEntity, { onDelete: 'CASCADE' })
+    @JoinColumn({ name: 'user_id' })
+    user: UserEntity;
 }

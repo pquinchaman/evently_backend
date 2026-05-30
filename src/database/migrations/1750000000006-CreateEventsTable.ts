@@ -112,6 +112,7 @@ export class CreateEventsTable1750000000006 implements MigrationInterface {
         await queryRunner.createForeignKey(
             'events',
             new TableForeignKey({
+                name: 'FK_EVENTS_WORKSPACE_ID',
                 columnNames: ['workspace_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'workspaces',
@@ -122,6 +123,7 @@ export class CreateEventsTable1750000000006 implements MigrationInterface {
         await queryRunner.createForeignKey(
             'events',
             new TableForeignKey({
+                name: 'FK_EVENTS_CREATED_BY_ID',
                 columnNames: ['created_by_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'users',
@@ -132,6 +134,7 @@ export class CreateEventsTable1750000000006 implements MigrationInterface {
         await queryRunner.createForeignKey(
             'events',
             new TableForeignKey({
+                name: 'FK_EVENTS_UPDATED_BY_ID',
                 columnNames: ['updated_by_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'users',

@@ -10,7 +10,7 @@ import {
 } from 'typeorm';
 import { UserEntity } from './user.entity';
 import { WorkspaceMemberEntity } from './workspace-member.entity';
-import { WorkspaceInvitationEntity } from './workspace-invitation.entity';
+import { WorkspaceMemberInvitationEntity } from './workspace-member-invitation.entity';
 import { EventEntity } from './event.entity';
 import { WorkspaceType } from '../enums/workspace-type.enum';
 
@@ -50,8 +50,8 @@ export class WorkspaceEntity {
     @OneToMany(() => WorkspaceMemberEntity, (member) => member.workspace)
     members: WorkspaceMemberEntity[];
 
-    @OneToMany(() => WorkspaceInvitationEntity, (invitation) => invitation.workspace)
-    invitations: WorkspaceInvitationEntity[];
+    @OneToMany(() => WorkspaceMemberInvitationEntity, (invitation) => invitation.workspace)
+    invitations: WorkspaceMemberInvitationEntity[];
 
     @OneToMany(() => EventEntity, (event) => event.workspace)
     events: EventEntity[];

@@ -75,6 +75,7 @@ export class CreateGuestsTable1750000000010 implements MigrationInterface {
         await queryRunner.createForeignKey(
             'guests',
             new TableForeignKey({
+                name: 'FK_GUESTS_INVITATION_GROUP_ID',
                 columnNames: ['invitation_group_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'invitation_groups',

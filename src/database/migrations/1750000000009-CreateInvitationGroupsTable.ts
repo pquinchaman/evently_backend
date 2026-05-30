@@ -59,6 +59,7 @@ export class CreateInvitationGroupsTable1750000000009 implements MigrationInterf
         await queryRunner.createForeignKey(
             'invitation_groups',
             new TableForeignKey({
+                name: 'FK_INVITATION_GROUPS_EVENT_ID',
                 columnNames: ['event_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'events',

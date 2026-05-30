@@ -1,6 +1,6 @@
 import { MigrationInterface, QueryRunner, Table, TableForeignKey, TableIndex } from 'typeorm';
 
-export class CreateAuthSessionsTable1750000000002 implements MigrationInterface {
+export class CreateAuthSessionsTable1750000000003 implements MigrationInterface {
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.createTable(
             new Table({
@@ -24,12 +24,6 @@ export class CreateAuthSessionsTable1750000000002 implements MigrationInterface 
                     {
                         name: 'revoked_at',
                         type: 'timestamp',
-                        isNullable: true,
-                    },
-                    {
-                        name: 'replaced_by_session_id',
-                        type: 'varchar',
-                        length: '36',
                         isNullable: true,
                     },
                     {
@@ -61,6 +55,18 @@ export class CreateAuthSessionsTable1750000000002 implements MigrationInterface 
                         onUpdate: 'CURRENT_TIMESTAMP',
                     },
                     {
+                        name: 'replaced_by_session_id',
+                        type: 'varchar',
+                        length: '36',
+                        isNullable: true,
+                    },
+                    {
+                        name: 'workspace_id',
+                        type: 'varchar',
+                        length: '36',
+                        isNullable: true,
+                    },
+                    {
                         name: 'user_id',
                         type: 'varchar',
                         length: '36',
@@ -89,10 +95,22 @@ export class CreateAuthSessionsTable1750000000002 implements MigrationInterface 
         await queryRunner.createForeignKey(
             'auth_sessions',
             new TableForeignKey({
+                name: 'FK_AUTH_SESSIONS_USER_ID',
                 columnNames: ['user_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'users',
                 onDelete: 'CASCADE',
+            }),
+        );
+
+        await queryRunner.createForeignKey(
+            'auth_sessions',
+            new TableForeignKey({
+                name: 'FK_AUTH_SESSIONS_WORKSPACE_ID',
+                columnNames: ['workspace_id'],
+                referencedColumnNames: ['id'],
+                referencedTableName: 'workspaces',
+                onDelete: 'SET NULL',
             }),
         );
     }

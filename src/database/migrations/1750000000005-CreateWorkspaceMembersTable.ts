@@ -64,6 +64,7 @@ export class CreateWorkspaceMembersTable1750000000005 implements MigrationInterf
         await queryRunner.createForeignKey(
             'workspace_members',
             new TableForeignKey({
+                name: 'FK_WORKSPACE_MEMBERS_WORKSPACE_ID',
                 columnNames: ['workspace_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'workspaces',
@@ -74,6 +75,7 @@ export class CreateWorkspaceMembersTable1750000000005 implements MigrationInterf
         await queryRunner.createForeignKey(
             'workspace_members',
             new TableForeignKey({
+                name: 'FK_WORKSPACE_MEMBERS_USER_ID',
                 columnNames: ['user_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'users',
@@ -84,9 +86,10 @@ export class CreateWorkspaceMembersTable1750000000005 implements MigrationInterf
         await queryRunner.createForeignKey(
             'workspace_members',
             new TableForeignKey({
+                name: 'FK_WORKSPACE_MEMBERS_INVITATION_ID',
                 columnNames: ['invitation_id'],
                 referencedColumnNames: ['id'],
-                referencedTableName: 'workspace_invitations',
+                referencedTableName: 'workspace_member_invitations',
                 onDelete: 'SET NULL',
             }),
         );

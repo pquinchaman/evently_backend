@@ -2,8 +2,8 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { CommandHandler, EventBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, EntityManager, Repository } from 'typeorm';
-import { randomBytes } from 'crypto';
 import { CreateEntityHandler } from '../../../shared/cqrs';
+import { InvitationTokenService } from '../../../shared/invitations';
 import { EventAccessService } from '../../../shared/security/services/event-access.service';
 import { EventAction } from '../../../shared/security/enums/event-action.enum';
 import { CollaboratorInvitedNotificationEvent } from '../../../domain/notifications/collaborator-invited.notification-event';
@@ -14,8 +14,6 @@ import {
     InviteEventCollaboratorCommand,
     InviteEventCollaboratorCommandPayload,
 } from './invite-event-collaborator.command';
-
-const TOKEN_EXPIRY_DAYS = 7;
 
 interface InviteCollaboratorContext {
     eventTitle: string;
@@ -38,6 +36,7 @@ export class InviteEventCollaboratorHandler extends CreateEntityHandler<
         private readonly invitationRepository: Repository<EventCollaboratorInvitationEntity>,
         private readonly eventAccess: EventAccessService,
         private readonly eventBus: EventBus,
+        private readonly invitationToken: InvitationTokenService,
     ) {
         super(repository);
     }
@@ -104,8 +103,7 @@ export class InviteEventCollaboratorHandler extends CreateEntityHandler<
     protected async buildEntityData(
         payload: InviteEventCollaboratorCommandPayload,
     ): Promise<DeepPartial<EventCollaboratorInvitationEntity>> {
-        const expiresAt = new Date();
-        expiresAt.setDate(expiresAt.getDate() + TOKEN_EXPIRY_DAYS);
+        const { token, expiresAt } = this.invitationToken.generate();
 
         return {
             eventId: payload.eventId,
@@ -113,7 +111,7 @@ export class InviteEventCollaboratorHandler extends CreateEntityHandler<
             recipientEmail: payload.recipientEmail.toLowerCase().trim(),
             role: payload.role,
             status: EventCollaboratorInvitationStatus.PENDING,
-            acceptToken: randomBytes(32).toString('hex'),
+            acceptToken: token,
             tokenExpiresAt: expiresAt,
         };
     }

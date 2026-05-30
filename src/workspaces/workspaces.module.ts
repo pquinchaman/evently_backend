@@ -6,21 +6,34 @@ import { WorkspaceMemberEntity } from '../domain/entities/workspace-member.entit
 
 // Commands
 import { CreateWorkspaceHandler } from './commands/create-workspace/create-workspace.handler';
+import { UpdateWorkspaceHandler } from './commands/update-workspace/update-workspace.handler';
 
 // Queries
 import { FindOneWorkspaceHandler } from './queries/find-one-workspace/find-one-workspace.handler';
 import { FindMyWorkspacesHandler } from './queries/find-my-workspaces/find-my-workspaces.handler';
 
 // Controllers
-import { GetWorkspaceController, GetMyWorkspacesController } from './http/controllers';
+import {
+    CreateTeamWorkspaceController,
+    UpdateWorkspaceController,
+    SwitchWorkspaceController,
+    GetWorkspaceController,
+    GetMyWorkspacesController,
+} from './http/controllers';
 
 // Shared
 import { WorkspaceAccessService } from '../shared/security/services/workspace-access.service';
 import { ResourceSerializer } from '../shared/http/serializers/resource.serializer';
 
-const CommandHandlers = [CreateWorkspaceHandler];
+const CommandHandlers = [CreateWorkspaceHandler, UpdateWorkspaceHandler];
 const QueryHandlers = [FindOneWorkspaceHandler, FindMyWorkspacesHandler];
-const HttpControllers = [GetWorkspaceController, GetMyWorkspacesController];
+const HttpControllers = [
+    CreateTeamWorkspaceController,
+    UpdateWorkspaceController,
+    SwitchWorkspaceController,
+    GetMyWorkspacesController,
+    GetWorkspaceController,
+];
 
 @Module({
     imports: [
