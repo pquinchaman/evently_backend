@@ -3,18 +3,32 @@ import { CqrsModule } from '@nestjs/cqrs';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { WorkspaceEntity } from '../domain/entities/workspace.entity';
 import { WorkspaceMemberEntity } from '../domain/entities/workspace-member.entity';
+
+// Commands
 import { CreateWorkspaceHandler } from './commands/create-workspace/create-workspace.handler';
-import { FindWorkspaceHandler } from './queries/find-workspace/find-workspace.handler';
+
+// Queries
+import { FindOneWorkspaceHandler } from './queries/find-one-workspace/find-one-workspace.handler';
+import { FindMyWorkspacesHandler } from './queries/find-my-workspaces/find-my-workspaces.handler';
+
+// Controllers
+import { GetWorkspaceController, GetMyWorkspacesController } from './http/controllers';
+
+// Shared
+import { WorkspaceAccessService } from '../shared/security/services/workspace-access.service';
+import { ResourceSerializer } from '../shared/http/serializers/resource.serializer';
 
 const CommandHandlers = [CreateWorkspaceHandler];
-const QueryHandlers = [FindWorkspaceHandler];
+const QueryHandlers = [FindOneWorkspaceHandler, FindMyWorkspacesHandler];
+const HttpControllers = [GetWorkspaceController, GetMyWorkspacesController];
 
 @Module({
     imports: [
         CqrsModule,
         TypeOrmModule.forFeature([WorkspaceEntity, WorkspaceMemberEntity]),
     ],
-    providers: [...CommandHandlers, ...QueryHandlers],
+    controllers: HttpControllers,
+    providers: [...CommandHandlers, ...QueryHandlers, WorkspaceAccessService, ResourceSerializer],
     exports: [...CommandHandlers, ...QueryHandlers],
 })
 export class WorkspacesModule {}

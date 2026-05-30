@@ -11,14 +11,35 @@
 
 ## Gestión de workspaces de equipo
 
+### Decisiones de diseño — validadas en sesión de desarrollo (2026-05-29)
+
+> Estas decisiones surgieron del análisis B2C → B2B y deben respetarse en la implementación.
+
+1. **El workspace personal es un singleton por usuario.** Se crea automáticamente en el registro
+   (`RegisterUserHandler`). No puede crearse ni un segundo workspace personal vía API.
+   El usuario no elige su nombre — se deriva del nombre completo del usuario.
+
+2. **`POST /workspaces` crea únicamente workspaces de equipo (`type = TEAM`).** El campo `type`
+   no forma parte del request body; el endpoint siempre fija `type = TEAM`. En B2C este endpoint
+   no existe — se introduce aquí en Fase 2.
+
+3. **El `name` es obligatorio solo para workspaces de equipo.** Los workspaces personales
+   no requieren un nombre definido por el usuario.
+
+4. **Queries de lectura ya implementadas en Fase 0** como parte de la infraestructura base:
+   - `FindOneWorkspaceQuery` / `FindOneWorkspaceHandler` — reemplaza al `FindWorkspaceQuery` mencionado abajo
+   - `FindMyWorkspacesQuery` / `FindMyWorkspacesHandler` — reemplaza al `FindUserWorkspacesQuery`
+   - Endpoints `GET /workspaces/mine` y `GET /workspaces/:id` ya están activos
+
 ### Comando: CreateTeamWorkspace
 
 - [ ] `CreateTeamWorkspaceCommand` + handler
-  - Payload: `{ ownerId, name, contactEmail? }`
+  - Payload: `{ ownerId, name, contactEmail? }` — `type` siempre `TEAM`, no viene del request
+  - Validar que `name` no esté vacío (obligatorio para workspaces de equipo)
   - Crear workspace con `type = TEAM`
-  - Crear registro en `workspace_members` con `role = OWNER, status = ACTIVE`
+  - Crear registro en `workspace_members` con `role = OWNER`
   - El creador mantiene su workspace personal (los dos coexisten)
-- [ ] Endpoint: `POST /workspaces` — body: `{ name, contactEmail? }`
+- [ ] Endpoint: `POST /workspaces` — body: `{ name, contactEmail? }` — requiere JWT
 
 ### Comando: UpdateWorkspace
 
@@ -27,17 +48,14 @@
   - `assertCan(actorId, workspaceId, WorkspaceAction.UPDATE_SETTINGS)` — owner y admin
 - [ ] Endpoint: `PATCH /workspaces/:id`
 
-### Query: FindUserWorkspaces
+### Query: FindUserWorkspaces _(ya cubierta — ver nota de diseño arriba)_
 
-- [ ] `FindUserWorkspacesQuery` + handler
-  - Retorna todos los workspaces donde el usuario es miembro activo
-  - Incluye tipo (personal/team), nombre, rol del usuario en cada uno
-- [ ] Endpoint: `GET /workspaces` — lista todos los workspaces del usuario autenticado
+- Implementada como `FindMyWorkspacesQuery` / `GET /workspaces/mine`
+- En Fase 2 puede extenderse para incluir `rol del usuario` en cada workspace si la UI lo requiere
 
-### Query: FindWorkspace
+### Query: FindWorkspace _(ya cubierta — ver nota de diseño arriba)_
 
-- [ ] `FindWorkspaceQuery` + handler — detalle de un workspace
-- [ ] Endpoint: `GET /workspaces/:id`
+- Implementada como `FindOneWorkspaceQuery` / `GET /workspaces/:id`
 
 ---
 

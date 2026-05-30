@@ -1,7 +1,10 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { NotificationsModule } from './notifications/notifications.module';
 import { AuthModule } from './auth/auth.module';
+import { EventCollaboratorsModule } from './event-collaborators/event-collaborators.module';
+import { EventOwnershipModule } from './event-ownership/event-ownership.module';
 import { EventsModule } from './events/events.module';
 import { InvitationsModule } from './invitations/invitations.module';
 import { RsvpModule } from './rsvp/rsvp.module';
@@ -31,6 +34,7 @@ import { WorkspacesModule } from './workspaces/workspaces.module';
             }),
             inject: [ConfigService],
         }),
+        NotificationsModule,
         AuthModule,
         EventsModule,
         InvitationsModule,
@@ -39,6 +43,8 @@ import { WorkspacesModule } from './workspaces/workspaces.module';
         PublicModule,
         ActivityModule,
         WorkspacesModule,
+        EventCollaboratorsModule,
+        EventOwnershipModule,
     ],
 })
 export class AppModule {}

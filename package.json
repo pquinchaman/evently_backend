@@ -1,6 +1,6 @@
 {
   "name": "evently-backend",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "Backend for Evently - Event Invitation Platform",
   "author": "",
   "private": true,
@@ -45,6 +45,7 @@
     "passport-jwt": "^4.0.1",
     "passport-local": "^1.0.0",
     "reflect-metadata": "^0.2.0",
+    "resend": "^6.12.4",
     "rxjs": "^7.8.1",
     "typeorm": "^0.3.28"
   },

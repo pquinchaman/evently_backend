@@ -5,6 +5,52 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [5.1.0] - 2026-05-29
+
+Fase 1 — Colaboración B2C: módulos `event-collaborators` y `event-ownership` con flujos completos de invitación, transferencia y claim de eventos.
+
+### Agregado
+
+- **Módulo `event-collaborators`** (`src/event-collaborators/`) — acceso compartido al evento
+  - `POST /events/:id/collaborators` — invitar colaborador (JWT requerido)
+  - `GET /events/:eventId/collaborators` — listar colaboradores con datos de usuario (JWT requerido)
+  - `DELETE /events/:eventId/collaborators/:collaboratorId` — remover colaborador (JWT requerido)
+  - `POST /invitations/event/accept` — body: `{ token }` — aceptar invitación, público
+  - `POST /invitations/event/reject` — body: `{ token }` — rechazar invitación, público
+  - Genera token de 7 días con `crypto.randomBytes`; lanza `InviteeNotRegisteredException` si el email del invitado no tiene cuenta registrada
+  - Aceptar es atómico: marca invitación como ACCEPTED + crea `EventCollaboratorEntity` en una sola transacción
+
+- **Módulo `event-ownership`** (`src/event-ownership/`) — propiedad exclusiva del evento
+  - `POST /events/:id/transfer` — transferir ownership a otro usuario (JWT requerido)
+  - `POST /events/:eventId/claim/request` — solicitar código de verificación (JWT requerido)
+  - `POST /events/:eventId/claim/verify` — body: `{ code }` — verificar y reclamar (JWT requerido)
+  - Claim: código de 6 dígitos hasheado con bcrypt, expiración de 15 min, enviado al `contactEmail` del evento
+  - Verify claim: transacción atómica entre `EventEntity.workspaceId` y `EventClaimRequestEntity.usedAt` — invariante de negocio
+
+- **`EventClaimRequestEntity`** y migración `CreateEventClaimRequestsTable` (tabla `event_claim_requests`)
+
+- **Domain events para coordinación cross-aggregate** (ADR-007)
+  - `OwnershipTransferredDomainEvent` — notificación al nuevo owner + cleanup de colaborador previo via listeners
+  - `EventClaimedDomainEvent` — notificación al owner anterior + cleanup de colaborador previo via listeners
+
+- **Métodos en `NotificationsService`**
+  - `sendEventCollaboratorInvitation(to, eventTitle, inviterName, acceptUrl)`
+  - `sendEventOwnershipTransferred(to, eventTitle, eventId)`
+  - `sendEventClaimVerificationCode(to, eventTitle, code, expiresInMinutes)`
+  - `sendEventClaimedPreviousOwner(to, eventTitle, newOwnerName)`
+
+- **ADRs documentados**
+  - ADR-006 — Separación `event-collaborators` vs `event-ownership`
+  - ADR-007 — Un comando, un agregado: coordinación cross-aggregate via EventBus
+  - ADR-008 — Scope del activity log: evento vs. gobernanza de acceso
+
+### Decisiones arquitectónicas
+
+- **Un comando, un agregado** (ADR-007): `TransferEventOwnershipHandler` refactorizado para extender `UpdateEntityHandler<EventEntity>`; el cleanup de `EventCollaboratorEntity` se delega a un listener que reacciona a `OwnershipTransferredDomainEvent`
+- **Activity log** (ADR-008): los eventos de colaboración y ownership (`COLLABORATOR_*`, `OWNERSHIP_TRANSFERRED`, `EVENT_CLAIMED`) **no se registran en `event_activity`** — son gobernanza de acceso, no actividad del evento. El diseño futuro del `workspace_audit_log` está documentado en ADR-008
+
+---
+
 ## [5.0.0] - 2026-05-28
 
 Fase 0 del modelo Workspace: migración de ownership de eventos de `owner_id` a `workspace_id` e integración transaccional del workspace personal en el flujo de registro y autenticación.

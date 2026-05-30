@@ -10,6 +10,11 @@
  * - InvitationGroup: creación y edición de grupos de invitación.
  * - Guest: alta, edición, promoción a contacto y confirmación de asistencia.
  * - Rsvp: confirmación pública por código de invitación.
+ *
+ * Nota: los eventos de colaboración (invitación, aceptación, remoción de
+ * colaboradores) y de ownership (transferencia, claim) NO se registran en
+ * este timeline — son gobernanza de acceso, no actividad del evento.
+ * Ver ADR-008 y workspace_audit_log para el futuro registro de estos eventos.
  */
 export enum EventActivityAction {
     // Event lifecycle

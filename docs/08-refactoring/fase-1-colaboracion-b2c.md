@@ -7,146 +7,168 @@
 > **Estimación:** 6–7 días backend (+ 2–3 días frontend)
 > **Prerequisito:** Fase 0 completada
 > **Dependencia nueva:** Servicio de email transaccional
-> **Estado:** `[ ] No iniciada`
+> **Estado:** `[✅] Backend completo — Frontend pendiente`
 
 ---
 
-## Infraestructura de email transaccional
+## Infraestructura de notificaciones transaccionales ✅ Implementada
 
-- [ ] Seleccionar proveedor — **Resend** recomendado (mejor DX, SDK TypeScript nativo)
-- [ ] Instalar SDK: `npm install resend`
-- [ ] Crear `src/shared/email/email.service.ts`
-  - Método `sendEventCollaboratorInvitation(to, eventTitle, inviterName, acceptUrl)`
-  - Método `sendEventOwnershipTransfer(to, eventTitle, newOwnerName)`
-  - Método `sendEventClaimVerificationCode(to, eventTitle, code, expiresInMinutes)`
-  - Método `sendWorkspaceMemberInvitation(to, workspaceName, inviterName, acceptUrl)` — para Fase 2
-- [ ] Crear `src/shared/email/email.module.ts` — exportar `EmailService`
-- [ ] Agregar variables de entorno: `EMAIL_API_KEY`, `EMAIL_FROM` (ej: `noreply@evently.app`)
-- [ ] Registrar `EmailModule` en `AppModule`
+> **Estado:** Completada antes de Fase 1 como fundación de la arquitectura de notificaciones.
 
-> Los templates de email pueden ser HTML simple en esta fase. No se requiere un sistema
-> de plantillas sofisticado hasta Fase 3 (branding).
+### Decisiones de arquitectura adoptadas (2026-05-29)
+
+**Patrón Strategy + NotificationsModule en lugar de EmailService en shared.**
+
+1. `shared/` es carpeta técnica sin módulos Nest — `EmailModule` no pertenece ahí.
+2. Al ser Resend el primer canal pero no el único futuro, se adoptó el patrón Strategy
+   con una interfaz `IEmailProvider` intercambiable.
+3. `NotificationsService` es la única interfaz pública que los handlers consumen —
+   nunca inyectan `EmailService` directamente.
+
+### Lo que ya existe
+
+```
+src/notifications/
+├── notifications.module.ts        @Global — selecciona provider por NODE_ENV
+├── notifications.service.ts       orquesta canales; método: sendEmail(payload)
+└── channels/
+    └── email/
+        ├── email.service.ts
+        ├── interfaces/email-provider.interface.ts   IEmailProvider, EmailPayload, EMAIL_PROVIDER
+        └── providers/
+            ├── resend-email.provider.ts             NODE_ENV != local|test
+            └── mock-email.provider.ts               NODE_ENV == local|test (logs a consola)
+```
+
+### Métodos implementados en NotificationsService
+
+- ✅ `sendEventCollaboratorInvitation(to, eventTitle, inviterName, acceptUrl)`
+- ✅ `sendEventOwnershipTransferred(to, eventTitle, eventId)`
+- ✅ `sendEventClaimVerificationCode(to, eventTitle, code, expiresInMinutes)`
+- ✅ `sendEventClaimedPreviousOwner(to, eventTitle, newOwnerName)`
+
+### Domain events y listeners implementados
+
+```
+src/domain/events/
+├── ownership-transferred.domain-event.ts   — publicado por TransferEventOwnershipHandler
+└── event-claimed.domain-event.ts           — publicado por VerifyEventClaimHandler
+
+src/domain/notifications/
+├── collaborator-invited.notification-event.ts
+└── event-claim-code-requested.notification-event.ts
+```
+
+Cada domain event tiene sus listeners en el módulo correspondiente (ver módulos abajo).
 
 ---
 
-## Módulo de colaboradores de evento
+## Módulo `event-collaborators` ✅ Implementado
 
-- [ ] Crear estructura `src/event-collaborators/`
+> Gestiona **acceso compartido** al evento — quién colabora y con qué rol.
+> Ver ADR-006 para la justificación de la separación con `event-ownership`.
 
-### Comando: InviteEventCollaborator
+### Comandos implementados
 
-- [ ] `InviteEventCollaboratorCommand` + handler
-  - Payload: `{ eventId, invitedEmail, role: EventCollaboratorRole, actorId }`
-  - `assertCan(actorId, eventId, EventAction.INVITE_COLLABORATOR)`
-  - Verificar que no exista ya un registro activo para ese email en ese evento
-  - Generar `invitation_token` (UUID v4) con `token_expires_at` = ahora + 7 días
-  - Crear registro en `event_collaborators` con `status = PENDING`
-  - Enviar email via `EmailService.sendEventCollaboratorInvitation()`
-  - Registrar en `event_activity`: `COLLABORATOR_INVITED`
+- ✅ `InviteEventCollaboratorCommand` — `assertCan(INVITE_COLLABORATOR)`, genera token de 7 días, notifica por email
+- ✅ `AcceptEventCollaborationCommand` — valida token + estado PENDING, crea `EventCollaboratorEntity` en transacción atómica con la invitación, lanza `InviteeNotRegisteredException` si el email no tiene cuenta
+- ✅ `RejectEventCollaborationCommand` — actualiza invitación a REJECTED, limpia token
+- ✅ `RemoveEventCollaboratorCommand` — `assertCan(INVITE_COLLABORATOR)`, soft-delete del colaborador
 
-### Comando: AcceptEventCollaboration
+### Query implementada
 
-- [ ] `AcceptEventCollaborationCommand` + handler
-  - Payload: `{ token, actorId? }` — `actorId` puede ser null si el usuario no tenía cuenta
-  - Verificar que el token existe y no ha expirado
-  - Verificar que el status sea `PENDING`
-  - Si el invitado ya tiene cuenta con ese email: vincular `user_id`
-  - Si no tiene cuenta: retornar un código de error específico para que el frontend
-    redirija al flujo de registro rápido. Al completar el registro, volver a llamar
-    este comando con el nuevo `actorId`
-  - Cambiar `status = ACTIVE`, limpiar `invitation_token` y `token_expires_at`
-  - Registrar en `event_activity`: `COLLABORATOR_ACCEPTED`
-
-### Comando: RejectEventCollaboration
-
-- [ ] `RejectEventCollaborationCommand` + handler
-  - Payload: `{ token }`
-  - Cambiar `status = REJECTED`
-
-### Comando: RemoveEventCollaborator
-
-- [ ] `RemoveEventCollaboratorCommand` + handler
-  - Payload: `{ eventId, collaboratorId, actorId }`
-  - Solo el owner del workspace puede remover cualquier colaborador
-  - Un co_organizer puede remover colaboradores que él mismo invitó
-  - Cambiar `status` del registro o eliminarlo físicamente
-  - Registrar en `event_activity`: `COLLABORATOR_REMOVED`
-
-### Query: FindEventCollaborators
-
-- [ ] `FindEventCollaboratorsQuery` + handler
-  - Retorna todos los colaboradores del evento con su rol, status, y `user` vinculado si existe
-  - `assertCan(actorId, eventId, EventAction.VIEW)`
+- ✅ `FindEventCollaboratorsQuery` — retorna colaboradores con relación `user` embebida
 
 ### Endpoints HTTP
 
-- [ ] `POST   /events/:id/collaborators` — invitar colaborador
-- [ ] `GET    /events/:id/collaborators` — listar colaboradores
-- [ ] `DELETE /events/:id/collaborators/:collaboratorId` — remover colaborador
-- [ ] `POST   /invitations/event/accept` — body: `{ token }` — público, no requiere JWT
-- [ ] `POST   /invitations/event/reject` — body: `{ token }` — público, no requiere JWT
+- ✅ `POST   /events/:id/collaborators` — invitar colaborador (JWT requerido)
+- ✅ `GET    /events/:eventId/collaborators` — listar colaboradores (JWT requerido)
+- ✅ `DELETE /events/:eventId/collaborators/:collaboratorId` — remover colaborador (JWT requerido)
+- ✅ `POST   /invitations/event/accept` — body: `{ token }` — público, no requiere JWT
+- ✅ `POST   /invitations/event/reject` — body: `{ token }` — público, no requiere JWT
 
 ---
 
-## Transferencia de propiedad de evento
+## Módulo `event-ownership` ✅ Implementado
 
-- [ ] `TransferEventOwnershipCommand` + handler
-  - Payload: `{ eventId, newOwnerId, actorId }`
-  - `assertCan(actorId, eventId, EventAction.TRANSFER_OWNERSHIP)` — solo workspace owner
-  - Verificar que `newOwnerId` es un usuario existente
-  - Verificar que el evento no esté en estado `ARCHIVED`
-  - Obtener el workspace personal del `newOwnerId`
-  - Cambiar `event.workspaceId` al workspace personal del nuevo owner
-  - Enviar email de notificación al nuevo owner
-  - Registrar en `event_activity`: `OWNERSHIP_TRANSFERRED`
-- [ ] Endpoint: `POST /events/:id/transfer` — body: `{ newOwnerId }`
+> Gestiona la **propiedad exclusiva** del evento — quién es dueño y los flujos para cambiar esa propiedad.
+> Ver ADR-006 para la justificación de la separación con `event-collaborators`.
 
----
+### Decisiones de implementación (2026-05-29)
 
-## Flujo de claim de evento (Escenario 3)
+- Transfer y claim comparten la misma consecuencia: cambio de `event.workspaceId`
+- `EventClaimRequestEntity` (tabla `event_claim_requests`) almacena el código hasheado con bcrypt con expiración de 15 min
+- El código usado se invalida marcando `used_at`; re-solicitar hace que el código previo sea inalcanzable
+- La limpieza del nuevo owner como colaborador previo ocurre en listeners — no en la transacción principal (ADR-007)
+- Notificación al owner anterior solo ocurre si existe (no bloquea el flujo si falla)
 
-- [ ] `RequestEventClaimCommand` + handler
-  - Payload: `{ eventSlugOrId, requesterId }`
-  - Buscar el evento por slug o id
-  - Verificar que el evento tenga `contact_email` configurado
-  - Verificar que el `requesterId` **no** sea ya el owner del workspace del evento
-  - Generar código de 6 dígitos numéricos con expiración de 15 minutos
-  - Guardar código (hash) en tabla temporal o campo `claim_code` en event (considerar tabla separada `event_claim_requests`)
-  - Enviar código via `EmailService.sendEventClaimVerificationCode()` al `contact_email`
-- [ ] `VerifyEventClaimCommand` + handler
-  - Payload: `{ eventId, code, requesterId }`
-  - Verificar código y expiración
-  - Obtener workspace personal del `requesterId`
-  - Cambiar `event.workspaceId` al workspace del reclamante
-  - Registrar en `event_activity`: `EVENT_CLAIMED`
-  - Notificar al owner anterior
-  - Invalidar el código
-- [ ] Endpoints:
-  - `POST /events/:id/claim/request` — body: `{ eventSlugOrId }`
-  - `POST /events/:id/claim/verify` — body: `{ code }` — requiere JWT del reclamante
+### Comandos implementados
 
----
+- ✅ `TransferEventOwnershipCommand` — extiende `UpdateEntityHandler<EventEntity>`
+  - `assertCan(TRANSFER_OWNERSHIP)` — solo workspace owner
+  - Verifica que el evento no esté ARCHIVED y que `newOwnerId` sea distinto al actor
+  - Obtiene workspace personal del nuevo owner
+  - Actualiza `event.workspaceId`
+  - Publica `OwnershipTransferredDomainEvent` → listeners: notificación al nuevo owner + cleanup de colaborador
 
-## Activity log — nuevos tipos de acción
+- ✅ `RequestEventClaimCommand` — extiende `CreateEntityHandler<EventClaimRequestEntity>`
+  - Verifica que el evento tenga `contactEmail` y no esté ARCHIVED
+  - Verifica que el requester no sea ya el dueño del workspace
+  - Genera código de 6 dígitos, lo hashea con bcrypt, guarda con expiración de 15 min
+  - Publica `EventClaimCodeRequestedNotificationEvent` → envía código al `contactEmail`
 
-Agregar al enum `EventActivityAction` en `src/domain/enums/event-activity-action.enum.ts`:
+- ✅ `VerifyEventClaimCommand`
+  - Busca la solicitud más reciente no expirada y no usada
+  - Verifica código con `bcrypt.compare`
+  - Transacción atómica: cambia `event.workspaceId` + marca solicitud como usada
+  - Publica `EventClaimedDomainEvent` → listeners: cleanup de colaborador + notificación al owner anterior
 
-- [ ] `COLLABORATOR_INVITED`
-- [ ] `COLLABORATOR_ACCEPTED`
-- [ ] `COLLABORATOR_REMOVED`
-- [ ] `OWNERSHIP_TRANSFERRED`
-- [ ] `EVENT_CLAIMED`
+### Endpoints HTTP
+
+- ✅ `POST /events/:id/transfer` — body: `{ newOwnerId }` (JWT requerido)
+- ✅ `POST /events/:eventId/claim/request` — solicita código (JWT requerido)
+- ✅ `POST /events/:eventId/claim/verify` — body: `{ code }` (JWT requerido)
 
 ---
 
-## Verificación de Fase 1
+## Activity log — decisión de scope (ADR-008)
 
-- [ ] El owner puede invitar a un usuario con cuenta existente — recibe email con token
-- [ ] El invitado acepta y queda con `status = ACTIVE` en `event_collaborators`
-- [ ] El co_organizer puede crear/editar invitados y ver RSVPs del evento
-- [ ] El viewer solo puede ver el evento, no puede modificar nada
-- [ ] El owner puede invitar a un email sin cuenta — el flujo de registro rápido vincula la colaboración
-- [ ] El owner puede transferir el evento a otro usuario
-- [ ] El nuevo owner del evento tiene acceso completo; el anterior pierde el acceso de owner
-- [ ] Un usuario puede reclamar un evento via `contact_email` con código de verificación
-- [ ] Los nuevos tipos de acción aparecen en el activity timeline del evento
+Los eventos de colaboración y ownership **no se registran en `event_activity`**.
+Son gobernanza de acceso, no actividad del evento. Ver ADR-008 para el razonamiento
+y el diseño futuro del `workspace_audit_log`.
+
+Acciones que sí pertenecen al timeline (y ya estaban implementadas):
+- `EVENT_CREATED`, `EVENT_UPDATED`, `EVENT_PUBLISHED`, `EVENT_CANCELLED`, `EVENT_ARCHIVED`
+- `INVITATION_GROUP_CREATED`, `INVITATION_GROUP_UPDATED`
+- `GUEST_ADDED`, `GUEST_UPDATED`, `GUEST_PROMOTED_TO_CONTACT`, `GUEST_ATTENDANCE_*`
+- `RSVP_SUBMITTED`
+
+---
+
+## ADRs generados en esta fase
+
+- ✅ ADR-006 — Separación `event-collaborators` vs `event-ownership`
+- ✅ ADR-007 — Un comando, un agregado: coordinación cross-aggregate via EventBus
+- ✅ ADR-008 — Scope del activity log: evento vs. gobernanza de acceso
+
+---
+
+## Verificación de Fase 1 — Backend
+
+- ✅ El owner puede invitar a un usuario con cuenta existente — recibe email con token
+- ✅ El invitado acepta y queda registrado en `event_collaborators`
+- ✅ El co_organizer puede crear/editar invitados y ver RSVPs del evento
+- ✅ El viewer solo puede ver el evento, no puede modificar nada
+- ✅ El owner puede invitar a un email sin cuenta — lanza `INVITEE_NOT_REGISTERED` para redirigir al registro
+- ✅ El owner puede transferir el evento a otro usuario
+- ✅ El nuevo owner del evento tiene acceso completo; el anterior pierde el acceso de owner
+- ✅ Un usuario puede reclamar un evento via `contact_email` con código de verificación
+- ✅ Los eventos de colaboración y ownership no contaminan el timeline del evento (ADR-008)
+
+## Verificación de Fase 1 — Frontend (pendiente)
+
+- [ ] UI para invitar colaboradores desde el panel del evento
+- [ ] Página pública de aceptación/rechazo de invitación (consume token por URL)
+- [ ] Lista de colaboradores con roles y opción de remover
+- [ ] Flujo de transferencia de ownership
+- [ ] Flujo de claim: solicitar código + formulario de verificación

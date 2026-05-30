@@ -1,8 +1,9 @@
+import { WorkspaceType } from '../../../domain/enums/workspace-type.enum';
+
 export interface CreateWorkspaceCommandPayload {
     ownerId: string;
     name: string;
-    slug: string;
-    type: 'personal' | 'team';
+    type: WorkspaceType;
     contactEmail?: string;
 }
 

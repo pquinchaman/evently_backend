@@ -34,6 +34,48 @@ Conviene usarlos cuando el caso de uso encaja bien en patrones estándar de:
 
 Si el caso de uso tiene reglas muy particulares, el módulo puede implementar su propio handler sin forzar la abstracción.
 
+## Principio: un comando, un agregado
+
+> **Un command handler modifica exactamente un agregado.**
+
+Si una operación requiere efectos sobre otros agregados (ej. limpiar una relación, actualizar
+una entidad de otro bounded context), esos efectos pertenecen a listeners que reaccionan
+a un domain event publicado en `afterCreate` / `afterUpdate` — nunca dentro del mismo handler.
+
+```
+Handler (un agregado)
+  └── save(EntidadPrincipal)
+  └── eventBus.publish(DomainEvent)
+
+DomainEvent → Listener A → modifica AgregadoB
+DomainEvent → Listener B → envía notificación
+```
+
+### Por qué no en una transacción interna
+
+Colapsar múltiples agregados en un solo handler, aunque sea envuelto en una transacción DB,
+viola la separación de responsabilidades:
+
+- Acopla implícitamente dos bounded contexts en un handler.
+- Escala mal: cada nuevo efecto secundario agranda el handler.
+- Dificulta el testing (requiere fixtures de múltiples agregados).
+
+### Por qué no mediante un hook `persistEntity` en el handler base
+
+Agregar un hook que permita envolver el `save()` en una transacción externa habilitaría
+el anti-patrón desde la infraestructura compartida. Los handlers base son para un agregado.
+Si se necesita coordinar más de uno, la respuesta es EventBus + listeners.
+
+### Trade-off de atomicidad
+
+Los side effects via listener son **eventual** (best-effort), no atómicos con la operación
+principal. Esto es aceptable cuando el estado resultante de un fallo del listener es
+redundante o recuperable — no corrupto. Si se requiere atomicidad estricta entre
+múltiples agregados, el patrón correcto es una **Saga / Process Manager**.
+
+Ver [ADR-007](./adr/ADR-007-one-command-one-aggregate.md) para el caso concreto que motivó
+esta regla.
+
 ## Convención de Result types
 
 Los handlers que retornan datos de dominio relevantes deben acompañarse de un archivo `<use-case>.result.ts` en la misma carpeta del command o query.

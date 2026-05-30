@@ -1,46 +1,52 @@
 import { Injectable } from '@nestjs/common';
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
-import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, Repository } from 'typeorm';
+import { DataSource } from 'typeorm';
 import { WorkspaceEntity } from '../../../domain/entities/workspace.entity';
 import { WorkspaceMemberEntity } from '../../../domain/entities/workspace-member.entity';
-import { WorkspaceType } from '../../../domain/enums/workspace-type.enum';
 import { WorkspaceMemberRole } from '../../../domain/enums/workspace-member-role.enum';
 import { CreateWorkspaceCommand } from './create-workspace.command';
 
 @Injectable()
 @CommandHandler(CreateWorkspaceCommand)
 export class CreateWorkspaceHandler implements ICommandHandler<CreateWorkspaceCommand, WorkspaceEntity> {
-    constructor(
-        @InjectRepository(WorkspaceEntity)
-        private readonly workspaceRepository: Repository<WorkspaceEntity>,
-        @InjectRepository(WorkspaceMemberEntity)
-        private readonly memberRepository: Repository<WorkspaceMemberEntity>,
-    ) {}
+    constructor(private readonly dataSource: DataSource) {}
 
-    async execute(command: CreateWorkspaceCommand, entityManager?: EntityManager): Promise<WorkspaceEntity> {
-        const { ownerId, name, slug, type, contactEmail } = command.payload;
+    async execute(command: CreateWorkspaceCommand): Promise<WorkspaceEntity> {
+        const { ownerId, name, type, contactEmail } = command.payload;
+        const slug = this.buildSlug(name);
 
-        const em = entityManager ?? this.workspaceRepository.manager;
+        let workspace!: WorkspaceEntity;
 
-        const workspace = em.create(WorkspaceEntity, {
-            name,
-            slug,
-            type: type as WorkspaceType,
-            ownerId,
-            contactEmail: contactEmail ?? null,
+        await this.dataSource.transaction(async (em) => {
+            workspace = em.create(WorkspaceEntity, {
+                name,
+                slug,
+                type,
+                ownerId,
+                contactEmail: contactEmail ?? null,
+            });
+            await em.save(WorkspaceEntity, workspace);
+
+            const member = em.create(WorkspaceMemberEntity, {
+                workspaceId: workspace.id,
+                userId: ownerId,
+                role: WorkspaceMemberRole.OWNER,
+            });
+            await em.save(WorkspaceMemberEntity, member);
         });
-
-        await em.save(WorkspaceEntity, workspace);
-
-        const member = em.create(WorkspaceMemberEntity, {
-            workspaceId: workspace.id,
-            userId: ownerId,
-            role: WorkspaceMemberRole.OWNER,
-        });
-
-        await em.save(WorkspaceMemberEntity, member);
 
         return workspace;
+    }
+
+    private buildSlug(name: string): string {
+        const base = name
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[̀-ͯ]/g, '')
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '');
+
+        const suffix = Math.random().toString(36).slice(2, 6);
+        return `${base}-${suffix}`;
     }
 }
