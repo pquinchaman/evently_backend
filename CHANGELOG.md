@@ -5,6 +5,80 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [5.3.0] - 2026-05-30
+
+Fase 2 — Continuación: portal de cliente, dashboard de workspace, asignación directa de colaboradores y refactor de seguridad.
+
+### Agregado
+
+- **`GET /workspaces/:id/dashboard`** (`GetWorkspaceDashboardController` + `FindWorkspaceDashboardHandler`) — resumen ejecutivo del workspace
+  - Conteo de eventos agrupado por estado (`draft`, `published`, `cancelled`, `archived`)
+  - Próximos eventos en los siguientes 30 días
+  - Total de RSVPs confirmados en eventos publicados
+  - Cantidad de eventos asignados por cada miembro del workspace
+
+- **Asignación directa de colaboradores** (`AssignEventToMemberHandler`) — agrega un miembro del workspace como colaborador sin pasar por invitación
+  - Requiere acción `INVITE_COLLABORATOR` (owner + admin)
+  - Valida que el miembro pertenezca al mismo workspace y tenga rol `ORGANIZER` o superior
+  - Previene duplicados: lanza `ConflictException` si ya existe un colaborador activo para ese evento
+  - Registra actividad `COLLABORATOR_ASSIGNED` en el timeline del evento
+
+- **Generación de portal de cliente** (`GenerateClientPortalTokenHandler`) — crea un enlace público para ver el evento
+  - Nuevo endpoint que usa `EventAction.SHARE_EVENT` (solo owner + admin)
+  - Token opaco de 64 caracteres generado con `crypto.randomBytes(32)`
+  - Revoca automáticamente tokens activos anteriores del evento antes de emitir el nuevo
+  - Retorna `{ token, url }` al solicitante
+
+- **`GET /p/event/:token`** (`GetEventByPortalTokenController`) — endpoint público sin JWT para el portal de cliente
+  - Busca el token en `client_portal_tokens` verificando que no esté revocado (`revokedAt IS NULL`)
+  - Retorna datos públicos del evento + total de RSVPs confirmados
+
+- **`ClientPortalTokenEntity`** (`src/domain/entities/client-portal-token.entity.ts`) — tabla dedicada para tokens del portal de cliente
+  - Campos: `id`, `token` (varchar 64, unique), `eventId`, `createdById`, `createdAt`, `revokedAt`
+  - FK a `events` con `onDelete: CASCADE` y a `users` con `onDelete: CASCADE`
+  - Índice `IDX_CPT_EVENT_ID` sobre `event_id`
+
+- **Migración `AddClientPortalTokenToEvents`** — crea tabla `client_portal_tokens` (reemplaza el enfoque de columna en `EventEntity`)
+
+- **`EventAction.SHARE_EVENT`** — nueva acción en el enum de acciones de evento; solo roles `OWNER` y `ADMIN` pueden ejecutarla
+
+- **`EventActivityAction.COLLABORATOR_ASSIGNED`** — nueva acción de actividad para asignación directa de colaboradores al timeline del evento
+
+- **`EventActivityAction.CLIENT_PORTAL_ACCESSED`** (reservado) — documentado en el enum con comentario explícito; no se registra en el timeline; reservado para una futura tabla `client_portal_access_log` de analítica/gobernanza
+
+- **`EventActivitySubjectType.COLLABORATOR`** — nuevo tipo de sujeto para actividades relacionadas con colaboradores
+
+- **`EventPermissionPolicy`** (`src/shared/security/policies/event-permission.policy.ts`) — clase de política pura con métodos estáticos
+  - `workspaceMemberCan(role, action): boolean` — matriz de permisos por rol de miembro
+  - `eventCollaboratorCan(role, action): boolean` — matriz de permisos por rol de colaborador
+  - Sin dependencias de NestJS, testeable de forma aislada
+
+- **`WorkspacePermissionPolicy`** (`src/shared/security/policies/workspace-permission.policy.ts`) — clase de política pura con métodos estáticos
+  - `memberCan(role, action): boolean` — matriz de permisos por rol de workspace
+
+### Cambiado
+
+- **`EventAccessService`** — refactorizado para mayor claridad semántica y separación de responsabilidades
+  - `assertOwnership(userWorkspaceId, eventWorkspaceId, action)` → `requireSameWorkspace(userWorkspaceId, eventWorkspaceId)` — sin parámetro `action`, mensaje genérico
+  - `assertCan(userId, event, action)` → `authorize(userId, event, action)` — delegación explícita a `EventPermissionPolicy`
+  - Lógica de matrices de permisos extraída a `EventPermissionPolicy`
+  - 10 call sites actualizados
+
+- **`WorkspaceAccessService`** — refactorizado con la misma semántica
+  - `assertOwnership(userId, ownerId, action)` → `requireOwner(userId, ownerId)` — sin parámetro `action`; elimina el hack `'update_settings' as any`
+  - `assertCan(actorId, workspace, action)` → `authorize(actorId, workspace, action)` — delegación a `WorkspacePermissionPolicy`
+  - Lógica de permisos extraída a `WorkspacePermissionPolicy`
+  - 6 call sites actualizados
+
+- **`resolveRepository` aplicado de forma consistente** — reemplazados todos los ternarios `entityManager ? entityManager.getRepository(X) : this.xRepo` por `resolveRepository(this.xRepo, entityManager)` en los handlers que aún los tenían:
+  - `invite-event-collaborator.handler.ts`
+  - `invite-workspace-member.handler.ts`
+  - `request-event-claim.handler.ts`
+  - `update-workspace-member-role.handler.ts`
+  - `invitations/commands/add-guest/add-guest.handler.ts`
+
+---
+
 ## [5.2.0] - 2026-05-30
 
 Fase 2 — Gestión de Workspaces + Auth Sessions persistidas: API completa de workspaces, rotación de refresh tokens respaldada por base de datos, switch de workspace activo y servicio de permisos por rol.

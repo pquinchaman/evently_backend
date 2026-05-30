@@ -42,7 +42,7 @@ export class UpdateWorkspaceHandler extends UpdateEntityHandler<
         existingEntity: WorkspaceEntity,
         payload: UpdateWorkspaceCommandPayload,
     ): Promise<void> {
-        await this.workspaceAccess.assertCan(payload.actorId, existingEntity, WorkspaceAction.UPDATE_SETTINGS);
+        await this.workspaceAccess.authorize(payload.actorId, existingEntity, WorkspaceAction.UPDATE_SETTINGS);
     }
 
     protected async buildEntityData(

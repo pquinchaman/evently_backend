@@ -12,6 +12,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { PublicModule } from './public/public.module';
 import { ActivityModule } from './activity/activity.module';
 import { WorkspacesModule } from './workspaces/workspaces.module';
+import { WorkspaceMembersModule } from './workspace-members/workspace-members.module';
 
 @Module({
     imports: [
@@ -43,6 +44,7 @@ import { WorkspacesModule } from './workspaces/workspaces.module';
         PublicModule,
         ActivityModule,
         WorkspacesModule,
+        WorkspaceMembersModule,
         EventCollaboratorsModule,
         EventOwnershipModule,
     ],

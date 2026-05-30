@@ -2,11 +2,10 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { EventAction } from '../enums/event-action.enum';
+import { EventPermissionPolicy } from '../policies/event-permission.policy';
 import { WorkspaceEntity } from '../../../domain/entities/workspace.entity';
 import { WorkspaceMemberEntity } from '../../../domain/entities/workspace-member.entity';
 import { EventCollaboratorEntity } from '../../../domain/entities/event-collaborator.entity';
-import { WorkspaceMemberRole } from '../../../domain/enums/workspace-member-role.enum';
-import { EventCollaboratorRole } from '../../../domain/enums/event-collaborator-role.enum';
 
 interface EventRef {
     id: string;
@@ -21,15 +20,12 @@ export class EventAccessService {
     ) {}
 
     /**
-     * Fase 0 (B2C): verifica que el workspaceId del usuario coincida con el del evento.
-     * El workspaceId del usuario viene del JWT; el del evento viene de la entidad ya cargada.
+     * Fase 0 (B2C): verifica que el workspaceId del JWT coincida con el del evento.
      * Síncrono, sin consultas a DB — usar cuando el contexto de workspace ya está resuelto.
      */
-    assertOwnership(userWorkspaceId: string, eventWorkspaceId: string, action: EventAction): void {
+    requireSameWorkspace(userWorkspaceId: string, eventWorkspaceId: string): void {
         if (userWorkspaceId !== eventWorkspaceId) {
-            throw new ForbiddenException(
-                `No tienes permiso para realizar la acción '${action}' sobre este evento`,
-            );
+            throw new ForbiddenException('No tienes permiso para acceder a este evento');
         }
     }
 
@@ -40,7 +36,7 @@ export class EventAccessService {
      *   3. ¿Tiene rol en el evento?         → permisos según EventCollaboratorRole
      *   4. Ninguno                          → ForbiddenException
      */
-    async assertCan(userId: string, event: EventRef, action: EventAction): Promise<void> {
+    async authorize(userId: string, event: EventRef, action: EventAction): Promise<void> {
         const allowed = await this.can(userId, event, action);
         if (!allowed) {
             throw new ForbiddenException(
@@ -62,7 +58,7 @@ export class EventAccessService {
             .getRepository(WorkspaceMemberEntity)
             .findOne({ where: { workspaceId: event.workspaceId, userId }, select: { role: true } });
 
-        if (member && this.workspaceMemberCan(member.role, action)) {
+        if (member && EventPermissionPolicy.workspaceMemberCan(member.role, action)) {
             return true;
         }
 
@@ -71,58 +67,9 @@ export class EventAccessService {
             .findOne({ where: { eventId: event.id, userId }, select: { role: true } });
 
         if (collaborator) {
-            return this.eventCollaboratorCan(collaborator.role, action);
+            return EventPermissionPolicy.eventCollaboratorCan(collaborator.role, action);
         }
 
         return false;
-    }
-
-    private workspaceMemberCan(role: WorkspaceMemberRole, action: EventAction): boolean {
-        switch (role) {
-            case WorkspaceMemberRole.OWNER:
-                return true;
-            case WorkspaceMemberRole.ADMIN:
-                return [
-                    EventAction.VIEW,
-                    EventAction.EDIT,
-                    EventAction.PUBLISH,
-                    EventAction.CANCEL,
-                    EventAction.ARCHIVE,
-                    EventAction.MANAGE_GUESTS,
-                    EventAction.INVITE_COLLABORATOR,
-                ].includes(action);
-            case WorkspaceMemberRole.ORGANIZER:
-                return [
-                    EventAction.VIEW,
-                    EventAction.EDIT,
-                    EventAction.PUBLISH,
-                    EventAction.CANCEL,
-                    EventAction.MANAGE_GUESTS,
-                ].includes(action);
-            case WorkspaceMemberRole.VIEWER:
-                return action === EventAction.VIEW;
-            case WorkspaceMemberRole.CLIENT:
-                return false;
-            default:
-                return false;
-        }
-    }
-
-    private eventCollaboratorCan(role: EventCollaboratorRole, action: EventAction): boolean {
-        switch (role) {
-            case EventCollaboratorRole.CO_ORGANIZER:
-                return [
-                    EventAction.VIEW,
-                    EventAction.EDIT,
-                    EventAction.PUBLISH,
-                    EventAction.CANCEL,
-                    EventAction.MANAGE_GUESTS,
-                ].includes(action);
-            case EventCollaboratorRole.VIEWER:
-            case EventCollaboratorRole.CLIENT:
-                return action === EventAction.VIEW;
-            default:
-                return false;
-        }
     }
 }

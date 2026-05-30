@@ -40,7 +40,7 @@ export class RemoveEventCollaboratorHandler implements ICommandHandler<RemoveEve
             throw new NotFoundException(`Evento con id "${collaborator.eventId}" no encontrado`);
         }
 
-        await this.eventAccess.assertCan(actorUserId, event, EventAction.INVITE_COLLABORATOR);
+        await this.eventAccess.authorize(actorUserId, event, EventAction.INVITE_COLLABORATOR);
 
         await this.collaboratorRepository.softDelete(collaboratorId);
     }

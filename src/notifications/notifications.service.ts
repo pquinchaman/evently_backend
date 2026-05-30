@@ -83,6 +83,38 @@ export class NotificationsService {
         });
     }
 
+    sendWorkspaceMemberInvitation(
+        to: string,
+        workspaceName: string,
+        inviterName: string,
+        acceptToken: string,
+    ): Promise<void> {
+        const acceptUrl = `${this.frontendUrl}/invitations/workspace/accept?token=${acceptToken}`;
+
+        return this.email.send({
+            to,
+            subject: `${inviterName} te invitó a unirte a "${workspaceName}"`,
+            html: `
+                <p>Hola,</p>
+                <p><strong>${inviterName}</strong> te ha invitado a unirte al workspace <strong>"${workspaceName}"</strong>.</p>
+                <p>
+                    <a href="${acceptUrl}" style="
+                        display: inline-block;
+                        padding: 12px 24px;
+                        background-color: #4F46E5;
+                        color: white;
+                        text-decoration: none;
+                        border-radius: 6px;
+                        font-weight: bold;
+                    ">Aceptar invitación</a>
+                </p>
+                <p>O copiá este enlace en tu navegador:</p>
+                <p>${acceptUrl}</p>
+                <p>Este enlace expira en 7 días.</p>
+            `,
+        });
+    }
+
     sendEventCollaboratorInvitation(
         to: string,
         eventTitle: string,

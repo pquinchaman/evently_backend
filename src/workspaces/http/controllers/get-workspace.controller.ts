@@ -3,7 +3,6 @@ import { QueryBus } from '@nestjs/cqrs';
 import { JwtAuthGuard, CurrentUser, AuthenticatedUser } from '../../../shared/security';
 import { ResourceSerializer } from '../../../shared/http';
 import { WorkspaceAccessService } from '../../../shared/security/services/workspace-access.service';
-import { WorkspaceAction } from '../../../shared/security/enums/workspace-action.enum';
 import { FindOneWorkspaceQuery } from '../../queries/find-one-workspace/find-one-workspace.query';
 import { WorkspaceResponseDto } from '../responses';
 
@@ -29,7 +28,7 @@ export class GetWorkspaceController {
             throw new NotFoundException('Workspace no encontrado');
         }
 
-        this.workspaceAccess.assertOwnership(user.userId, workspace.ownerId, WorkspaceAction.VIEW);
+        this.workspaceAccess.requireOwner(user.userId, workspace.ownerId);
 
         return this.serializer.serialize(workspace, WorkspaceResponseDto);
     }

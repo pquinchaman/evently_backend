@@ -71,7 +71,7 @@ export class TransferEventOwnershipHandler extends UpdateEntityHandler<
             });
         }
 
-        await this.eventAccess.assertCan(payload.actorUserId, event, EventAction.TRANSFER_OWNERSHIP);
+        await this.eventAccess.authorize(payload.actorUserId, event, EventAction.TRANSFER_OWNERSHIP);
 
         if (payload.actorUserId === payload.newOwnerId) {
             throw new BadRequestException('El nuevo dueño debe ser un usuario distinto al actual.');

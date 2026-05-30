@@ -7,6 +7,7 @@ import { CommandHandler, EventBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, EntityManager, Repository } from 'typeorm';
 import { CreateEntityHandler } from '../../../shared/cqrs/commands/handlers/create-entity.handler';
+import { resolveRepository } from '../../../shared/utils/repository.utils';
 import { ICreateActivityLoggable } from '../../../shared/cqrs/activity-logging/create-activity-loggable.interface';
 import { EventActivityCreatedEvent } from '../../../domain/activity/event-activity-created.event';
 import { CreateEventActivityConfig } from '../../../domain/activity/create-event-activity-config';
@@ -46,9 +47,7 @@ export class AddGuestHandler
         payload: AddGuestCommandPayload,
         entityManager?: EntityManager,
     ): Promise<void> {
-        const repo = entityManager
-            ? entityManager.getRepository(InvitationGroupEntity)
-            : this.invitationGroupRepository;
+        const repo = resolveRepository(this.invitationGroupRepository, entityManager);
 
         const group = await repo.findOne({
             where: { id: payload.groupId, archivedAt: null },
@@ -72,9 +71,7 @@ export class AddGuestHandler
         payload: AddGuestCommandPayload,
         entityManager?: EntityManager,
     ): Promise<AddGuestCreationContext> {
-        const repo = entityManager
-            ? entityManager.getRepository(InvitationGroupEntity)
-            : this.invitationGroupRepository;
+        const repo = resolveRepository(this.invitationGroupRepository, entityManager);
 
         const group = await repo.findOne({
             where: { id: payload.groupId },

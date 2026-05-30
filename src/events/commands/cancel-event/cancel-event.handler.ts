@@ -12,7 +12,6 @@ import { EventActivityAction } from '../../../domain/enums/event-activity-action
 import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
 import { CancelEventCommand, CancelEventCommandPayload } from './cancel-event.command';
 import { EventAccessService } from '../../../shared/security/services/event-access.service';
-import { EventAction } from '../../../shared/security/enums/event-action.enum';
 import { resolveRepository } from '../../../shared/utils/repository.utils';
 const STATUS_TRACKABLE: ReadonlyArray<keyof EventEntity> = ['status'];
 
@@ -50,7 +49,7 @@ export class CancelEventHandler
         payload: CancelEventCommandPayload,
         _entityManager?: EntityManager,
     ): Promise<void> {
-        this.eventAccessService.assertOwnership(payload.workspaceId, existingEntity.workspaceId, EventAction.CANCEL);
+        this.eventAccessService.requireSameWorkspace(payload.workspaceId, existingEntity.workspaceId);
 
         if (existingEntity.status !== EventStatus.PUBLISHED) {
             throw new BadRequestException(

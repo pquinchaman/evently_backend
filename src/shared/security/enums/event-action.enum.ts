@@ -6,5 +6,6 @@ export enum EventAction {
     ARCHIVE = 'archive',
     MANAGE_GUESTS = 'manage_guests',
     INVITE_COLLABORATOR = 'invite_collaborator',
+    SHARE_EVENT = 'share_event',
     TRANSFER_OWNERSHIP = 'transfer_ownership',
 }

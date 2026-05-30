@@ -12,7 +12,6 @@ import { EventActivityAction } from '../../../domain/enums/event-activity-action
 import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
 import { PublishEventCommand, PublishEventCommandPayload } from './publish-event.command';
 import { EventAccessService } from '../../../shared/security/services/event-access.service';
-import { EventAction } from '../../../shared/security/enums/event-action.enum';
 import { resolveRepository } from '../../../shared/utils/repository.utils';
 const STATUS_TRACKABLE: ReadonlyArray<keyof EventEntity> = ['status'];
 
@@ -50,7 +49,7 @@ export class PublishEventHandler
         payload: PublishEventCommandPayload,
         _entityManager?: EntityManager,
     ): Promise<void> {
-        this.eventAccessService.assertOwnership(payload.workspaceId, existingEntity.workspaceId, EventAction.PUBLISH);
+        this.eventAccessService.requireSameWorkspace(payload.workspaceId, existingEntity.workspaceId);
 
         if (existingEntity.status !== EventStatus.DRAFT) {
             throw new BadRequestException(

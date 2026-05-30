@@ -3,6 +3,7 @@ import { CommandHandler, EventBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, EntityManager, Repository } from 'typeorm';
 import { CreateEntityHandler } from '../../../shared/cqrs';
+import { resolveRepository } from '../../../shared/utils/repository.utils';
 import { InvitationTokenService } from '../../../shared/invitations';
 import { EventAccessService } from '../../../shared/security/services/event-access.service';
 import { EventAction } from '../../../shared/security/enums/event-action.enum';
@@ -45,9 +46,7 @@ export class InviteEventCollaboratorHandler extends CreateEntityHandler<
         payload: InviteEventCollaboratorCommandPayload,
         entityManager?: EntityManager,
     ): Promise<void> {
-        const eventRepo = entityManager
-            ? entityManager.getRepository(EventEntity)
-            : this.eventRepository;
+        const eventRepo = resolveRepository(this.eventRepository, entityManager);
 
         const event = await eventRepo.findOne({
             where: { id: payload.eventId },
@@ -58,15 +57,13 @@ export class InviteEventCollaboratorHandler extends CreateEntityHandler<
             throw new NotFoundException(`Evento con id "${payload.eventId}" no encontrado`);
         }
 
-        await this.eventAccess.assertCan(
+        await this.eventAccess.authorize(
             payload.actorUserId,
             { id: event.id, workspaceId: event.workspaceId },
             EventAction.INVITE_COLLABORATOR,
         );
 
-        const invitationRepo = entityManager
-            ? entityManager.getRepository(EventCollaboratorInvitationEntity)
-            : this.invitationRepository;
+        const invitationRepo = resolveRepository(this.invitationRepository, entityManager);
 
         const existing = await invitationRepo.findOne({
             where: {
@@ -88,9 +85,7 @@ export class InviteEventCollaboratorHandler extends CreateEntityHandler<
         payload: InviteEventCollaboratorCommandPayload,
         entityManager?: EntityManager,
     ): Promise<InviteCollaboratorContext> {
-        const repo = entityManager
-            ? entityManager.getRepository(EventEntity)
-            : this.eventRepository;
+        const repo = resolveRepository(this.eventRepository, entityManager);
 
         const event = await repo.findOne({
             where: { id: payload.eventId },

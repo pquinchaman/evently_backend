@@ -9,6 +9,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, EntityManager, Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { CreateEntityHandler } from '../../../shared/cqrs';
+import { resolveRepository } from '../../../shared/utils/repository.utils';
 import { EventClaimRequestEntity } from '../../../domain/entities/event-claim-request.entity';
 import { EventEntity } from '../../../domain/entities/event.entity';
 import { WorkspaceEntity } from '../../../domain/entities/workspace.entity';
@@ -54,9 +55,7 @@ export class RequestEventClaimHandler extends CreateEntityHandler<
     ): Promise<void> {
         const { eventId, requesterId } = payload;
 
-        const eventRepo = entityManager
-            ? entityManager.getRepository(EventEntity)
-            : this.eventRepository;
+        const eventRepo = resolveRepository(this.eventRepository, entityManager);
 
         const event = await eventRepo.findOne({
             where: { id: eventId },
@@ -81,9 +80,7 @@ export class RequestEventClaimHandler extends CreateEntityHandler<
             });
         }
 
-        const workspaceRepo = entityManager
-            ? entityManager.getRepository(WorkspaceEntity)
-            : this.workspaceRepository;
+        const workspaceRepo = resolveRepository(this.workspaceRepository, entityManager);
 
         const workspace = await workspaceRepo.findOne({
             where: { id: event.workspaceId },
@@ -99,9 +96,7 @@ export class RequestEventClaimHandler extends CreateEntityHandler<
         payload: RequestEventClaimCommandPayload,
         entityManager?: EntityManager,
     ): Promise<ClaimRequestContext> {
-        const eventRepo = entityManager
-            ? entityManager.getRepository(EventEntity)
-            : this.eventRepository;
+        const eventRepo = resolveRepository(this.eventRepository, entityManager);
 
         const event = await eventRepo.findOne({
             where: { id: payload.eventId },

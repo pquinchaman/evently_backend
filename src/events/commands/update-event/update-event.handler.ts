@@ -11,7 +11,6 @@ import { EventActivityAction } from '../../../domain/enums/event-activity-action
 import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
 import { UpdateEventCommand, UpdateEventCommandPayload } from './update-event.command';
 import { EventAccessService } from '../../../shared/security/services/event-access.service';
-import { EventAction } from '../../../shared/security/enums/event-action.enum';
 import { EventSlugService } from '../../services/event-slug.service';
 import { EVENT_TRACKABLE_FIELDS } from '../../constants/event-trackable-fields';
 import { resolveRepository } from '../../../shared/utils/repository.utils';
@@ -59,7 +58,7 @@ export class UpdateEventHandler
         payload: UpdateEventCommandPayload,
         _entityManager?: EntityManager,
     ): Promise<void> {
-        this.eventAccessService.assertOwnership(payload.workspaceId, existingEntity.workspaceId, EventAction.EDIT);
+        this.eventAccessService.requireSameWorkspace(payload.workspaceId, existingEntity.workspaceId);
     }
 
     protected async resolveUpdateContext(
