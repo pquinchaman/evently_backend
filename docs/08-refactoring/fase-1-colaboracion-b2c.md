@@ -165,10 +165,10 @@ Acciones que sí pertenecen al timeline (y ya estaban implementadas):
 - ✅ Un usuario puede reclamar un evento via `contact_email` con código de verificación
 - ✅ Los eventos de colaboración y ownership no contaminan el timeline del evento (ADR-008)
 
-## Verificación de Fase 1 — Frontend (pendiente)
+## Verificación de Fase 1 — Frontend
 
-- [ ] UI para invitar colaboradores desde el panel del evento
-- [ ] Página pública de aceptación/rechazo de invitación (consume token por URL)
-- [ ] Lista de colaboradores con roles y opción de remover
-- [ ] Flujo de transferencia de ownership
-- [ ] Flujo de claim: solicitar código + formulario de verificación
+- ✅ UI para invitar colaboradores desde el panel del evento (`EventCollaborators.tsx`)
+- ✅ Página pública de aceptación/rechazo de invitación (`AcceptEventInvitation.tsx`, consume token por URL)
+- ✅ Lista de colaboradores con roles y opción de remover (integrado en `EventCollaborators.tsx`)
+- ✅ Flujo de transferencia de ownership (modal en `EventDetail.tsx`)
+- ✅ Flujo de claim: solicitar código + formulario de verificación OTP (`ClaimEvent.tsx`, timer 15 min)

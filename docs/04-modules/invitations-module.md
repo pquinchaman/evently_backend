@@ -65,7 +65,7 @@ src/invitations/
 1. El endpoint usa `JwtAuthGuard`.
 2. Se recibe `eventId` y el payload HTTP del grupo.
 3. El handler valida que el evento exista.
-4. El handler valida que el evento pertenezca al usuario autenticado.
+4. El handler valida que el usuario tiene acceso: primero comprueba `event.workspaceId === user.workspaceId`; si no coincide, verifica que exista un registro activo en `event_collaborators` para ese usuario y evento (`deletedAt IS NULL`). Si ninguna condición se cumple, lanza `ForbiddenException`.
 5. `InvitationCodeService` genera un código de invitación único.
 6. Se crea `InvitationGroup`.
 7. Se crea el guest contacto del grupo (`isGroupContact: true`) con los datos de `primaryGuest` del request.
@@ -75,10 +75,11 @@ src/invitations/
 ### Find invitation groups
 
 1. El endpoint usa `JwtAuthGuard`.
-2. Se recibe `eventId`.
-3. El handler valida que el evento exista y pertenezca al usuario autenticado.
-4. Se retornan los grupos activos (`archivedAt IS NULL`) con relaciones `guests` y `rsvp` cargadas.
-5. Orden: fecha de creación descendente.
+2. Se recibe `eventId` y `userId` del usuario autenticado.
+3. El handler valida que el evento exista.
+4. El handler valida que el usuario tiene acceso: primero comprueba `event.workspaceId === user.workspaceId`; si no coincide, verifica membresía activa en `event_collaborators`. Si ninguna condición se cumple, lanza `ForbiddenException`.
+5. Se retornan los grupos activos (`archivedAt IS NULL`) con relaciones `guests` y `rsvp` cargadas.
+6. Orden: fecha de creación descendente.
 
 ### Add guest to group
 
@@ -100,7 +101,7 @@ src/invitations/
 ## Reglas de negocio activas
 
 1. El acceso es autenticado mediante JWT.
-2. Solo el propietario del evento puede crear, listar o editar invitation groups y guests.
+2. Pueden crear y listar invitation groups: el propietario del workspace del evento **o** cualquier colaborador activo del evento (`event_collaborators.deleted_at IS NULL`). La edición de grupos y guests sigue validando ownership a través de la cadena de entidades.
 3. No se puede crear un invitation group para un evento inexistente.
 4. El payload requiere `primaryGuest.fullName`.
 5. `primaryGuest.ageGroup` es opcional y por defecto se resuelve como `adult`.
@@ -137,7 +138,7 @@ src/invitations/
 ## Convenciones aplicadas
 
 - Command handler específico para caso de uso compuesto, no CRUD genérico.
-- Declaración local de entidades en el módulo: `EventEntity`, `InvitationGroupEntity`, `GuestEntity`, `RsvpEntity`.
+- Declaración local de entidades en el módulo: `EventCollaboratorEntity`, `EventEntity`, `InvitationGroupEntity`, `GuestEntity`, `RsvpEntity`.
 - Serialización HTTP mediante `ResourceSerializer`.
 - Construcción del agregado inicial dentro de una transacción TypeORM.
 - Operaciones que afectan múltiples entidades de forma atómica (promote, create group) usan `DataSource.transaction()` directamente y no extienden los handlers base abstractos.

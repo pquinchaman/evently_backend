@@ -16,6 +16,7 @@ import { AssignEventToMemberHandler } from './commands/assign-event-to-member/as
 
 // Queries
 import { FindEventCollaboratorsHandler } from './queries/find-event-collaborators/find-event-collaborators.handler';
+import { FindInvitationByTokenHandler } from './queries/find-invitation-by-token/find-invitation-by-token.handler';
 
 // Listeners
 import { CollaboratorInvitedNotificationListener } from './listeners/collaborator-invited-notification.listener';
@@ -26,6 +27,7 @@ import { AcceptEventCollaborationController } from './http/controllers/accept-ev
 import { RejectEventCollaborationController } from './http/controllers/reject-event-collaboration.controller';
 import { EventCollaboratorsController } from './http/controllers/event-collaborators.controller';
 import { AssignEventToMemberController } from './http/controllers/assign-event-to-member.controller';
+import { GetInvitationPreviewController } from './http/controllers/get-invitation-preview.controller';
 
 // Shared
 import { EventAccessService } from '../shared/security/services/event-access.service';
@@ -40,7 +42,7 @@ const CommandHandlers = [
     RemoveEventCollaboratorHandler,
     AssignEventToMemberHandler,
 ];
-const QueryHandlers = [FindEventCollaboratorsHandler];
+const QueryHandlers = [FindEventCollaboratorsHandler, FindInvitationByTokenHandler];
 const Listeners = [CollaboratorInvitedNotificationListener];
 const HttpControllers = [
     InviteEventCollaboratorController,
@@ -48,6 +50,7 @@ const HttpControllers = [
     RejectEventCollaborationController,
     EventCollaboratorsController,
     AssignEventToMemberController,
+    GetInvitationPreviewController,
 ];
 
 @Module({

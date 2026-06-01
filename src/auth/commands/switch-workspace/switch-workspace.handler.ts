@@ -29,7 +29,7 @@ export class SwitchWorkspaceHandler implements ICommandHandler<SwitchWorkspaceCo
 
         const workspace = await this.workspaceRepository.findOne({
             where: { id: targetWorkspaceId },
-            select: { id: true, ownerId: true },
+            select: { id: true, ownerId: true, type: true },
         });
 
         if (!workspace) {
@@ -92,7 +92,13 @@ export class SwitchWorkspaceHandler implements ICommandHandler<SwitchWorkspaceCo
             const accessExpiresIn = process.env.JWT_ACCESS_EXPIRES_IN || '8h';
             const expiresInSeconds = this.parseExpirationToSeconds(accessExpiresIn);
 
-            return { accessToken, refreshToken: newRefreshToken, expiresIn: expiresInSeconds };
+            return {
+                accessToken,
+                refreshToken: newRefreshToken,
+                expiresIn: expiresInSeconds,
+                workspaceId: targetWorkspaceId,
+                workspaceType: workspace.type,
+            };
         });
     }
 

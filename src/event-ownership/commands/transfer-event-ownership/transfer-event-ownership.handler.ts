@@ -73,9 +73,6 @@ export class TransferEventOwnershipHandler extends UpdateEntityHandler<
 
         await this.eventAccess.authorize(payload.actorUserId, event, EventAction.TRANSFER_OWNERSHIP);
 
-        if (payload.actorUserId === payload.newOwnerId) {
-            throw new BadRequestException('El nuevo dueño debe ser un usuario distinto al actual.');
-        }
     }
 
     protected override async resolveUpdateContext(
@@ -83,16 +80,20 @@ export class TransferEventOwnershipHandler extends UpdateEntityHandler<
         payload: TransferEventOwnershipCommandPayload,
     ): Promise<TransferContext> {
         const newOwner = await this.userRepository.findOne({
-            where: { id: payload.newOwnerId },
+            where: { email: payload.recipientEmail },
             select: { id: true, email: true, fullName: true },
         });
 
         if (!newOwner) {
-            throw new NotFoundException(`Usuario con id "${payload.newOwnerId}" no encontrado`);
+            throw new NotFoundException(`No existe un usuario registrado con el email "${payload.recipientEmail}"`);
+        }
+
+        if (newOwner.id === payload.actorUserId) {
+            throw new BadRequestException('El nuevo dueño debe ser un usuario distinto al actual.');
         }
 
         const newOwnerWorkspace = await this.workspaceRepository.findOne({
-            where: { ownerId: payload.newOwnerId, type: WorkspaceType.PERSONAL },
+            where: { ownerId: newOwner.id, type: WorkspaceType.PERSONAL },
             select: { id: true },
         });
 

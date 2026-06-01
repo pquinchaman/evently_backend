@@ -5,6 +5,19 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [5.3.1] - 2026-06-01
+
+Corrección de autorización en el módulo de invitaciones: los co-organizadores ahora pueden ver y crear grupos de invitación.
+
+### Corregido
+
+- **`FindInvitationGroupsHandler`** — el guard de acceso solo verificaba `event.workspaceId === user.workspaceId`, bloqueando a cualquier colaborador de otro workspace con 403. Ahora, si el workspace no coincide, se consulta `event_collaborators` para verificar si el usuario es colaborador activo (`deletedAt IS NULL`) del evento antes de lanzar `ForbiddenException`.
+- **`CreateInvitationGroupHandler`** — mismo problema en `ensureCanCreate`. Ahora también verifica membresía en `event_collaborators` como fallback cuando el workspace no coincide.
+- **`FindInvitationGroupsQuery`** — agregado campo `userId` al payload para habilitar la verificación de colaborador en el handler.
+- **`InvitationsModule`** — registrado `EventCollaboratorEntity` en `TypeOrmModule.forFeature` para que el repositorio esté disponible en los handlers del módulo.
+
+---
+
 ## [5.3.0] - 2026-05-30
 
 Fase 2 — Continuación: portal de cliente, dashboard de workspace, asignación directa de colaboradores y refactor de seguridad.

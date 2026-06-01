@@ -83,7 +83,7 @@ export class LoginHandler implements ICommandHandler<LoginCommand> {
         // Obtener workspace personal del usuario
         const workspace = await this.workspaceRepository.findOne({
             where: { ownerId: user.id, type: WorkspaceType.PERSONAL },
-            select: { id: true },
+            select: { id: true, type: true },
         });
 
         if (!workspace) {
@@ -107,6 +107,8 @@ export class LoginHandler implements ICommandHandler<LoginCommand> {
             accessToken,
             refreshToken,
             expiresIn: expiresInSeconds,
+            workspaceId: workspace.id,
+            workspaceType: workspace.type,
         };
     }
 

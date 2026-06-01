@@ -140,12 +140,21 @@ export class RefreshTokenHandler implements ICommandHandler<RefreshTokenCommand>
 
             // Resolver workspace activo: usar el del switch si existe, si no el personal
             let workspaceId: string;
+            let workspaceType: 'personal' | 'team';
             if (session.workspaceId) {
-                workspaceId = session.workspaceId;
+                const activeWorkspace = await this.workspaceRepository.findOne({
+                    where: { id: session.workspaceId },
+                    select: { id: true, type: true },
+                });
+                if (!activeWorkspace) {
+                    throw new UnauthorizedException('Workspace no encontrado');
+                }
+                workspaceId = activeWorkspace.id;
+                workspaceType = activeWorkspace.type;
             } else {
                 const personalWorkspace = await this.workspaceRepository.findOne({
                     where: { ownerId: session.user.id, type: WorkspaceType.PERSONAL },
-                    select: { id: true },
+                    select: { id: true, type: true },
                 });
 
                 if (!personalWorkspace) {
@@ -153,6 +162,7 @@ export class RefreshTokenHandler implements ICommandHandler<RefreshTokenCommand>
                 }
 
                 workspaceId = personalWorkspace.id;
+                workspaceType = personalWorkspace.type;
             }
 
             // Generar nuevo access token
@@ -172,6 +182,8 @@ export class RefreshTokenHandler implements ICommandHandler<RefreshTokenCommand>
                 accessToken,
                 refreshToken: newRefreshToken,
                 expiresIn: expiresInSeconds,
+                workspaceId,
+                workspaceType,
             };
         });
     }

@@ -19,7 +19,7 @@ export class TransferEventOwnershipController {
         await this.commandBus.execute(
             new TransferEventOwnershipCommand({
                 eventId,
-                newOwnerId: dto.newOwnerId,
+                recipientEmail: dto.recipientEmail,
                 actorUserId: user.userId,
                 actorWorkspaceId: user.workspaceId,
             }),

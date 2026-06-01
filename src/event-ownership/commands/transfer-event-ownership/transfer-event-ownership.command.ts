@@ -1,6 +1,6 @@
 export interface TransferEventOwnershipCommandPayload {
     eventId: string;
-    newOwnerId: string;
+    recipientEmail: string;
     actorUserId: string;
     actorWorkspaceId: string;
 }

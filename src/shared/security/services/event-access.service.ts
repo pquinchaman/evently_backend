@@ -20,16 +20,6 @@ export class EventAccessService {
     ) {}
 
     /**
-     * Fase 0 (B2C): verifica que el workspaceId del JWT coincida con el del evento.
-     * Síncrono, sin consultas a DB — usar cuando el contexto de workspace ya está resuelto.
-     */
-    requireSameWorkspace(userWorkspaceId: string, eventWorkspaceId: string): void {
-        if (userWorkspaceId !== eventWorkspaceId) {
-            throw new ForbiddenException('No tienes permiso para acceder a este evento');
-        }
-    }
-
-    /**
      * Fase 1+ (jerarquía completa): evalúa en orden —
      *   1. ¿Es owner del workspace?         → puede todo
      *   2. ¿Tiene rol en el workspace?      → permisos según WorkspaceMemberRole

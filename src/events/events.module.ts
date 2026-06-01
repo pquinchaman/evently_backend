@@ -27,6 +27,7 @@ import { GenerateClientPortalTokenController } from './http/controllers/generate
 
 // Services
 import { EventSlugService } from './services/event-slug.service';
+import { EventRoleService } from './services/event-role.service';
 import { ResourceSerializer } from '../shared/http';
 import { EventAccessService } from '../shared/security/services/event-access.service';
 
@@ -52,7 +53,7 @@ const Controllers = [
     ArchiveEventController,
     GenerateClientPortalTokenController,
 ];
-const Services = [EventSlugService, ResourceSerializer, EventAccessService];
+const Services = [EventSlugService, EventRoleService, ResourceSerializer, EventAccessService];
 const Resolvers = [EventSchedulePayloadResolver];
 
 @Module({

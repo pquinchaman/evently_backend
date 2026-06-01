@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { CommandHandler, EventBus, ICommandHandler } from '@nestjs/cqrs';
 import { DataSource, EntityManager } from 'typeorm';
+import { EventCollaboratorEntity } from '../../../domain/entities/event-collaborator.entity';
 import { EventEntity } from '../../../domain/entities/event.entity';
 import { GuestEntity } from '../../../domain/entities/guest.entity';
 import { InvitationGroupEntity } from '../../../domain/entities/invitation-group.entity';
@@ -136,16 +137,11 @@ export class CreateInvitationGroupHandler
         return result;
     }
 
-    /**
-     * Valida que el evento exista y pertenezca al usuario autenticado.
-     */
     private async ensureCanCreate(
         payload: CreateInvitationGroupCommandPayload,
         entityManager: EntityManager,
     ): Promise<void> {
-        const repository = entityManager.getRepository(EventEntity);
-
-        const event = await repository.findOne({
+        const event = await entityManager.getRepository(EventEntity).findOne({
             where: { id: payload.eventId },
         });
 
@@ -155,7 +151,14 @@ export class CreateInvitationGroupHandler
             );
         }
 
-        if (event.workspaceId !== payload.workspaceId) {
+        const isOwner = event.workspaceId === payload.workspaceId;
+        if (isOwner) return;
+
+        const isCollaborator = await entityManager
+            .getRepository(EventCollaboratorEntity)
+            .existsBy({ eventId: payload.eventId, userId: payload.actorUserId, deletedAt: null });
+
+        if (!isCollaborator) {
             throw new ForbiddenException(
                 'You can only create invitation groups for your own events',
             );

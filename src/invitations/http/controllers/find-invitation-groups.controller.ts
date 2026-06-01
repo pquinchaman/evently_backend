@@ -35,6 +35,7 @@ export class FindInvitationGroupsController {
             new FindInvitationGroupsQuery({
                 eventId,
                 workspaceId: user.workspaceId,
+                userId: user.userId,
             }),
         );
 
