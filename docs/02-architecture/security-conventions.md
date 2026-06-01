@@ -112,6 +112,47 @@ Verificación síncrona: compara `userId` con `workspace.ownerId`.
 
 ---
 
+---
+
+### WorkspaceCapabilitiesPolicy
+
+Policy estática (`shared/security/policies/workspace-capabilities.policy.ts`) que deriva un objeto `WorkspaceCapabilities` a partir del `WorkspaceMemberRole` del usuario en ese workspace.
+
+```typescript
+interface WorkspaceCapabilities {
+    canManageMembers: boolean;  // owner + admin
+    canManageBilling: boolean;  // owner only
+    canManageRoles:   boolean;  // owner only
+    canInviteGuests:  boolean;  // owner + admin (alias de canManageMembers hoy)
+}
+```
+
+Reutiliza `WorkspacePermissionPolicy.memberCan()` para las acciones ya modeladas. Billing y roles son owner-only y se computan directamente por comparación de rol.
+
+### WorkspaceCapabilitiesService
+
+Servicio inyectable (`workspaces/services/workspace-capabilities.service.ts`) que envuelve la policy y maneja el caso de workspaces personales.
+
+```typescript
+forUser(workspace: WorkspaceEntity, userId: string): WorkspaceCapabilities
+```
+
+- Si `workspace.type === PERSONAL` → retorna `NO_CAPABILITIES` (objeto constante, sin allocate).
+- Si el usuario no es miembro → `role = null` → la policy retorna todo en `false`.
+- Requiere que la relación `members` esté cargada en la entidad.
+
+**Uso típico (controlador):**
+
+```typescript
+const items = workspaces.map((ws) => ({
+    ...ws,
+    capabilities: this.capabilitiesService.forUser(ws, user.userId),
+}));
+return this.serializer.serializeCollection(items, WorkspaceResponseDto);
+```
+
+---
+
 ## Cuándo usar cada método
 
 | Situación | Método |

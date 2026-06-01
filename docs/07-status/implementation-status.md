@@ -5,7 +5,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 ## Estado general
 
 - Auth: implementado (registro crea workspace personal; JWT incluye `workspaceId`)
-- Workspaces: Fase 0 implementada (modelo de datos, entidades, servicios de autorización, integración en auth; sin endpoints HTTP propios aún)
+- Workspaces: implementado (modelo de datos, entidades, servicios de autorización, integración en auth; endpoints HTTP de gestión de workspace, miembros e invitaciones; capabilities por usuario en `GET /workspaces/mine`)
 - Events: implementado (CRUD + estados del ciclo de vida + scheduling con timezone + filtros status/period; ownership vía `workspace_id`)
 - Invitations: implementado (creación, listado y edición de invitation groups y guests)
 - RSVP: implementado (overview con conteos, detalle por evento, registro de asistencia del organizador)
@@ -51,6 +51,17 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 - `GET /api/public/invite/:invitationCode` - Consulta de invitación pública por código único; valida evento publicado y RSVP habilitado (200 envelope)
 - `POST /api/public/invite/:invitationCode/rsvp` - Confirmación o rechazo de asistencia desde el flujo del invitado; upsert de RsvpEntity y actualización de isAttending por guest (200 envelope)
 
+### Workspaces
+
+- `GET /api/workspaces/mine` — lista todos los workspaces del usuario autenticado; cada item incluye `capabilities` con permisos efectivos del usuario en ese workspace (200 envelope)
+- `POST /api/workspaces` — crear workspace de equipo (201 envelope)
+- `PATCH /api/workspaces/:id` — actualizar nombre/datos del workspace (200 envelope)
+- `GET /api/workspaces/:id/members` — listar miembros del workspace con estado (active/pending) (200 envelope)
+- `POST /api/workspaces/:id/members/invite` — invitar miembro por email con rol (201 envelope)
+- `PATCH /api/workspaces/:id/members/:memberId/role` — actualizar rol de un miembro (200 envelope)
+- `DELETE /api/workspaces/:id/members/:memberId` — remover miembro o cancelar invitación (204 no-content)
+- `GET /api/workspaces/:id/dashboard` — resumen ejecutivo del workspace con conteo de eventos, próximos eventos y RSVPs (200 envelope)
+
 ### Activity Timeline
 
 - `GET /api/events/:eventId/timeline` - Bitácora cronológica de actividad del evento. Paginado por cursor opaco (`?cursor=...&limit=20`, max `100`), orden `created_at DESC, id DESC`. Sólo el `ownerId` del evento puede leerlo (404/403). Cursor inválido → primera página (200 envelope)
@@ -60,6 +71,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 - Autenticación JWT con `JwtAuthGuard`
 - CQRS con commands y queries separados por módulo
 - **Control de acceso RBAC estático**: `EventAccessService` y `WorkspaceAccessService` exponen `authorize(params)` y `can(params)` con payload object (`EventAccessParams`, `WorkspaceAccessParams`). Las políticas de permisos (`EventPermissionPolicy`, `WorkspacePermissionPolicy`) usan matrices `Record<Role, Action[]>` en lugar de switch/case. Ver ADR-009 para el modelo completo y la hoja de ruta hacia RBAC dinámico.
+- **Capabilities por workspace**: `WorkspaceCapabilitiesPolicy` deriva `WorkspaceCapabilities` del `WorkspaceMemberRole`. `WorkspaceCapabilitiesService` short-circuits en workspaces personales (`NO_CAPABILITIES`) y delega a la policy. Expuesto en `GET /workspaces/mine` para que el frontend adapte la UI sin lógica de rol.
 - Respuestas HTTP con dos políticas:
   - **Envelope** (por defecto): `ApiSuccessResponse` con data, message, timestamp
   - **No Content**: 204 sin body para comandos sin representación

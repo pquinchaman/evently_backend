@@ -5,6 +5,30 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [5.4.0] - 2026-06-01
+
+Workspaces: endpoints HTTP propios y capabilities por usuario en `GET /workspaces/mine`.
+
+### Agregado
+
+- **`GET /workspaces/mine`** — endpoint autenticado que retorna todos los workspaces del usuario. Cada workspace incluye ahora el campo `capabilities` con los permisos efectivos del usuario autenticado en ese workspace (`canManageMembers`, `canManageBilling`, `canManageRoles`, `canInviteGuests`).
+- **`WorkspaceCapabilitiesPolicy`** (`shared/security/policies/workspace-capabilities.policy.ts`) — policy estática que deriva `WorkspaceCapabilities` a partir del `WorkspaceMemberRole`. Reutiliza `WorkspacePermissionPolicy` para acciones existentes; owner-only para billing y roles.
+- **`WorkspaceCapabilitiesService`** (`workspaces/services/workspace-capabilities.service.ts`) — servicio inyectable que calcula `WorkspaceCapabilities` por usuario. Short-circuit para workspaces personales (`type === PERSONAL` → `NO_CAPABILITIES`).
+- **`WorkspaceCapabilitiesDto`** — DTO de respuesta HTTP con `@Expose()` en los cuatro campos de capabilities.
+
+### Cambiado
+
+- **`FindMyWorkspacesHandler`** — restaurado al patrón base `FindManyEntityHandler`; carga la relación `members: true` mediante `buildDefaultRelations()` para que el controlador pueda calcular capabilities sin una segunda consulta.
+- **`WorkspaceResponseDto`** — campo `capabilities: WorkspaceCapabilitiesDto` agregado con `@Expose()` y `@Type(() => WorkspaceCapabilitiesDto)`.
+- **`GetMyWorkspacesController`** — inyecta `WorkspaceCapabilitiesService`; enriquece cada workspace antes de serializar, preservando `excludeExtraneousValues` del `ResourceSerializer`.
+
+### Documentación
+
+- **`implementation-status.md`** — estado de Workspaces actualizado: de "Fase 0 sin endpoints HTTP" a endpoints documentados + capabilities.
+- **`security-conventions.md`** — sección nueva para `WorkspaceCapabilitiesPolicy` y `WorkspaceCapabilitiesService`.
+
+---
+
 ## [5.3.2] - 2026-06-01
 
 Refactor del módulo de seguridad: payload object en servicios de acceso y matriz de permisos en policies.

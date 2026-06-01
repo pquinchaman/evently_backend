@@ -24,6 +24,7 @@ import {
 
 // Shared
 import { WorkspaceAccessService } from '../shared/security/services/workspace-access.service';
+import { WorkspaceCapabilitiesService } from './services/workspace-capabilities.service';
 import { ResourceSerializer } from '../shared/http/serializers/resource.serializer';
 
 const CommandHandlers = [CreateWorkspaceHandler, UpdateWorkspaceHandler];
@@ -43,7 +44,7 @@ const HttpControllers = [
         TypeOrmModule.forFeature([WorkspaceEntity]),
     ],
     controllers: HttpControllers,
-    providers: [...CommandHandlers, ...QueryHandlers, WorkspaceAccessService, ResourceSerializer],
+    providers: [...CommandHandlers, ...QueryHandlers, WorkspaceAccessService, WorkspaceCapabilitiesService, ResourceSerializer],
     exports: [...CommandHandlers, ...QueryHandlers],
 })
 export class WorkspacesModule {}

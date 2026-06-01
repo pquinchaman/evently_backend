@@ -1,4 +1,5 @@
-import { Expose, Transform } from 'class-transformer';
+import { Expose, Transform, Type } from 'class-transformer';
+import { WorkspaceCapabilitiesDto } from './workspace-capabilities.response.dto';
 
 export class WorkspaceResponseDto {
     @Expose()
@@ -29,4 +30,8 @@ export class WorkspaceResponseDto {
     @Expose()
     @Transform(({ value }) => (value instanceof Date ? value.toISOString() : value))
     updatedAt: string;
+
+    @Expose()
+    @Type(() => WorkspaceCapabilitiesDto)
+    capabilities: WorkspaceCapabilitiesDto;
 }
