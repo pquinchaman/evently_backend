@@ -1,6 +1,5 @@
 import {
     BadRequestException,
-    ForbiddenException,
     Injectable,
     NotFoundException,
 } from '@nestjs/common';
@@ -16,7 +15,10 @@ import { EventActivityAction } from '../../../domain/enums/event-activity-action
 import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
 import { UpdateGuestCommand, UpdateGuestCommandPayload } from './update-guest.command';
 import { GUEST_TRACKABLE_FIELDS } from '../../constants/guest-trackable-fields';
+import { EventAccessService } from '../../../shared/security/services/event-access.service';
+import { EventAction } from '../../../shared/security/enums/event-action.enum';
 import { resolveRepository } from '../../../shared/utils/repository.utils';
+
 @Injectable()
 @CommandHandler(UpdateGuestCommand)
 export class UpdateGuestHandler
@@ -31,6 +33,7 @@ export class UpdateGuestHandler
         @InjectRepository(GuestEntity)
         protected readonly repository: Repository<GuestEntity>,
         private readonly eventBus: EventBus,
+        private readonly eventAccess: EventAccessService,
     ) {
         super(repository);
     }
@@ -57,9 +60,7 @@ export class UpdateGuestHandler
         payload: UpdateGuestCommandPayload,
         _entityManager?: EntityManager,
     ): Promise<void> {
-        if (existingEntity.invitationGroup.event.workspaceId !== payload.workspaceId) {
-            throw new ForbiddenException('You can only update guests of your own events');
-        }
+        await this.eventAccess.authorize({ userId: payload.actorUserId, event: existingEntity.invitationGroup.event, action: EventAction.MANAGE_GUESTS, activeWorkspaceId: payload.workspaceId });
 
         if (existingEntity.isGroupContact) {
             const resultEmail = payload.email !== undefined ? payload.email : existingEntity.email;

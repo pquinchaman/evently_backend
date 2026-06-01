@@ -5,6 +5,27 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [5.3.2] - 2026-06-01
+
+Refactor del módulo de seguridad: payload object en servicios de acceso y matriz de permisos en policies.
+
+### Cambiado
+
+- **`EventAccessService`** — `authorize()` y `can()` ahora reciben un único objeto `EventAccessParams { userId, event, action, activeWorkspaceId? }` en lugar de parámetros posicionales. Idem `WorkspaceAccessService` con `WorkspaceAccessParams { userId, workspace, action }`. Las interfaces `EventRef`, `EventAccessParams`, `WorkspaceRef` y `WorkspaceAccessParams` se exportan desde sus respectivos servicios.
+- **`EventPermissionPolicy`** — el `switch/case` fue reemplazado por dos matrices `Record<Role, EventAction[]>` (`WORKSPACE_MEMBER_EVENT_PERMISSIONS` y `EVENT_COLLABORATOR_PERMISSIONS`). Agregar un rol o una acción es una modificación de una línea; TypeScript garantiza exhaustividad.
+- **`WorkspacePermissionPolicy`** — ídem con `WORKSPACE_MEMBER_PERMISSIONS`.
+- **22 callers** actualizados al nuevo payload object (`EventAccessService`: 18, `WorkspaceAccessService`: 4).
+
+### Corregido
+
+- **`FindInvitationGroupsHandler`** — `workspaceId` no se desestructuraba del payload de la query, por lo que se pasaba `undefined` al servicio de acceso. El check `!activeWorkspaceId` evaluaba como `true` siempre, forzando la verificación solo contra workspace membership y nunca contra `event_collaborators` para colaboradores cross-workspace.
+
+### Documentación
+
+- **ADR-009** (`docs/02-architecture/adr/ADR-009-rbac-permission-model.md`) — documenta el modelo RBAC estático con matriz, instrucciones para extenderlo, y las dos señales concretas que indican cuándo migrar a RBAC dinámico (B2B con permisos por workspace, o roles custom).
+
+---
+
 ## [5.3.1] - 2026-06-01
 
 Corrección de autorización en el módulo de invitaciones: los co-organizadores ahora pueden ver y crear grupos de invitación.

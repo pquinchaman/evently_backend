@@ -71,7 +71,7 @@ export class TransferEventOwnershipHandler extends UpdateEntityHandler<
             });
         }
 
-        await this.eventAccess.authorize(payload.actorUserId, event, EventAction.TRANSFER_OWNERSHIP);
+        await this.eventAccess.authorize({ userId: payload.actorUserId, event, action: EventAction.TRANSFER_OWNERSHIP });
 
     }
 

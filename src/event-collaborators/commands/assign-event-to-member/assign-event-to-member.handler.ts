@@ -51,7 +51,7 @@ export class AssignEventToMemberHandler implements ICommandHandler<AssignEventTo
             throw new NotFoundException(`Evento con id "${eventId}" no encontrado`);
         }
 
-        await this.eventAccess.authorize(actorUserId, event, EventAction.INVITE_COLLABORATOR);
+        await this.eventAccess.authorize({ userId: actorUserId, event, action: EventAction.INVITE_COLLABORATOR });
 
         const member = await this.memberRepository.findOne({
             where: { id: memberId, workspaceId: event.workspaceId },

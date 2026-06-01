@@ -7,9 +7,16 @@ import { WorkspaceEntity } from '../../../domain/entities/workspace.entity';
 import { WorkspaceMemberEntity } from '../../../domain/entities/workspace-member.entity';
 import { EventCollaboratorEntity } from '../../../domain/entities/event-collaborator.entity';
 
-interface EventRef {
+export interface EventRef {
     id: string;
     workspaceId: string;
+}
+
+export interface EventAccessParams {
+    userId: string;
+    event: EventRef;
+    action: EventAction;
+    activeWorkspaceId?: string;
 }
 
 @Injectable()
@@ -19,37 +26,31 @@ export class EventAccessService {
         private readonly dataSource: DataSource,
     ) {}
 
-    /**
-     * Fase 1+ (jerarquía completa): evalúa en orden —
-     *   1. ¿Es owner del workspace?         → puede todo
-     *   2. ¿Tiene rol en el workspace?      → permisos según WorkspaceMemberRole
-     *   3. ¿Tiene rol en el evento?         → permisos según EventCollaboratorRole
-     *   4. Ninguno                          → ForbiddenException
-     */
-    async authorize(userId: string, event: EventRef, action: EventAction): Promise<void> {
-        const allowed = await this.can(userId, event, action);
+    async authorize(params: EventAccessParams): Promise<void> {
+        const allowed = await this.can(params);
         if (!allowed) {
             throw new ForbiddenException(
-                `No tienes permiso para realizar la acción '${action}' sobre este evento`,
+                `No tienes permiso para realizar la acción '${params.action}' sobre este evento`,
             );
         }
     }
 
-    async can(userId: string, event: EventRef, action: EventAction): Promise<boolean> {
-        const workspace = await this.dataSource
-            .getRepository(WorkspaceEntity)
-            .findOne({ where: { id: event.workspaceId }, select: { ownerId: true } });
+    async can(params: EventAccessParams): Promise<boolean> {
+        const { userId, event, action, activeWorkspaceId } = params;
+        const workspaceContextMatches = !activeWorkspaceId || activeWorkspaceId === event.workspaceId;
 
-        if (workspace?.ownerId === userId) {
-            return true;
-        }
+        if (workspaceContextMatches) {
+            const workspace = await this.dataSource
+                .getRepository(WorkspaceEntity)
+                .findOne({ where: { id: event.workspaceId }, select: { ownerId: true } });
 
-        const member = await this.dataSource
-            .getRepository(WorkspaceMemberEntity)
-            .findOne({ where: { workspaceId: event.workspaceId, userId }, select: { role: true } });
+            if (workspace?.ownerId === userId) return true;
 
-        if (member && EventPermissionPolicy.workspaceMemberCan(member.role, action)) {
-            return true;
+            const member = await this.dataSource
+                .getRepository(WorkspaceMemberEntity)
+                .findOne({ where: { workspaceId: event.workspaceId, userId }, select: { role: true } });
+
+            if (member && EventPermissionPolicy.workspaceMemberCan(member.role, action)) return true;
         }
 
         const collaborator = await this.dataSource

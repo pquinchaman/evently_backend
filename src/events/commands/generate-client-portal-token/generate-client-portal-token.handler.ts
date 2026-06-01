@@ -41,7 +41,7 @@ export class GenerateClientPortalTokenHandler
             throw new NotFoundException(`Evento con id "${eventId}" no encontrado`);
         }
 
-        await this.eventAccess.authorize(actorUserId, event, EventAction.SHARE_EVENT);
+        await this.eventAccess.authorize({ userId: actorUserId, event, action: EventAction.SHARE_EVENT });
 
         await this.tokenRepository.update(
             { eventId, revokedAt: IsNull() },

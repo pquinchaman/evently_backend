@@ -63,7 +63,7 @@ export class InviteWorkspaceMemberHandler extends CreateEntityHandler<
             throw new NotFoundException('Workspace no encontrado');
         }
 
-        await this.workspaceAccess.authorize(payload.actorId, workspace, WorkspaceAction.MANAGE_MEMBERS);
+        await this.workspaceAccess.authorize({ userId: payload.actorId, workspace, action: WorkspaceAction.MANAGE_MEMBERS });
 
         const normalizedEmail = payload.invitedEmail.toLowerCase().trim();
 

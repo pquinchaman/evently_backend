@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CommandHandler, EventBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, EntityManager, IsNull, Repository } from 'typeorm';
@@ -9,6 +9,8 @@ import { UpdateEventActivityConfig } from '../../../domain/activity/update-event
 import { GuestEntity } from '../../../domain/entities/guest.entity';
 import { EventActivityAction } from '../../../domain/enums/event-activity-action.enum';
 import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
+import { EventAccessService } from '../../../shared/security/services/event-access.service';
+import { EventAction } from '../../../shared/security/enums/event-action.enum';
 import { resolveRepository } from '../../../shared/utils/repository.utils';
 import {
     ConfirmGuestAttendanceCommand,
@@ -31,6 +33,7 @@ export class ConfirmGuestAttendanceHandler
         @InjectRepository(GuestEntity)
         protected readonly repository: Repository<GuestEntity>,
         private readonly eventBus: EventBus,
+        private readonly eventAccess: EventAccessService,
     ) {
         super(repository);
     }
@@ -57,9 +60,7 @@ export class ConfirmGuestAttendanceHandler
         payload: ConfirmGuestAttendanceCommandPayload,
         _entityManager?: EntityManager,
     ): Promise<void> {
-        if (existingEntity.invitationGroup.event.workspaceId !== payload.workspaceId) {
-            throw new ForbiddenException('You can only update guests of your own events');
-        }
+        await this.eventAccess.authorize({ userId: payload.actorUserId, event: existingEntity.invitationGroup.event, action: EventAction.MANAGE_GUESTS, activeWorkspaceId: payload.workspaceId });
     }
 
     protected async buildEntityData(

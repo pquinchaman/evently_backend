@@ -50,7 +50,7 @@ export class ArchiveEventHandler
         payload: ArchiveEventCommandPayload,
         _entityManager?: EntityManager,
     ): Promise<void> {
-        await this.eventAccessService.authorize(payload.actorUserId, existingEntity, EventAction.ARCHIVE);
+        await this.eventAccessService.authorize({ userId: payload.actorUserId, event: existingEntity, action: EventAction.ARCHIVE, activeWorkspaceId: payload.workspaceId });
 
         const allowedStatuses = [EventStatus.DRAFT, EventStatus.PUBLISHED, EventStatus.CANCELLED];
         if (!allowedStatuses.includes(existingEntity.status)) {

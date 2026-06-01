@@ -57,11 +57,11 @@ export class InviteEventCollaboratorHandler extends CreateEntityHandler<
             throw new NotFoundException(`Evento con id "${payload.eventId}" no encontrado`);
         }
 
-        await this.eventAccess.authorize(
-            payload.actorUserId,
-            { id: event.id, workspaceId: event.workspaceId },
-            EventAction.INVITE_COLLABORATOR,
-        );
+        await this.eventAccess.authorize({
+            userId: payload.actorUserId,
+            event: { id: event.id, workspaceId: event.workspaceId },
+            action: EventAction.INVITE_COLLABORATOR,
+        });
 
         const invitationRepo = resolveRepository(this.invitationRepository, entityManager);
 

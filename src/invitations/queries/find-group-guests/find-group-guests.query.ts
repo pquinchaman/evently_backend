@@ -1,5 +1,6 @@
 export interface FindGroupGuestsQueryPayload {
     groupId: string;
+    userId: string;
     workspaceId: string;
 }
 

@@ -59,7 +59,7 @@ export class UpdateEventHandler
         payload: UpdateEventCommandPayload,
         _entityManager?: EntityManager,
     ): Promise<void> {
-        await this.eventAccessService.authorize(payload.updatedById, existingEntity, EventAction.EDIT);
+        await this.eventAccessService.authorize({ userId: payload.updatedById, event: existingEntity, action: EventAction.EDIT, activeWorkspaceId: payload.workspaceId });
     }
 
     protected async resolveUpdateContext(

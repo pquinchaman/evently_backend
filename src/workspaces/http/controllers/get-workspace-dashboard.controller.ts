@@ -26,7 +26,7 @@ export class GetWorkspaceDashboardController {
             throw new NotFoundException('Workspace no encontrado');
         }
 
-        await this.workspaceAccess.authorize(user.userId, workspace, WorkspaceAction.VIEW);
+        await this.workspaceAccess.authorize({ userId: user.userId, workspace, action: WorkspaceAction.VIEW });
 
         return this.queryBus.execute(new FindWorkspaceDashboardQuery(id));
     }

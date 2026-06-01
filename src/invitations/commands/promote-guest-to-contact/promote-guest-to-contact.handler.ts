@@ -1,15 +1,12 @@
-import {
-    BadRequestException,
-    ForbiddenException,
-    Injectable,
-    NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { DataSource, IsNull } from 'typeorm';
 import { GuestEntity } from '../../../domain/entities/guest.entity';
 import { EventActivityAction } from '../../../domain/enums/event-activity-action.enum';
 import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
 import { EventActivityLogService } from '../../../activity/services/event-activity-log.service';
+import { EventAccessService } from '../../../shared/security/services/event-access.service';
+import { EventAction } from '../../../shared/security/enums/event-action.enum';
 import {
     PromoteGuestToContactCommand,
     PromoteGuestToContactCommandPayload,
@@ -31,6 +28,7 @@ export class PromoteGuestToContactHandler
     constructor(
         private readonly dataSource: DataSource,
         private readonly activityLog: EventActivityLogService,
+        private readonly eventAccess: EventAccessService,
     ) {}
 
     async execute(command: PromoteGuestToContactCommand): Promise<GuestEntity> {
@@ -50,11 +48,7 @@ export class PromoteGuestToContactHandler
                 );
             }
 
-            if (guest.invitationGroup.event.workspaceId !== payload.workspaceId) {
-                throw new ForbiddenException(
-                    'You can only update guests of your own events',
-                );
-            }
+            await this.eventAccess.authorize({ userId: payload.actorUserId, event: guest.invitationGroup.event, action: EventAction.MANAGE_GUESTS, activeWorkspaceId: payload.workspaceId });
 
             if (guest.isGroupContact) {
                 return guest;

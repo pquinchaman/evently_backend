@@ -59,6 +59,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 
 - Autenticación JWT con `JwtAuthGuard`
 - CQRS con commands y queries separados por módulo
+- **Control de acceso RBAC estático**: `EventAccessService` y `WorkspaceAccessService` exponen `authorize(params)` y `can(params)` con payload object (`EventAccessParams`, `WorkspaceAccessParams`). Las políticas de permisos (`EventPermissionPolicy`, `WorkspacePermissionPolicy`) usan matrices `Record<Role, Action[]>` en lugar de switch/case. Ver ADR-009 para el modelo completo y la hoja de ruta hacia RBAC dinámico.
 - Respuestas HTTP con dos políticas:
   - **Envelope** (por defecto): `ApiSuccessResponse` con data, message, timestamp
   - **No Content**: 204 sin body para comandos sin representación

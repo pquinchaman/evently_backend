@@ -34,7 +34,7 @@ export class RemoveWorkspaceMemberHandler
             throw new NotFoundException('Workspace no encontrado');
         }
 
-        await this.workspaceAccess.authorize(actorId, workspace, WorkspaceAction.MANAGE_MEMBERS);
+        await this.workspaceAccess.authorize({ userId: actorId, workspace, action: WorkspaceAction.MANAGE_MEMBERS });
 
         const member = await this.memberRepository.findOne({
             where: { id: memberId, workspaceId },

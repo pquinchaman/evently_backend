@@ -1,13 +1,11 @@
-import {
-    ForbiddenException,
-    Injectable,
-    NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { GuestEntity } from '../../../domain/entities/guest.entity';
 import { InvitationGroupEntity } from '../../../domain/entities/invitation-group.entity';
+import { EventAccessService } from '../../../shared/security/services/event-access.service';
+import { EventAction } from '../../../shared/security/enums/event-action.enum';
 import { FindGroupGuestsQuery } from './find-group-guests.query';
 
 @Injectable()
@@ -20,10 +18,11 @@ export class FindGroupGuestsHandler
         private readonly invitationGroupRepository: Repository<InvitationGroupEntity>,
         @InjectRepository(GuestEntity)
         private readonly guestRepository: Repository<GuestEntity>,
+        private readonly eventAccess: EventAccessService,
     ) {}
 
     async execute(query: FindGroupGuestsQuery): Promise<GuestEntity[]> {
-        const { groupId, workspaceId } = query.payload;
+        const { groupId, userId, workspaceId } = query.payload;
 
         const group = await this.invitationGroupRepository.findOne({
             where: { id: groupId, archivedAt: null },
@@ -36,11 +35,7 @@ export class FindGroupGuestsHandler
             );
         }
 
-        if (group.event.workspaceId !== workspaceId) {
-            throw new ForbiddenException(
-                'You can only view guests of invitation groups for your own events',
-            );
-        }
+        await this.eventAccess.authorize({ userId, event: group.event, action: EventAction.VIEW, activeWorkspaceId: workspaceId });
 
         return this.guestRepository.find({
             where: {

@@ -1,12 +1,9 @@
-import {
-    ForbiddenException,
-    Injectable,
-    NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CommandHandler, EventBus, ICommandHandler } from '@nestjs/cqrs';
 import { DataSource, EntityManager } from 'typeorm';
-import { EventCollaboratorEntity } from '../../../domain/entities/event-collaborator.entity';
 import { EventEntity } from '../../../domain/entities/event.entity';
+import { EventAccessService } from '../../../shared/security/services/event-access.service';
+import { EventAction } from '../../../shared/security/enums/event-action.enum';
 import { GuestEntity } from '../../../domain/entities/guest.entity';
 import { InvitationGroupEntity } from '../../../domain/entities/invitation-group.entity';
 import { RsvpEntity } from '../../../domain/entities/rsvp.entity';
@@ -52,6 +49,7 @@ export class CreateInvitationGroupHandler
         private readonly invitationCodeService: InvitationCodeService,
         private readonly dataSource: DataSource,
         private readonly eventBus: EventBus,
+        private readonly eventAccess: EventAccessService,
     ) {}
 
     async execute(
@@ -146,23 +144,10 @@ export class CreateInvitationGroupHandler
         });
 
         if (!event) {
-            throw new NotFoundException(
-                `Event with id ${payload.eventId} not found`,
-            );
+            throw new NotFoundException(`Event with id ${payload.eventId} not found`);
         }
 
-        const isOwner = event.workspaceId === payload.workspaceId;
-        if (isOwner) return;
-
-        const isCollaborator = await entityManager
-            .getRepository(EventCollaboratorEntity)
-            .existsBy({ eventId: payload.eventId, userId: payload.actorUserId, deletedAt: null });
-
-        if (!isCollaborator) {
-            throw new ForbiddenException(
-                'You can only create invitation groups for your own events',
-            );
-        }
+        await this.eventAccess.authorize({ userId: payload.actorUserId, event, action: EventAction.MANAGE_GUESTS, activeWorkspaceId: payload.workspaceId });
     }
 
     /**

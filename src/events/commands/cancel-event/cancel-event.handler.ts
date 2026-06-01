@@ -50,7 +50,7 @@ export class CancelEventHandler
         payload: CancelEventCommandPayload,
         _entityManager?: EntityManager,
     ): Promise<void> {
-        await this.eventAccessService.authorize(payload.actorUserId, existingEntity, EventAction.CANCEL);
+        await this.eventAccessService.authorize({ userId: payload.actorUserId, event: existingEntity, action: EventAction.CANCEL, activeWorkspaceId: payload.workspaceId });
 
         if (existingEntity.status !== EventStatus.PUBLISHED) {
             throw new BadRequestException(

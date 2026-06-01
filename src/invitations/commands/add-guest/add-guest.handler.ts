@@ -1,8 +1,4 @@
-import {
-    ForbiddenException,
-    Injectable,
-    NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CommandHandler, EventBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, EntityManager, Repository } from 'typeorm';
@@ -16,6 +12,8 @@ import { InvitationGroupEntity } from '../../../domain/entities/invitation-group
 import { GuestAgeGroup } from '../../../domain/enums/guest-age-group.enum';
 import { EventActivityAction } from '../../../domain/enums/event-activity-action.enum';
 import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
+import { EventAccessService } from '../../../shared/security/services/event-access.service';
+import { EventAction } from '../../../shared/security/enums/event-action.enum';
 import { AddGuestCommand, AddGuestCommandPayload } from './add-guest.command';
 
 interface AddGuestCreationContext {
@@ -39,6 +37,7 @@ export class AddGuestHandler
         @InjectRepository(InvitationGroupEntity)
         private readonly invitationGroupRepository: Repository<InvitationGroupEntity>,
         private readonly eventBus: EventBus,
+        private readonly eventAccess: EventAccessService,
     ) {
         super(repository);
     }
@@ -60,11 +59,7 @@ export class AddGuestHandler
             );
         }
 
-        if (group.event.workspaceId !== payload.workspaceId) {
-            throw new ForbiddenException(
-                'You can only add guests to invitation groups of your own events',
-            );
-        }
+        await this.eventAccess.authorize({ userId: payload.actorUserId, event: group.event, action: EventAction.MANAGE_GUESTS, activeWorkspaceId: payload.workspaceId });
     }
 
     protected async resolveCreationContext(

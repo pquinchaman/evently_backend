@@ -40,7 +40,7 @@ export class FindOneEventController {
 
         if (!event) throw new NotFoundException(`Event ${id} not found`);
 
-        await this.eventAccessService.authorize(user.userId, event, EventAction.VIEW);
+        await this.eventAccessService.authorize({ userId: user.userId, event, action: EventAction.VIEW, activeWorkspaceId: user.workspaceId });
 
         const viewerRole = await this.eventRoleService.resolveViewerRole(user.userId, event);
 

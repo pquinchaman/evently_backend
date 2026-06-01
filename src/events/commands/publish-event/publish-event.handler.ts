@@ -50,7 +50,7 @@ export class PublishEventHandler
         payload: PublishEventCommandPayload,
         _entityManager?: EntityManager,
     ): Promise<void> {
-        await this.eventAccessService.authorize(payload.actorUserId, existingEntity, EventAction.PUBLISH);
+        await this.eventAccessService.authorize({ userId: payload.actorUserId, event: existingEntity, action: EventAction.PUBLISH, activeWorkspaceId: payload.workspaceId });
 
         if (existingEntity.status !== EventStatus.DRAFT) {
             throw new BadRequestException(

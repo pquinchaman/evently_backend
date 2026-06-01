@@ -1,9 +1,4 @@
-import {
-    BadRequestException,
-    ForbiddenException,
-    Injectable,
-    NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { CommandHandler, EventBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DeepPartial, EntityManager } from 'typeorm';
@@ -21,6 +16,9 @@ import {
 } from './update-invitation-group.command';
 import { INVITATION_GROUP_TRACKABLE_FIELDS } from '../../constants/invitation-group-trackable-fields';
 import { resolveRepository } from '../../../shared/utils/repository.utils';
+import { EventAccessService } from '../../../shared/security/services/event-access.service';
+import { EventAction } from '../../../shared/security/enums/event-action.enum';
+
 @Injectable()
 @CommandHandler(UpdateInvitationGroupCommand)
 export class UpdateInvitationGroupHandler
@@ -35,6 +33,7 @@ export class UpdateInvitationGroupHandler
         @InjectRepository(InvitationGroupEntity)
         protected readonly repository: Repository<InvitationGroupEntity>,
         private readonly eventBus: EventBus,
+        private readonly eventAccess: EventAccessService,
     ) {
         super(repository);
     }
@@ -61,9 +60,7 @@ export class UpdateInvitationGroupHandler
         payload: UpdateInvitationGroupCommandPayload,
         _entityManager?: EntityManager,
     ): Promise<void> {
-        if (existingEntity.event.workspaceId !== payload.workspaceId) {
-            throw new ForbiddenException('You can only update invitation groups for your own events');
-        }
+        await this.eventAccess.authorize({ userId: payload.actorUserId, event: existingEntity.event, action: EventAction.MANAGE_GUESTS, activeWorkspaceId: payload.workspaceId });
 
         if (
             payload.companionLimit !== undefined &&
