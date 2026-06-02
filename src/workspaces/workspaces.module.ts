@@ -2,10 +2,12 @@ import { Module } from '@nestjs/common';
 import { CqrsModule } from '@nestjs/cqrs';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { WorkspaceEntity } from '../domain/entities/workspace.entity';
+import { EventEntity } from '../domain/entities/event.entity';
 
 // Commands
 import { CreateWorkspaceHandler } from './commands/create-workspace/create-workspace.handler';
 import { UpdateWorkspaceHandler } from './commands/update-workspace/update-workspace.handler';
+import { DeleteWorkspaceHandler } from './commands/delete-workspace/delete-workspace.handler';
 
 // Queries
 import { FindOneWorkspaceHandler } from './queries/find-one-workspace/find-one-workspace.handler';
@@ -16,6 +18,7 @@ import { FindWorkspaceDashboardHandler } from './queries/find-workspace-dashboar
 import {
     CreateTeamWorkspaceController,
     UpdateWorkspaceController,
+    DeleteWorkspaceController,
     SwitchWorkspaceController,
     GetMyWorkspacesController,
     GetWorkspaceController,
@@ -27,11 +30,12 @@ import { WorkspaceAccessService } from '../shared/security/services/workspace-ac
 import { WorkspaceCapabilitiesService } from './services/workspace-capabilities.service';
 import { ResourceSerializer } from '../shared/http/serializers/resource.serializer';
 
-const CommandHandlers = [CreateWorkspaceHandler, UpdateWorkspaceHandler];
+const CommandHandlers = [CreateWorkspaceHandler, UpdateWorkspaceHandler, DeleteWorkspaceHandler];
 const QueryHandlers = [FindOneWorkspaceHandler, FindMyWorkspacesHandler, FindWorkspaceDashboardHandler];
 const HttpControllers = [
     CreateTeamWorkspaceController,
     UpdateWorkspaceController,
+    DeleteWorkspaceController,
     SwitchWorkspaceController,
     GetMyWorkspacesController,
     GetWorkspaceController,
@@ -41,7 +45,7 @@ const HttpControllers = [
 @Module({
     imports: [
         CqrsModule,
-        TypeOrmModule.forFeature([WorkspaceEntity]),
+        TypeOrmModule.forFeature([WorkspaceEntity, EventEntity]),
     ],
     controllers: HttpControllers,
     providers: [...CommandHandlers, ...QueryHandlers, WorkspaceAccessService, WorkspaceCapabilitiesService, ResourceSerializer],

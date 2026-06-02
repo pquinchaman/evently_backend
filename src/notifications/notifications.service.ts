@@ -89,7 +89,7 @@ export class NotificationsService {
         inviterName: string,
         acceptToken: string,
     ): Promise<void> {
-        const acceptUrl = `${this.frontendUrl}/invitations/workspace/accept?token=${acceptToken}`;
+        const acceptUrl = `${this.frontendUrl}/accept-workspace-invitation?token=${acceptToken}`;
 
         return this.email.send({
             to,

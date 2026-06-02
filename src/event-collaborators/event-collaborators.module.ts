@@ -9,6 +9,7 @@ import { WorkspaceMemberEntity } from '../domain/entities/workspace-member.entit
 
 // Commands
 import { InviteEventCollaboratorHandler } from './commands/invite-event-collaborator/invite-event-collaborator.handler';
+import { ResendEventCollaboratorInvitationHandler } from './commands/resend-event-collaborator-invitation/resend-event-collaborator-invitation.handler';
 import { AcceptEventCollaborationHandler } from './commands/accept-event-collaboration/accept-event-collaboration.handler';
 import { RejectEventCollaborationHandler } from './commands/reject-event-collaboration/reject-event-collaboration.handler';
 import { RemoveEventCollaboratorHandler } from './commands/remove-event-collaborator/remove-event-collaborator.handler';
@@ -23,6 +24,7 @@ import { CollaboratorInvitedNotificationListener } from './listeners/collaborato
 
 // Controllers
 import { InviteEventCollaboratorController } from './http/controllers/invite-event-collaborator.controller';
+import { ResendEventCollaboratorInvitationController } from './http/controllers/resend-event-collaborator-invitation.controller';
 import { AcceptEventCollaborationController } from './http/controllers/accept-event-collaboration.controller';
 import { RejectEventCollaborationController } from './http/controllers/reject-event-collaboration.controller';
 import { EventCollaboratorsController } from './http/controllers/event-collaborators.controller';
@@ -37,6 +39,7 @@ import { ActivityModule } from '../activity/activity.module';
 
 const CommandHandlers = [
     InviteEventCollaboratorHandler,
+    ResendEventCollaboratorInvitationHandler,
     AcceptEventCollaborationHandler,
     RejectEventCollaborationHandler,
     RemoveEventCollaboratorHandler,
@@ -46,6 +49,7 @@ const QueryHandlers = [FindEventCollaboratorsHandler, FindInvitationByTokenHandl
 const Listeners = [CollaboratorInvitedNotificationListener];
 const HttpControllers = [
     InviteEventCollaboratorController,
+    ResendEventCollaboratorInvitationController,
     AcceptEventCollaborationController,
     RejectEventCollaborationController,
     EventCollaboratorsController,

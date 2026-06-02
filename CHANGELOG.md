@@ -5,6 +5,22 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [5.5.0] - 2026-06-02
+
+Workspaces: endpoint de eliminación de workspace de equipo con reasignación de eventos al workspace personal del owner.
+
+### Agregado
+
+- **`DELETE /workspaces/:id`** — elimina un workspace de equipo. Solo el owner puede ejecutarlo (`WorkspaceAction.DELETE`). Antes de eliminar, reasigna todos los eventos del workspace al workspace personal del owner para evitar huérfanos. Los miembros e invitaciones pendientes se eliminan por cascade. Retorna 204 sin body.
+- **`DeleteWorkspaceCommand`** / **`DeleteWorkspaceHandler`** (`workspaces/commands/delete-workspace/`) — command y handler CQRS. El handler valida que el workspace exista, que no sea personal, autoriza al actor, busca el workspace personal del owner, ejecuta el `UPDATE` de eventos y luego el `DELETE`.
+- **`DeleteWorkspaceController`** (`workspaces/http/controllers/delete-workspace.controller.ts`) — controlador HTTP que despacha el command.
+
+### Cambiado
+
+- **`WorkspacesModule`** — registra `EventEntity` en `TypeOrmModule.forFeature` (necesario para que `DeleteWorkspaceHandler` pueda inyectar `Repository<EventEntity>`), agrega `DeleteWorkspaceHandler` a `CommandHandlers` y `DeleteWorkspaceController` a `HttpControllers`.
+
+---
+
 ## [5.4.0] - 2026-06-01
 
 Workspaces: endpoints HTTP propios y capabilities por usuario en `GET /workspaces/mine`.

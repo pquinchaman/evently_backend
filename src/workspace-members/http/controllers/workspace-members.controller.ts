@@ -16,6 +16,7 @@ import { FindWorkspaceMembersQuery } from '../../queries/find-workspace-members/
 import { WorkspaceMemberListItem } from '../../queries/find-workspace-members/find-workspace-members.result';
 import { UpdateWorkspaceMemberRoleCommand } from '../../commands/update-workspace-member-role/update-workspace-member-role.command';
 import { RemoveWorkspaceMemberCommand } from '../../commands/remove-workspace-member/remove-workspace-member.command';
+import { CancelWorkspaceMemberInvitationCommand } from '../../commands/cancel-workspace-member-invitation/cancel-workspace-member-invitation.command';
 import { UpdateWorkspaceMemberRoleRequestDto } from '../requests/update-workspace-member-role.request.dto';
 import { WorkspaceMemberListItemResponseDto } from '../responses/workspace-member-list-item.response.dto';
 
@@ -66,6 +67,22 @@ export class WorkspaceMembersController {
             new RemoveWorkspaceMemberCommand({
                 workspaceId,
                 memberId,
+                actorId: user.userId,
+            }),
+        );
+    }
+
+    @Delete(':id/invitations/:invitationId')
+    @HttpCode(HttpStatus.NO_CONTENT)
+    async cancelInvitation(
+        @Param('id') workspaceId: string,
+        @Param('invitationId') invitationId: string,
+        @CurrentUser() user: AuthenticatedUser,
+    ): Promise<void> {
+        await this.commandBus.execute(
+            new CancelWorkspaceMemberInvitationCommand({
+                workspaceId,
+                invitationId,
                 actorId: user.userId,
             }),
         );

@@ -56,6 +56,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 - `GET /api/workspaces/mine` — lista todos los workspaces del usuario autenticado; cada item incluye `capabilities` con permisos efectivos del usuario en ese workspace (200 envelope)
 - `POST /api/workspaces` — crear workspace de equipo (201 envelope)
 - `PATCH /api/workspaces/:id` — actualizar nombre/datos del workspace (200 envelope)
+- `DELETE /api/workspaces/:id` — eliminar workspace de equipo (solo owner); reasigna eventos al workspace personal del owner antes de eliminar para evitar huérfanos (204 no-content)
 - `GET /api/workspaces/:id/members` — listar miembros del workspace con estado (active/pending) (200 envelope)
 - `POST /api/workspaces/:id/members/invite` — invitar miembro por email con rol (201 envelope)
 - `PATCH /api/workspaces/:id/members/:memberId/role` — actualizar rol de un miembro (200 envelope)
