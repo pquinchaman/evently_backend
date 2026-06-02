@@ -10,13 +10,16 @@ import {
 import { EventEntity } from './event.entity';
 import { UserEntity } from './user.entity';
 
-@Entity('client_portal_tokens')
-export class ClientPortalTokenEntity {
+@Entity('event_share_links')
+export class EventShareLinkEntity {
     @PrimaryGeneratedColumn('uuid')
     id: string;
 
     @Column({ type: 'varchar', length: 64, unique: true })
     token: string;
+
+    @Column({ name: 'organizer_message', type: 'text', nullable: true })
+    organizerMessage: string | null;
 
     @CreateDateColumn({ name: 'created_at' })
     createdAt: Date;
@@ -28,7 +31,7 @@ export class ClientPortalTokenEntity {
     createdById: string;
 
     @Column({ name: 'event_id', type: 'uuid' })
-    @Index('IDX_CPT_EVENT_ID')
+    @Index('IDX_ESL_EVENT_ID')
     eventId: string;
 
     @ManyToOne(() => UserEntity, { onDelete: 'CASCADE' })

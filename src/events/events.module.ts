@@ -2,14 +2,14 @@ import { Module } from '@nestjs/common';
 import { CqrsModule } from '@nestjs/cqrs';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { EventEntity } from '../domain/entities/event.entity';
-import { ClientPortalTokenEntity } from '../domain/entities/client-portal-token.entity';
+import { EventShareLinkEntity } from '../domain/entities/event-share-link.entity';
 // Commands
 import { CreateEventHandler } from './commands/create-event/create-event.handler';
 import { UpdateEventHandler } from './commands/update-event/update-event.handler';
 import { PublishEventHandler } from './commands/publish-event/publish-event.handler';
 import { CancelEventHandler } from './commands/cancel-event/cancel-event.handler';
 import { ArchiveEventHandler } from './commands/archive-event/archive-event.handler';
-import { GenerateClientPortalTokenHandler } from './commands/generate-client-portal-token/generate-client-portal-token.handler';
+import { GenerateEventShareLinkHandler } from './commands/generate-event-share-link/generate-event-share-link.handler';
 
 // Queries
 import { FindOneEventHandler } from './queries/find-one-event/find-one-event.handler';
@@ -23,7 +23,7 @@ import { UpdateEventController } from './http/controllers/update-event.controlle
 import { PublishEventController } from './http/controllers/publish-event.controller';
 import { CancelEventController } from './http/controllers/cancel-event.controller';
 import { ArchiveEventController } from './http/controllers/archive-event.controller';
-import { GenerateClientPortalTokenController } from './http/controllers/generate-client-portal-token.controller';
+import { GenerateEventShareLinkController } from './http/controllers/generate-event-share-link.controller';
 
 // Services
 import { EventSlugService } from './services/event-slug.service';
@@ -40,7 +40,7 @@ const CommandHandlers = [
     PublishEventHandler,
     CancelEventHandler,
     ArchiveEventHandler,
-    GenerateClientPortalTokenHandler,
+    GenerateEventShareLinkHandler,
 ];
 const QueryHandlers = [FindOneEventHandler, FindPaginatedEventsHandler];
 const Controllers = [
@@ -51,7 +51,7 @@ const Controllers = [
     PublishEventController,
     CancelEventController,
     ArchiveEventController,
-    GenerateClientPortalTokenController,
+    GenerateEventShareLinkController,
 ];
 const Services = [EventSlugService, EventRoleService, ResourceSerializer, EventAccessService];
 const Resolvers = [EventSchedulePayloadResolver];
@@ -59,7 +59,7 @@ const Resolvers = [EventSchedulePayloadResolver];
 @Module({
     imports: [
         CqrsModule,
-        TypeOrmModule.forFeature([EventEntity, ClientPortalTokenEntity]),
+        TypeOrmModule.forFeature([EventEntity, EventShareLinkEntity]),
     ],
     controllers: [...Controllers],
     providers: [...CommandHandlers, ...QueryHandlers, ...Services, ...Resolvers],

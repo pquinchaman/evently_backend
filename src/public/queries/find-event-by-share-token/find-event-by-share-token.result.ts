@@ -1,6 +1,6 @@
 import { EventStatus } from '../../../domain/enums/event-status.enum';
 
-export interface FindEventByPortalTokenResult {
+export interface FindEventByShareTokenResult {
     id: string;
     title: string;
     status: EventStatus;
@@ -10,4 +10,9 @@ export interface FindEventByPortalTokenResult {
     venueName: string | null;
     venueAddress: string | null;
     confirmedRsvpCount: number;
+    pendingGroupCount: number;
+    declinedGroupCount: number;
+    workspaceName: string;
+    workspaceLogoUrl: string | null;
+    organizerMessage: string | null;
 }

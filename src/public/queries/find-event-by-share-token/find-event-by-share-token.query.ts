@@ -1,3 +1,3 @@
-export class FindEventByPortalTokenQuery {
+export class FindEventByShareTokenQuery {
     constructor(public readonly token: string) {}
 }

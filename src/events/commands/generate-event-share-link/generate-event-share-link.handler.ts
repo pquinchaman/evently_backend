@@ -4,33 +4,33 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { randomBytes } from 'crypto';
 import { EventEntity } from '../../../domain/entities/event.entity';
-import { ClientPortalTokenEntity } from '../../../domain/entities/client-portal-token.entity';
+import { EventShareLinkEntity } from '../../../domain/entities/event-share-link.entity';
 import { EventAccessService } from '../../../shared/security/services/event-access.service';
 import { EventAction } from '../../../shared/security/enums/event-action.enum';
-import { GenerateClientPortalTokenCommand } from './generate-client-portal-token.command';
+import { GenerateEventShareLinkCommand } from './generate-event-share-link.command';
 
-export interface GenerateClientPortalTokenResult {
+export interface GenerateEventShareLinkResult {
     token: string;
     url: string;
 }
 
 @Injectable()
-@CommandHandler(GenerateClientPortalTokenCommand)
-export class GenerateClientPortalTokenHandler
-    implements ICommandHandler<GenerateClientPortalTokenCommand, GenerateClientPortalTokenResult>
+@CommandHandler(GenerateEventShareLinkCommand)
+export class GenerateEventShareLinkHandler
+    implements ICommandHandler<GenerateEventShareLinkCommand, GenerateEventShareLinkResult>
 {
     constructor(
         @InjectRepository(EventEntity)
         private readonly eventRepository: Repository<EventEntity>,
-        @InjectRepository(ClientPortalTokenEntity)
-        private readonly tokenRepository: Repository<ClientPortalTokenEntity>,
+        @InjectRepository(EventShareLinkEntity)
+        private readonly tokenRepository: Repository<EventShareLinkEntity>,
         private readonly eventAccess: EventAccessService,
     ) {}
 
     async execute(
-        command: GenerateClientPortalTokenCommand,
-    ): Promise<GenerateClientPortalTokenResult> {
-        const { eventId, actorUserId } = command.payload;
+        command: GenerateEventShareLinkCommand,
+    ): Promise<GenerateEventShareLinkResult> {
+        const { eventId, actorUserId, organizerMessage } = command.payload;
 
         const event = await this.eventRepository.findOne({
             where: { id: eventId },
@@ -54,6 +54,7 @@ export class GenerateClientPortalTokenHandler
             eventId,
             createdById: actorUserId,
             token,
+            organizerMessage: organizerMessage ?? null,
         });
 
         return { token, url: `/p/event/${token}` };

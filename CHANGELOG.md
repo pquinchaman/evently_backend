@@ -5,6 +5,29 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [5.6.0] - 2026-06-02
+
+Events: link de seguimiento compartible con el cliente — generación con mensaje opcional y endpoint público de consulta del estado del evento.
+
+### Agregado
+
+- **`POST /api/events/:id/share-link`** — genera o regenera el link de seguimiento del evento. Solo accesible por owner o co_organizer. Acepta cuerpo opcional `{ organizerMessage?: string | null }` (max 500 chars) que se persiste en el token generado. Retorna `{ token, url }`.
+- **`GET /p/event/:token`** (público, sin autenticación) — consulta el estado de un evento por token de seguimiento. Retorna: título, fechas, venue, estado, `confirmedRsvpCount`, `pendingGroupCount` (grupos sin respuesta), `declinedGroupCount` (grupos que declinaron), `workspaceName`, `workspaceLogoUrl` y `organizerMessage`. Token inválido o revocado → 404.
+- **`organizer_message TEXT NULL`** en tabla `event_share_links` (migración `1750000000014`). El campo se persiste al crear/regenerar el token y es inmutable hasta la próxima regeneración.
+- **`EventShareLinkEntity`** — campo `organizerMessage: string | null` mapeado a `organizer_message`.
+
+### Cambiado
+
+- **`GenerateEventShareLinkCommand`** — acepta `organizerMessage?: string | null` en el payload; el handler lo incluye en el insert del token.
+- **`FindEventByShareTokenHandler`** — query extendida: join con workspace para `workspaceName`/`workspaceLogoUrl`; conteo de grupos pendientes y declinados mediante `COUNT(CASE WHEN rsvp.status = ?)`.
+- **Renaming interno**: artefactos `*ClientPortal*` / `*portal-token*` renombrados a `*EventShareLink*` / `*share-token*`. Sin cambio de rutas HTTP.
+
+### Eliminado
+
+- **`organizerMessage`** removido de `UpdateEventRequestDto` y `UpdateEventCommand` — el campo no pertenece al flujo de edición del evento; su ciclo de vida está ligado al token de seguimiento.
+
+---
+
 ## [5.5.0] - 2026-06-02
 
 Workspaces: endpoint de eliminación de workspace de equipo con reasignación de eventos al workspace personal del owner.

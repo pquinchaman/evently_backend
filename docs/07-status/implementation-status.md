@@ -9,7 +9,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 - Events: implementado (CRUD + estados del ciclo de vida + scheduling con timezone + filtros status/period; ownership vía `workspace_id`)
 - Invitations: implementado (creación, listado y edición de invitation groups y guests)
 - RSVP: implementado (overview con conteos, detalle por evento, registro de asistencia del organizador)
-- Public: implementado (consulta de invitación por código y confirmación pública de RSVP sin autenticación)
+- Public: implementado (consulta de invitación por código y confirmación pública de RSVP sin autenticación; consulta pública del estado del evento por token de seguimiento)
 - Activity Timeline: implementado (bitácora cronológica de actividad por evento con 12 acciones registrables y endpoint de lectura paginado por cursor)
 
 ## Endpoints implementados
@@ -31,6 +31,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 - `POST /api/events/:id/publish` - Publicar evento (200 envelope)
 - `POST /api/events/:id/cancel` - Cancelar evento (200 envelope)
 - `POST /api/events/:id/archive` - Archivar evento (200 envelope)
+- `POST /api/events/:id/share-link` - Generar o regenerar link de seguimiento del evento; acepta `organizerMessage` opcional (max 500 chars); retorna `{ token, url }` (200 envelope)
 
 ### Invitations
 
@@ -50,6 +51,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 
 - `GET /api/public/invite/:invitationCode` - Consulta de invitación pública por código único; valida evento publicado y RSVP habilitado (200 envelope)
 - `POST /api/public/invite/:invitationCode/rsvp` - Confirmación o rechazo de asistencia desde el flujo del invitado; upsert de RsvpEntity y actualización de isAttending por guest (200 envelope)
+- `GET /p/event/:token` - Consulta pública del estado del evento por token de seguimiento (sin autenticación); retorna título, fechas, venue, estado, conteos de RSVP (`confirmedRsvpCount`, `pendingGroupCount`, `declinedGroupCount`), datos del workspace (`workspaceName`, `workspaceLogoUrl`) y `organizerMessage`; token inválido/revocado → 404 (200 envelope)
 
 ### Workspaces
 

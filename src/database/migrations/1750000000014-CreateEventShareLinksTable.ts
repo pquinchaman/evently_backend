@@ -1,10 +1,10 @@
 import { MigrationInterface, QueryRunner, Table, TableForeignKey, TableIndex } from 'typeorm';
 
-export class CreateClientPortalTokenTable1750000000014 implements MigrationInterface {
+export class CreateEventShareLinksTable1750000000014 implements MigrationInterface {
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.createTable(
             new Table({
-                name: 'client_portal_tokens',
+                name: 'event_share_links',
                 columns: [
                     {
                         name: 'id',
@@ -18,6 +18,11 @@ export class CreateClientPortalTokenTable1750000000014 implements MigrationInter
                         type: 'varchar',
                         length: '64',
                         isUnique: true,
+                    },
+                    {
+                        name: 'organizer_message',
+                        type: 'text',
+                        isNullable: true,
                     },
                     {
                         name: 'created_at',
@@ -45,9 +50,9 @@ export class CreateClientPortalTokenTable1750000000014 implements MigrationInter
         );
 
         await queryRunner.createForeignKey(
-            'client_portal_tokens',
+            'event_share_links',
             new TableForeignKey({
-                name: 'FK_CPT_EVENT_ID',
+                name: 'FK_ESL_EVENT_ID',
                 columnNames: ['event_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'events',
@@ -56,9 +61,9 @@ export class CreateClientPortalTokenTable1750000000014 implements MigrationInter
         );
 
         await queryRunner.createForeignKey(
-            'client_portal_tokens',
+            'event_share_links',
             new TableForeignKey({
-                name: 'FK_CPT_CREATED_BY_ID',
+                name: 'FK_ESL_CREATED_BY_ID',
                 columnNames: ['created_by_id'],
                 referencedColumnNames: ['id'],
                 referencedTableName: 'users',
@@ -67,15 +72,15 @@ export class CreateClientPortalTokenTable1750000000014 implements MigrationInter
         );
 
         await queryRunner.createIndex(
-            'client_portal_tokens',
+            'event_share_links',
             new TableIndex({
-                name: 'IDX_CPT_EVENT_ID',
+                name: 'IDX_ESL_EVENT_ID',
                 columnNames: ['event_id'],
             }),
         );
     }
 
     public async down(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.dropTable('client_portal_tokens');
+        await queryRunner.dropTable('event_share_links');
     }
 }

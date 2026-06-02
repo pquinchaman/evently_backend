@@ -17,6 +17,7 @@ El módulo `events` concentra los casos de uso del agregado Event disponibles en
 - `POST /api/events/:id/publish` - Publicar evento (transición draft → published)
 - `POST /api/events/:id/cancel` - Cancelar evento (transición published → cancelled)
 - `POST /api/events/:id/archive` - Archivar evento (transición draft/published/cancelled → archived)
+- `POST /api/events/:id/share-link` - Generar o regenerar link de seguimiento compartible con el cliente
 
 ### Estado funcional
 
