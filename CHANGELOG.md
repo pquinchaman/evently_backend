@@ -5,6 +5,24 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [5.7.0] - 2026-06-03
+
+Workspaces: endpoint de dashboard de equipo extendido con estadísticas agregadas y datos por evento para habilitar KPIs visuales, alertas y distribución de invitados.
+
+### Agregado
+
+- **`WorkspaceDashboardStats`** — nueva interfaz con campos: `totalEvents`, `upcomingEvents`, `totalGuests`, `confirmedGuests`, `declinedGuests`, `pendingGuests`, `confirmationRate`, `confirmedThisMonth`. Calculada en el handler a partir de los eventos del workspace.
+- **`WorkspaceDashboardEventItem`** — nueva interfaz con datos por evento: `type`, RSVP counts (`confirmedGuests`, `declinedGuests`, `pendingGuests`, `confirmationRate`), desglose etario (`seniorsCount`, `adultsCount`, `teensCount`, `childrenCount`) y `confirmedOpenCompanions`.
+
+### Cambiado
+
+- **`GET /workspaces/:id/dashboard`** — respuesta extendida con dos nuevos campos en `WorkspaceDashboardResult`:
+  - `stats: WorkspaceDashboardStats` — agregados del workspace (tasa de confirmación, invitados totales/confirmados/pendientes/declinados, confirmados este mes).
+  - `events: WorkspaceDashboardEventItem[]` — lista de eventos activos (excluye archivados) con conteos de invitados y desglose etario, equivalente al scope del workspace.
+- **`FindWorkspaceDashboardHandler`** — `Promise.all` extendido con dos queries adicionales: join `events → invitation_groups → guests` para conteos por `is_attending` y `age_group`; query de `rsvps.confirmed_at >= startOfMonth` para `confirmedThisMonth`.
+
+---
+
 ## [5.6.0] - 2026-06-02
 
 Events: link de seguimiento compartible con el cliente — generación con mensaje opcional y endpoint público de consulta del estado del evento.

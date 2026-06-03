@@ -1,4 +1,5 @@
 import { EventStatus } from '../../../domain/enums/event-status.enum';
+import { EventType } from '../../../domain/enums/event-type.enum';
 import { WorkspaceMemberRole } from '../../../domain/enums/workspace-member-role.enum';
 
 export interface UpcomingEventItem {
@@ -16,6 +17,38 @@ export interface OrganizerEventCount {
     eventCount: number;
 }
 
+export interface WorkspaceDashboardStats {
+    totalEvents: number;
+    upcomingEvents: number;
+    totalGuests: number;
+    confirmedGuests: number;
+    declinedGuests: number;
+    pendingGuests: number;
+    confirmationRate: number;
+    confirmedThisMonth: number;
+}
+
+export interface WorkspaceDashboardEventItem {
+    eventId: string;
+    eventTitle: string;
+    type: EventType;
+    eventStartsAt: string;
+    eventTimeZone: string;
+    eventVenueName: string | null;
+    status: EventStatus;
+    canRsvp: boolean;
+    totalGuests: number;
+    confirmedGuests: number | null;
+    declinedGuests: number | null;
+    pendingGuests: number | null;
+    confirmationRate: number | null;
+    seniorsCount: number;
+    adultsCount: number;
+    teensCount: number;
+    childrenCount: number;
+    confirmedOpenCompanions: number;
+}
+
 export interface WorkspaceDashboardResult {
     eventCounts: {
         draft: number;
@@ -27,4 +60,6 @@ export interface WorkspaceDashboardResult {
     upcomingEvents: UpcomingEventItem[];
     totalConfirmedRsvps: number;
     eventsByOrganizer: OrganizerEventCount[];
+    stats: WorkspaceDashboardStats;
+    events: WorkspaceDashboardEventItem[];
 }
