@@ -5,12 +5,14 @@ import { GetPublicInviteResult } from '../queries/get-public-invite/get-public-i
 export function toPublicInviteResult(group: InvitationGroupEntity): GetPublicInviteResult {
     return {
         event: {
-            title:        group.event.title,
-            type:         group.event.type,
-            startsAt:     group.event.startsAt.toISOString(),
-            timeZone:     group.event.timeZone,
-            venueName:    group.event.venueName ?? null,
-            venueAddress: group.event.venueAddress ?? null,
+            title:            group.event.title,
+            type:             group.event.type,
+            startsAt:         group.event.startsAt.toISOString(),
+            timeZone:         group.event.timeZone,
+            venueName:        group.event.venueName ?? null,
+            venueAddress:     group.event.venueAddress ?? null,
+            workspaceName:    group.event.workspace.name,
+            workspaceLogoUrl: group.event.workspace.logoUrl ?? null,
         },
         invitationGroup: {
             code:           group.code,

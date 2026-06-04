@@ -10,6 +10,7 @@ import { PublishEventHandler } from './commands/publish-event/publish-event.hand
 import { CancelEventHandler } from './commands/cancel-event/cancel-event.handler';
 import { ArchiveEventHandler } from './commands/archive-event/archive-event.handler';
 import { GenerateEventShareLinkHandler } from './commands/generate-event-share-link/generate-event-share-link.handler';
+import { MoveEventToWorkspaceHandler } from './commands/move-event-to-workspace/move-event-to-workspace.handler';
 
 // Queries
 import { FindOneEventHandler } from './queries/find-one-event/find-one-event.handler';
@@ -24,6 +25,7 @@ import { PublishEventController } from './http/controllers/publish-event.control
 import { CancelEventController } from './http/controllers/cancel-event.controller';
 import { ArchiveEventController } from './http/controllers/archive-event.controller';
 import { GenerateEventShareLinkController } from './http/controllers/generate-event-share-link.controller';
+import { MoveEventToWorkspaceController } from './http/controllers/move-event-to-workspace.controller';
 
 // Services
 import { EventSlugService } from './services/event-slug.service';
@@ -41,6 +43,7 @@ const CommandHandlers = [
     CancelEventHandler,
     ArchiveEventHandler,
     GenerateEventShareLinkHandler,
+    MoveEventToWorkspaceHandler,
 ];
 const QueryHandlers = [FindOneEventHandler, FindPaginatedEventsHandler];
 const Controllers = [
@@ -52,6 +55,7 @@ const Controllers = [
     CancelEventController,
     ArchiveEventController,
     GenerateEventShareLinkController,
+    MoveEventToWorkspaceController,
 ];
 const Services = [EventSlugService, EventRoleService, ResourceSerializer, EventAccessService];
 const Resolvers = [EventSchedulePayloadResolver];

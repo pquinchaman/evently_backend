@@ -14,6 +14,8 @@ export interface GetPublicInviteResult {
         timeZone: string;
         venueName: string | null;
         venueAddress: string | null;
+        workspaceName: string;
+        workspaceLogoUrl: string | null;
     };
     invitationGroup: {
         code: string;

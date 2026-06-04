@@ -1,5 +1,10 @@
 import { Expose, Transform, Type } from 'class-transformer';
 
+class InvitationPreviewWorkspaceDto {
+    @Expose()
+    name: string;
+}
+
 class InvitationPreviewEventDto {
     @Expose()
     id: string;
@@ -9,6 +14,10 @@ class InvitationPreviewEventDto {
 
     @Expose()
     type: string;
+
+    @Expose()
+    @Type(() => InvitationPreviewWorkspaceDto)
+    workspace: InvitationPreviewWorkspaceDto;
 }
 
 class InvitationPreviewInviterDto {

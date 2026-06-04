@@ -20,6 +20,6 @@ export class FindInvitationByTokenHandler extends FindOneEntityHandler<
     }
 
     protected override defaultRelations(): FindOptionsRelations<EventCollaboratorInvitationEntity> {
-        return { event: true, invitedBy: true };
+        return { event: { workspace: true }, invitedBy: true };
     }
 }

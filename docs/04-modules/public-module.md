@@ -56,6 +56,8 @@ PublicInviteResponse {
         timeZone: string             // IANA timezone
         venueName: string | null
         venueAddress: string | null
+        workspaceName: string        // nombre del workspace organizador
+        workspaceLogoUrl: string | null  // logo del workspace organizador
     }
     invitationGroup: {
         code: string

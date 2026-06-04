@@ -5,6 +5,28 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [5.8.0] - 2026-06-04
+
+Events: endpoint de transferencia de workspace con revocación automática de colaboradores no miembros; páginas públicas enriquecidas con identidad del workspace organizador.
+
+### Agregado
+
+- **`POST /events/:id/move`** — mueve un evento a otro workspace del actor autenticado. Solo el propietario del evento puede ejecutarlo (`EventAction.MOVE_WORKSPACE`). Valida que el evento no esté archivado, que el workspace destino sea diferente al actual, que exista y que el actor sea miembro activo de él. Como efecto colateral, revoca (soft-delete) todos los colaboradores del evento que no sean miembros activos del workspace destino. Retorna 204 sin body.
+- **`MoveEventToWorkspaceCommand`** / **`MoveEventToWorkspaceHandler`** (`events/commands/move-event-to-workspace/`) — command y handler CQRS. Inyecta `DataSource` para operaciones SQL directas sobre colaboradores y workspace_id.
+- **`MoveEventToWorkspaceController`** (`events/http/controllers/move-event-to-workspace.controller.ts`) — controlador HTTP que despacha el command.
+- **`MoveEventToWorkspaceRequestDto`** — DTO de request con campo `targetWorkspaceId: UUID` (`@IsNotEmpty`, `@IsUUID`).
+
+### Cambiado
+
+- **`GET /api/public/invite/:invitationCode`** — respuesta extendida: el objeto `event` incluye ahora `workspaceName: string` y `workspaceLogoUrl: string | null` para mostrar la identidad del organizador en la página pública de invitación.
+- **`GET /invitations/event/:token`** — respuesta extendida: el objeto `event` incluye ahora `workspace: { name: string }` para mostrar el organizador en la página de aceptación de invitación a colaborador.
+- **`GetPublicInviteHandler`** — query builder extendido con `leftJoinAndSelect('event.workspace', 'workspace')`.
+- **`PublicInviteMapper`** — mapea `workspaceName` y `workspaceLogoUrl` desde `event.workspace`.
+- **`FindInvitationByTokenHandler`** — relación `event` extendida a `{ workspace: true }`.
+- **`InvitationPreviewResponseDto`** — clase interna `InvitationPreviewEventDto` extendida con `workspace: InvitationPreviewWorkspaceDto` (`@Expose()` + `@Type()`).
+
+---
+
 ## [5.7.0] - 2026-06-03
 
 Workspaces: endpoint de dashboard de equipo extendido con estadísticas agregadas y datos por evento para habilitar KPIs visuales, alertas y distribución de invitados.

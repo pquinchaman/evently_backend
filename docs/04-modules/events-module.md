@@ -18,6 +18,7 @@ El módulo `events` concentra los casos de uso del agregado Event disponibles en
 - `POST /api/events/:id/cancel` - Cancelar evento (transición published → cancelled)
 - `POST /api/events/:id/archive` - Archivar evento (transición draft/published/cancelled → archived)
 - `POST /api/events/:id/share-link` - Generar o regenerar link de seguimiento compartible con el cliente
+- `POST /api/events/:id/move` - Mover evento a otro workspace del actor autenticado
 
 ### Estado funcional
 
@@ -67,6 +68,7 @@ src/events/
    - published → cancelled (mediante `POST /events/:id/cancel`)
    - draft/published/cancelled → archived (mediante `POST /events/:id/archive`)
 13. Solo el propietario del evento puede realizar transiciones de estado.
+14. **Transferencia de workspace** (`POST /events/:id/move`): el evento no puede estar archivado; el workspace destino debe existir, ser diferente al actual y el actor debe ser miembro activo de él. Los colaboradores del evento que no sean miembros activos del workspace destino son revocados (soft-delete) automáticamente.
 
 ## Convenciones aplicadas
 
