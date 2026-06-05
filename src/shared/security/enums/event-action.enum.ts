@@ -9,4 +9,5 @@ export enum EventAction {
     SHARE_EVENT = 'share_event',
     TRANSFER_OWNERSHIP = 'transfer_ownership',
     MOVE_WORKSPACE = 'move_workspace',
+    DELETE = 'delete',
 }

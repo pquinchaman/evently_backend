@@ -5,6 +5,19 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [5.9.0] - 2026-06-05
+
+Events: endpoint de eliminación permanente de eventos en borrador con cascada completa.
+
+### Agregado
+
+- **`DELETE /api/events/:id`** — elimina permanentemente un evento. Solo el owner del workspace puede hacerlo (`EventAction.DELETE`) y únicamente cuando el evento está en estado `DRAFT`. La eliminación es en cascada sobre todos los registros dependientes: grupos de invitación, invitados, RSVPs, actividades, colaboradores, invitaciones a colaboradores, share links y claim requests. Retorna 204 sin body.
+- **`DeleteEventCommand`** / **`DeleteEventHandler`** (`events/commands/delete-event/`) — command y handler CQRS. Verifica existencia del evento, autorización (solo owner), estado DRAFT, y ejecuta hard delete con cascada vía TypeORM.
+- **`DeleteEventController`** (`events/http/controllers/delete-event.controller.ts`) — controlador HTTP que despacha el command.
+- **`EventAction.DELETE`** — nueva acción en el enum de permisos de evento; el `EventPermissionPolicy` la incluye automáticamente para OWNER vía `Object.values(EventAction)`.
+
+---
+
 ## [5.8.1] - 2026-06-05
 
 ### Corregido

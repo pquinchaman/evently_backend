@@ -32,6 +32,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 - `POST /api/events/:id/cancel` - Cancelar evento (200 envelope)
 - `POST /api/events/:id/archive` - Archivar evento (200 envelope)
 - `POST /api/events/:id/share-link` - Generar o regenerar link de seguimiento del evento; acepta `organizerMessage` opcional (max 500 chars); retorna `{ token, url }` (200 envelope)
+- `DELETE /api/events/:id` - Eliminar permanentemente un evento; solo el owner puede hacerlo y únicamente cuando el evento está en estado DRAFT; elimina en cascada grupos, invitados, RSVPs, actividades y share links (204 no-content)
 
 ### Invitations
 
@@ -123,7 +124,6 @@ Fuente canónica del módulo:
 
 ## Funcionalidad pendiente en Events
 
-- **Eliminación de eventos**: `DELETE /api/events/:id`
 - **Dashboard de eventos**: `GET /api/events/:id/dashboard`
 - **Restricciones de estado**:
   - Validar que PATCH /events/:id no pueda modificar eventos publicados (excepto campos específicos si se define)
