@@ -5,6 +5,19 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [5.10.0] - 2026-06-05
+
+Auth: endpoint de edición de perfil de usuario.
+
+### Agregado
+
+- **`PATCH /api/auth/profile`** — actualiza `firstName` y `lastName` del usuario autenticado; computa `fullName = firstName + ' ' + lastName` automáticamente; retorna `UserResponseDto` actualizado (200 envelope). Solo afecta al propio usuario del token.
+- **`UpdateProfileCommand`** / **`UpdateProfileHandler`** (`auth/commands/update-profile/`) — command y handler CQRS; extiende `UpdateEntityHandler<UserEntity>`; lanza `NotFoundException` si el usuario no existe.
+- **`UpdateProfileController`** (`auth/http/controllers/update-profile.controller.ts`) — controlador HTTP que despacha el command.
+- **`UpdateProfileRequestDto`** — DTO de request con `firstName` y `lastName` (`@IsNotEmpty`, `@IsString`, `@MaxLength(100)`).
+
+---
+
 ## [5.9.0] - 2026-06-05
 
 Events: endpoint de eliminación permanente de eventos en borrador con cascada completa.

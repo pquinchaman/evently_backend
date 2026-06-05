@@ -21,6 +21,7 @@ Este documento concentra el estado operativo actual del backend y reemplaza la d
 - `POST /api/auth/refresh` - Refresh token; incluye `workspaceId` en el nuevo access token (200 envelope)
 - `GET /api/auth/me` - Usuario actual (200 envelope)
 - `POST /api/auth/change-password` - Cambio de contraseña autenticado; valida contraseña actual, rechaza si nueva es igual a la actual (200 envelope)
+- `PATCH /api/auth/profile` - Actualizar nombre y apellido del usuario autenticado; computa `fullName` automáticamente; retorna usuario actualizado (200 envelope)
 
 ### Events
 
@@ -124,7 +125,7 @@ Fuente canónica del módulo:
 
 ## Funcionalidad pendiente en Events
 
-- **Dashboard de eventos**: `GET /api/events/:id/dashboard`
+- **Dashboard de eventos**: descartado como pantalla/endpoint dedicado. El 80% del valor ya lo cubre la combinación `EventDetail` + `Confirmaciones` + `EventTimeline`. El único dato genuinamente ausente es un gráfico de progreso temporal de RSVPs (eje X = tiempo, eje Y = confirmados acumulados); si se construye, vivirá como una card adicional dentro de `EventDetail` usando datos de `get-rsvp-event-detail`, sin ruta ni endpoint nuevo.
 - **Restricciones de estado**:
   - Validar que PATCH /events/:id no pueda modificar eventos publicados (excepto campos específicos si se define)
   - Prevenir operaciones en eventos archivados
