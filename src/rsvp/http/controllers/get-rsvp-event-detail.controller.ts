@@ -18,7 +18,7 @@ export class GetRsvpEventDetailController {
         @CurrentUser() user: AuthenticatedUser,
     ): Promise<RsvpEventDetailItem> {
         return this.queryBus.execute(
-            new GetRsvpEventDetailQuery(eventId, user.userId),
+            new GetRsvpEventDetailQuery(eventId, user.workspaceId),
         );
     }
 }

@@ -42,6 +42,7 @@ export class SubmitPublicRsvpHandler
         const group = await this.groupRepository
             .createQueryBuilder('grp')
             .leftJoinAndSelect('grp.event', 'event')
+            .leftJoinAndSelect('event.workspace', 'workspace')
             .leftJoinAndSelect('grp.guests', 'guest', 'guest.removed_at IS NULL')
             .leftJoinAndSelect('grp.rsvp', 'rsvp')
             .where('grp.code = :invitationCode', { invitationCode })

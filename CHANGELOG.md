@@ -5,6 +5,14 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [5.8.1] - 2026-06-05
+
+### Corregido
+
+- **`SubmitPublicRsvpHandler`** — faltaba `leftJoinAndSelect('event.workspace', 'workspace')` en la query del handler de confirmación pública. El mapper `toPublicInviteResult` accede a `group.event.workspace.name` y `group.event.workspace.logoUrl` para construir la respuesta; sin el join la relación llegaba `undefined` y lanzaba un `TypeError` no capturado → HTTP 500. Fix: alinear la query del submit con la del `GetPublicInviteHandler`, que sí cargaba la relación.
+
+---
+
 ## [5.8.0] - 2026-06-04
 
 Events: endpoint de transferencia de workspace con revocación automática de colaboradores no miembros; páginas públicas enriquecidas con identidad del workspace organizador.
