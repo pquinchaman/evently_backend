@@ -5,6 +5,7 @@ import { EmailService } from './channels/email/email.service';
 import { EMAIL_PROVIDER } from './channels/email/interfaces/email-provider.interface';
 import { ResendEmailProvider } from './channels/email/providers/resend-email.provider';
 import { MockEmailProvider } from './channels/email/providers/mock-email.provider';
+import { SmtpEmailProvider } from './channels/email/providers/smtp-email.provider';
 
 @Global()
 @Module({
@@ -13,7 +14,9 @@ import { MockEmailProvider } from './channels/email/providers/mock-email.provide
             provide: EMAIL_PROVIDER,
             useFactory: (config: ConfigService) => {
                 const env = config.get<string>('NODE_ENV');
-                return env === 'local' ? new MockEmailProvider() : new ResendEmailProvider(config);
+                if (env === 'local') return new SmtpEmailProvider(config);  // Mailpit
+                if (env === 'test')  return new MockEmailProvider();         // unit tests
+                return new ResendEmailProvider(config);                      // staging / production
             },
             inject: [ConfigService],
         },

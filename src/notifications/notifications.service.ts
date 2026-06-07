@@ -121,7 +121,7 @@ export class NotificationsService {
         inviterName: string,
         acceptToken: string,
     ): Promise<void> {
-        const acceptUrl = `${this.frontendUrl}/invitations/event/accept?token=${acceptToken}`;
+        const acceptUrl = `${this.frontendUrl}/accept-event-invitation?token=${acceptToken}`;
 
         return this.email.send({
             to,

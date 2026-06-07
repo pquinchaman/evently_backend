@@ -5,6 +5,31 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [5.11.0] - 2026-06-07
+
+Workspaces: endpoint de consulta de workspace por ID. Notifications: módulo de email transaccional con estrategia de provider por entorno (SMTP/Resend/Mock) y listeners de dominio.
+
+### Agregado
+
+- **`GET /api/workspaces/:id`** — retorna los datos completos de un workspace, incluyendo `capabilities` calculadas para el usuario autenticado. Solo el owner del workspace puede acceder; cualquier otro usuario recibe 403 vía `WorkspaceAccessService.requireOwner`. Retorna `WorkspaceResponseDto` en envelope estándar 200.
+- **`GetWorkspaceController`** (`workspaces/http/controllers/get-workspace.controller.ts`) — controlador HTTP que despacha `FindOneWorkspaceQuery` y aplica el guard de acceso.
+- **`FindOneWorkspaceQuery`** / **`FindOneWorkspaceHandler`** (`workspaces/queries/find-one-workspace/`) — query y handler CQRS; extiende `FindOneEntityHandler<WorkspaceEntity>`.
+- **`WorkspaceResponseDto`** — expone `id`, `name`, `type`, `slug`, `ownerId`, `contactEmail`, `logoUrl`, `createdAt`, `updatedAt` y el objeto anidado `capabilities: WorkspaceCapabilitiesDto` (`canManageMembers`, `canManageBilling`, `canManageRoles`, `canInviteGuests`).
+- **`NotificationsModule`** (`notifications/`) — módulo global con estrategia de provider seleccionada por `NODE_ENV`: `SmtpEmailProvider` en `local` (Mailpit vía nodemailer), `MockEmailProvider` en `test` (en memoria, para specs), `ResendEmailProvider` en el resto (staging/producción).
+- **`SmtpEmailProvider`** — usa nodemailer; lee `SMTP_HOST` (default `localhost`), `SMTP_PORT` (default `1025`) y `EMAIL_FROM_ADDRESS`. Compatible con Mailpit para desarrollo local. Registra `messageId` por envío.
+- **`ResendEmailProvider`** — usa el SDK oficial de Resend; requiere `RESEND_API_KEY` y `EMAIL_FROM_ADDRESS`. Propaga errores del SDK como `Error` estándar.
+- **`MockEmailProvider`** — acumula `EmailPayload[]` en `sentEmails` para aserciones en tests; loguea en `DEBUG` sin enviar.
+- **`EmailService`** — delega a `IEmailProvider` inyectado vía token `EMAIL_PROVIDER`. Punto de extensión si se agregan canales adicionales.
+- **`NotificationsService`** — servicio de dominio con métodos específicos: `sendEmail` (genérico), `sendEventClaimVerificationCode`, `sendEventClaimedPreviousOwner`, `sendEventOwnershipTransferred`, `sendWorkspaceMemberInvitation`, `sendEventCollaboratorInvitation`. Lee `FRONTEND_URL` para construir links en los emails.
+- **Listeners de notificaciones** — reaccionan a domain events y delegan a `NotificationsService`:
+  - `WorkspaceMemberInvitedNotificationListener` — `WorkspaceMemberInvitedNotificationEvent` → `sendWorkspaceMemberInvitation`
+  - `CollaboratorInvitedNotificationListener` — `CollaboratorInvitedNotificationEvent` → `sendEventCollaboratorInvitation`
+  - `EventClaimCodeRequestedNotificationListener` — `EventClaimCodeRequestedNotificationEvent` → `sendEventClaimVerificationCode`
+  - `OwnershipTransferredNotificationListener` — `OwnershipTransferredDomainEvent` → `sendEventOwnershipTransferred`
+  - `EventClaimedPreviousOwnerNotificationListener` — `EventClaimedDomainEvent` → `sendEventClaimedPreviousOwner`
+
+---
+
 ## [5.10.0] - 2026-06-05
 
 Auth: endpoint de edición de perfil de usuario.

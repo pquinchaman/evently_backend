@@ -1,6 +1,6 @@
 {
   "name": "evently-backend",
-  "version": "5.10.0",
+  "version": "5.11.0",
   "description": "Backend for Evently - Event Invitation Platform",
   "author": "",
   "private": true,
@@ -41,6 +41,7 @@
     "date-fns-tz": "^3.2.0",
     "dotenv": "^16.4.5",
     "mysql2": "^3.11.5",
+    "nodemailer": "^8.0.10",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "passport-local": "^1.0.0",
@@ -57,6 +58,7 @@
     "@types/express": "^5.0.0",
     "@types/jest": "^29.5.2",
     "@types/node": "^20.3.1",
+    "@types/nodemailer": "^8.0.0",
     "@types/passport-jwt": "^4.0.1",
     "@types/passport-local": "^1.0.38",
     "@types/supertest": "^6.0.0",
