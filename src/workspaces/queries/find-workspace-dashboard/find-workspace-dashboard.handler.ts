@@ -9,6 +9,7 @@ import {
     WorkspaceDashboardResult,
     WorkspaceDashboardStats,
     WorkspaceDashboardEventItem,
+    WorkspaceMemberStats,
     UpcomingEventItem,
     OrganizerEventCount,
 } from './find-workspace-dashboard.result';
@@ -48,7 +49,7 @@ export class FindWorkspaceDashboardHandler
         const now = new Date();
         const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
-        const [statusRows, upcomingRows, rsvpRows, organizerRows, eventsRows, confirmedThisMonthRows] =
+        const [statusRows, upcomingRows, rsvpRows, memberRows, organizerRows, eventsRows, confirmedThisMonthRows] =
             await Promise.all([
                 this.dataSource.query<Array<{ status: string; count: string }>>(
                     `SELECT status, COUNT(*) AS count FROM events WHERE workspace_id = ? GROUP BY status`,
@@ -76,19 +77,55 @@ export class FindWorkspaceDashboardHandler
                      WHERE e.workspace_id = ? AND e.status = 'published' AND r.status = 'confirmed'`,
                     [workspaceId],
                 ),
+                this.dataSource.query<Array<{ active: string; pending: string }>>(
+                    `SELECT
+                       (SELECT COUNT(*) FROM workspace_members
+                        WHERE workspace_id = ? AND deleted_at IS NULL)             AS active,
+                       (SELECT COUNT(*) FROM workspace_member_invitations
+                        WHERE workspace_id = ? AND status = 'pending')             AS pending`,
+                    [workspaceId, workspaceId],
+                ),
                 this.dataSource.query<Array<{
                     user_id: string;
                     full_name: string;
                     role: string;
                     event_count: string;
+                    avg_confirmation_rate: string | null;
                 }>>(
-                    `SELECT wm.user_id, u.full_name, wm.role, COUNT(DISTINCT ec.event_id) AS event_count
+                    `SELECT
+                       wm.user_id,
+                       u.full_name,
+                       wm.role,
+                       COUNT(DISTINCT e.id) AS event_count,
+                       ROUND(AVG(
+                         CASE WHEN e.can_rsvp = 1 AND gt.total_guests > 0
+                           THEN (gt.confirmed_guests / gt.total_guests) * 100
+                           ELSE NULL
+                         END
+                       )) AS avg_confirmation_rate
                      FROM workspace_members wm
                      JOIN users u ON u.id = wm.user_id
-                     LEFT JOIN event_collaborators ec
-                         ON ec.user_id = wm.user_id AND ec.deleted_at IS NULL
                      LEFT JOIN events e
-                         ON e.id = ec.event_id AND e.workspace_id = ?
+                         ON e.workspace_id = ?
+                         AND e.status != 'archived'
+                         AND (
+                           e.created_by_id = wm.user_id
+                           OR EXISTS (
+                             SELECT 1 FROM event_collaborators ec
+                             WHERE ec.event_id = e.id
+                               AND ec.user_id = wm.user_id
+                               AND ec.deleted_at IS NULL
+                           )
+                         )
+                     LEFT JOIN (
+                       SELECT ig.event_id,
+                         COUNT(g.id)                                                  AS total_guests,
+                         SUM(CASE WHEN g.is_attending = 1 THEN 1 ELSE 0 END)         AS confirmed_guests
+                       FROM invitation_groups ig
+                       LEFT JOIN guests g ON g.invitation_group_id = ig.id AND g.removed_at IS NULL
+                       WHERE ig.archived_at IS NULL
+                       GROUP BY ig.event_id
+                     ) gt ON gt.event_id = e.id
                      WHERE wm.workspace_id = ? AND wm.deleted_at IS NULL
                      GROUP BY wm.user_id, u.full_name, wm.role`,
                     [workspaceId, workspaceId],
@@ -160,12 +197,22 @@ export class FindWorkspaceDashboardHandler
         // ── totalConfirmedRsvps (legacy aggregate) ───────────────────────────────
         const totalConfirmedRsvps = Number(rsvpRows[0]?.total ?? 0);
 
+        // ── memberStats ──────────────────────────────────────────────────────────
+        const active  = Number(memberRows[0]?.active  ?? 0);
+        const pending = Number(memberRows[0]?.pending ?? 0);
+        const memberStats: WorkspaceMemberStats = {
+            total:   active + pending,
+            active,
+            pending,
+        };
+
         // ── eventsByOrganizer ────────────────────────────────────────────────────
         const eventsByOrganizer: OrganizerEventCount[] = organizerRows.map((row) => ({
-            userId:     row.user_id,
-            fullName:   row.full_name,
-            role:       row.role as OrganizerEventCount['role'],
-            eventCount: Number(row.event_count),
+            userId:           row.user_id,
+            fullName:         row.full_name,
+            role:             row.role as OrganizerEventCount['role'],
+            eventCount:       Number(row.event_count),
+            confirmationRate: row.avg_confirmation_rate != null ? Number(row.avg_confirmation_rate) : null,
         }));
 
         // ── per-event items ──────────────────────────────────────────────────────
@@ -219,6 +266,6 @@ export class FindWorkspaceDashboardHandler
             confirmedThisMonth,
         };
 
-        return { eventCounts, upcomingEvents, totalConfirmedRsvps, eventsByOrganizer, stats, events };
+        return { eventCounts, upcomingEvents, totalConfirmedRsvps, memberStats, eventsByOrganizer, stats, events };
     }
 }

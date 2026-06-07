@@ -5,3 +5,4 @@ export { SwitchWorkspaceController } from './switch-workspace.controller';
 export { GetMyWorkspacesController } from './get-my-workspaces.controller';
 export { GetWorkspaceController } from './get-workspace.controller';
 export { GetWorkspaceDashboardController } from './get-workspace-dashboard.controller';
+export { GetWorkspaceReportsController } from './get-workspace-reports.controller';

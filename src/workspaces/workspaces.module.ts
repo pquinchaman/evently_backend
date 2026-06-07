@@ -13,6 +13,7 @@ import { DeleteWorkspaceHandler } from './commands/delete-workspace/delete-works
 import { FindOneWorkspaceHandler } from './queries/find-one-workspace/find-one-workspace.handler';
 import { FindMyWorkspacesHandler } from './queries/find-my-workspaces/find-my-workspaces.handler';
 import { FindWorkspaceDashboardHandler } from './queries/find-workspace-dashboard/find-workspace-dashboard.handler';
+import { FindWorkspaceReportsHandler } from './queries/find-workspace-reports/find-workspace-reports.handler';
 
 // Controllers
 import {
@@ -23,6 +24,7 @@ import {
     GetMyWorkspacesController,
     GetWorkspaceController,
     GetWorkspaceDashboardController,
+    GetWorkspaceReportsController,
 } from './http/controllers';
 
 // Shared
@@ -31,7 +33,7 @@ import { WorkspaceCapabilitiesService } from './services/workspace-capabilities.
 import { ResourceSerializer } from '../shared/http/serializers/resource.serializer';
 
 const CommandHandlers = [CreateWorkspaceHandler, UpdateWorkspaceHandler, DeleteWorkspaceHandler];
-const QueryHandlers = [FindOneWorkspaceHandler, FindMyWorkspacesHandler, FindWorkspaceDashboardHandler];
+const QueryHandlers = [FindOneWorkspaceHandler, FindMyWorkspacesHandler, FindWorkspaceDashboardHandler, FindWorkspaceReportsHandler];
 const HttpControllers = [
     CreateTeamWorkspaceController,
     UpdateWorkspaceController,
@@ -40,6 +42,7 @@ const HttpControllers = [
     GetMyWorkspacesController,
     GetWorkspaceController,
     GetWorkspaceDashboardController,
+    GetWorkspaceReportsController,
 ];
 
 @Module({

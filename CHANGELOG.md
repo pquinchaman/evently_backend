@@ -5,6 +5,51 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [5.14.0] - 2026-06-07
+
+Workspace reports: agrega `collaboratorStats` al response de `GET /workspaces/:id/reports`.
+
+### Agregado
+
+- **`CollaboratorStat`** (`find-workspace-reports.result.ts`) — interfaz con `userId`, `fullName`, `eventCount`, `confirmationRate`. Representa personas invitadas a eventos del workspace que no son miembros del equipo.
+- **`collaboratorStats: CollaboratorStat[]`** en `WorkspaceReportsResult` — lista ordenada por `eventCount DESC`.
+- **Query de colaboradores sin membresía** en `FindWorkspaceReportsHandler` — 6ta query en el `Promise.all`. Usa `NOT EXISTS` (no `NOT IN`) para filtrar correctamente usuarios con `user_id IS NULL` en `workspace_members`. Calcula tasa de confirmación promedio sobre sus eventos con RSVP habilitado.
+
+---
+
+## [5.13.0] - 2026-06-07
+
+Workspace reports: nuevo endpoint con métricas históricas, actividad mensual, tasa de confirmación y estadísticas por organizador.
+
+### Agregado
+
+- **`GET /api/workspaces/:id/reports`** — retorna `WorkspaceReportsResult`. Acceso restringido a owner y admin (`WorkspaceAction.MANAGE_MEMBERS`). Ejecuta 5 queries en paralelo.
+- **`GetWorkspaceReportsController`** (`workspaces/http/controllers/get-workspace-reports.controller.ts`)
+- **`FindWorkspaceReportsQuery`** / **`FindWorkspaceReportsHandler`** (`workspaces/queries/find-workspace-reports/`)
+- **`WorkspaceReportsResult`** con cuatro secciones:
+  - `usageMetrics` — total de eventos histórico, total de invitados únicos, tipo de evento más frecuente con su conteo
+  - `activityByMonth` — array de 12 meses con `created` y `completed` por mes; meses sin actividad se rellenan con ceros
+  - `confirmationRate` — tasa global + tasa del mes calendario anterior + delta entre ambas
+  - `organizerStats` — misma lógica que el dashboard (`created_by_id OR event_collaborators`) pero incluye eventos archivados para cobertura histórica completa; ordenado por `event_count DESC`
+
+---
+
+## [5.12.0] - 2026-06-07
+
+Workspace dashboard: estadísticas de miembros del equipo y tasa de confirmación promedio por organizador.
+
+### Agregado
+
+- **`memberStats`** en `WorkspaceDashboardResult` — campos `total`, `active` y `pending` calculados desde `workspace_members`. Permite al frontend mostrar el estado actual del equipo sin un segundo request.
+- **`confirmationRate: number | null`** en `OrganizerEventCount` — promedio de tasa de confirmación RSVP a través de todos los eventos donde el organizador es colaborador y el evento tiene RSVP habilitado. `null` si ninguno de sus eventos tiene RSVP o invitados.
+- **`WorkspaceMemberStats`** — interfaz en `find-workspace-dashboard.result.ts`.
+
+### Cambiado
+
+- **`FindWorkspaceDashboardHandler`** — agrega un query paralelo para member stats y extiende el query de organizadores con `AVG` de tasa de confirmación usando un subquery de totales de invitados por evento (`invitation_groups` → `guests`).
+
+---
+
 ## [5.11.0] - 2026-06-07
 
 Workspaces: endpoint de consulta de workspace por ID. Notifications: módulo de email transaccional con estrategia de provider por entorno (SMTP/Resend/Mock) y listeners de dominio.

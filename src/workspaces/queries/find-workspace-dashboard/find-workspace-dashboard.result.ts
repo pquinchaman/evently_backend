@@ -15,6 +15,13 @@ export interface OrganizerEventCount {
     fullName: string;
     role: WorkspaceMemberRole;
     eventCount: number;
+    confirmationRate: number | null;
+}
+
+export interface WorkspaceMemberStats {
+    total: number;
+    active: number;
+    pending: number;
 }
 
 export interface WorkspaceDashboardStats {
@@ -59,6 +66,7 @@ export interface WorkspaceDashboardResult {
     };
     upcomingEvents: UpcomingEventItem[];
     totalConfirmedRsvps: number;
+    memberStats: WorkspaceMemberStats;
     eventsByOrganizer: OrganizerEventCount[];
     stats: WorkspaceDashboardStats;
     events: WorkspaceDashboardEventItem[];
