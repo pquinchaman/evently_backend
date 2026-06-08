@@ -86,14 +86,7 @@ export class FindPaginatedEventsHandler extends FindPaginatedEntityHandler<
             });
         }
 
-        // Filtrar por dimensión temporal relativa al momento actual (opcional)
-        if (filters.period === 'upcoming') {
-            qb.andWhere('event.startsAt > :now', { now: new Date() });
-        } else if (filters.period === 'past') {
-            qb.andWhere('event.startsAt <= :now', { now: new Date() });
-        }
-
-        // Filtrar por rango de fechas absoluto (mutuamente excluyente con period en la UI)
+        // Filtrar por rango de fechas absoluto
         if (filters.dateFrom) {
             qb.andWhere('event.startsAt >= :dateFrom', {
                 dateFrom: new Date(`${filters.dateFrom}T00:00:00.000Z`),

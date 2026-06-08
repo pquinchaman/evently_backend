@@ -5,6 +5,22 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [7.0.0] - 2026-06-08
+
+Unificación del filtrado temporal en `GET /events`: se elimina `period` y se usa exclusivamente `dateFrom`/`dateTo`.
+
+### Breaking Changes
+
+- **`period` eliminado de `GET /events`** — el parámetro `period: 'upcoming' | 'past'` fue removido del DTO, query y handler. Los clientes deben traducir los shortcuts temporales a `dateFrom`/`dateTo` antes de llamar al endpoint. El frontend (4.2.0+) hace esta traducción internamente.
+
+### Cambiado
+
+- **`FindPaginatedEventsRequestDto`** — elimina el campo `period`.
+- **`FindPaginatedEventsFilters`** — elimina `period?: 'upcoming' | 'past'`.
+- **`FindPaginatedEventsHandler`** — elimina el bloque `if period === 'upcoming' / 'past'`. El filtrado temporal se resuelve íntegramente por `dateFrom`/`dateTo`.
+
+---
+
 ## [6.1.0] - 2026-06-08
 
 Filtro de rango de fechas en `GET /events`.

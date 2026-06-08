@@ -3,8 +3,8 @@ import {
     IsBoolean,
     IsDateString,
     IsEnum,
-    IsIn,
     IsInt,
+    IsIn,
     IsOptional,
     IsString,
     Max,
@@ -91,16 +91,7 @@ export class FindPaginatedEventsRequestDto {
     status?: EventStatus;
 
     /**
-     * Filtrar por dimensión temporal relativa al momento actual
-     * upcoming: startsAt > NOW(), past: startsAt <= NOW()
-     */
-    @IsOptional()
-    @IsIn(['upcoming', 'past'])
-    period?: 'upcoming' | 'past';
-
-    /**
      * Filtrar eventos con startsAt >= dateFrom (formato YYYY-MM-DD, UTC 00:00)
-     * Mutuamente excluyente con period en la UI pero ambos son opcionales en el contrato.
      */
     @IsOptional()
     @IsDateString()
@@ -108,7 +99,6 @@ export class FindPaginatedEventsRequestDto {
 
     /**
      * Filtrar eventos con startsAt <= dateTo (formato YYYY-MM-DD, UTC 23:59:59)
-     * Mutuamente excluyente con period en la UI pero ambos son opcionales en el contrato.
      */
     @IsOptional()
     @IsDateString()

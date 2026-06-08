@@ -38,7 +38,6 @@ export class FindPaginatedEventsController {
                     type: dto.type,
                     canRsvp: dto.canRsvp,
                     status: dto.status,
-                    period: dto.period,
                     dateFrom: dto.dateFrom,
                     dateTo: dto.dateTo,
                 },
