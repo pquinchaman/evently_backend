@@ -40,6 +40,16 @@ export interface FindPaginatedEventsFilters {
      * Filtrar por dimensión temporal: upcoming (startsAt > NOW()) o past (startsAt <= NOW())
      */
     period?: 'upcoming' | 'past';
+
+    /**
+     * Límite inferior del rango de fechas (YYYY-MM-DD). Se compara contra startsAt UTC >= dateFrom 00:00Z.
+     */
+    dateFrom?: string;
+
+    /**
+     * Límite superior del rango de fechas (YYYY-MM-DD). Se compara contra startsAt UTC <= dateTo 23:59:59Z.
+     */
+    dateTo?: string;
 }
 
 /**

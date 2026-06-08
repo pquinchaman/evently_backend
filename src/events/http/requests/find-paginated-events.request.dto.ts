@@ -1,6 +1,7 @@
 import { Transform, Type } from 'class-transformer';
 import {
     IsBoolean,
+    IsDateString,
     IsEnum,
     IsIn,
     IsInt,
@@ -96,4 +97,20 @@ export class FindPaginatedEventsRequestDto {
     @IsOptional()
     @IsIn(['upcoming', 'past'])
     period?: 'upcoming' | 'past';
+
+    /**
+     * Filtrar eventos con startsAt >= dateFrom (formato YYYY-MM-DD, UTC 00:00)
+     * Mutuamente excluyente con period en la UI pero ambos son opcionales en el contrato.
+     */
+    @IsOptional()
+    @IsDateString()
+    dateFrom?: string;
+
+    /**
+     * Filtrar eventos con startsAt <= dateTo (formato YYYY-MM-DD, UTC 23:59:59)
+     * Mutuamente excluyente con period en la UI pero ambos son opcionales en el contrato.
+     */
+    @IsOptional()
+    @IsDateString()
+    dateTo?: string;
 }

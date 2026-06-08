@@ -5,6 +5,18 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [6.1.0] - 2026-06-08
+
+Filtro de rango de fechas en `GET /events`.
+
+### Agregado
+
+- **`dateFrom?: string`** y **`dateTo?: string`** en `FindPaginatedEventsRequestDto` — formato `YYYY-MM-DD`, validado con `@IsDateString()`. Se interpretan como UTC 00:00:00 y UTC 23:59:59 respectivamente.
+- **Filtro de rango** en `FindPaginatedEventsHandler` — aplica `event.startsAt >= dateFrom` y `event.startsAt <= dateTo` cuando los campos están presentes. Mutuamente excluyente con `period` en la UI, pero ambos son opcionales e independientes en el contrato HTTP.
+- **`dateFrom` / `dateTo`** propagados desde `FindPaginatedEventsController` hacia `FindPaginatedEventsFilters`.
+
+---
+
 ## [6.0.0] - 2026-06-08
 
 Capacidades por evento, viewer unificado en respuestas de evento y workspace, auditoría en guests/invitation-groups y endurecimiento de autorización en RSVP, timeline y miembros de workspace.

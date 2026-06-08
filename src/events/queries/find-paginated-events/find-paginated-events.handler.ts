@@ -93,6 +93,18 @@ export class FindPaginatedEventsHandler extends FindPaginatedEntityHandler<
             qb.andWhere('event.startsAt <= :now', { now: new Date() });
         }
 
+        // Filtrar por rango de fechas absoluto (mutuamente excluyente con period en la UI)
+        if (filters.dateFrom) {
+            qb.andWhere('event.startsAt >= :dateFrom', {
+                dateFrom: new Date(`${filters.dateFrom}T00:00:00.000Z`),
+            });
+        }
+        if (filters.dateTo) {
+            qb.andWhere('event.startsAt <= :dateTo', {
+                dateTo: new Date(`${filters.dateTo}T23:59:59.999Z`),
+            });
+        }
+
         // Búsqueda de texto (opcional)
         if (filters.search) {
             qb.andWhere(
