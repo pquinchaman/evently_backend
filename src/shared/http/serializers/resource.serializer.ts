@@ -50,7 +50,7 @@ import { PaginatedResult } from '../../pagination/paginated-result.interface';
  *     eventDate: string;
  *
  *     @Expose()
- *     @Transform(({ obj }) => `${obj.locationName} - ${obj.locationAddress}`.trim())
+ *     @Transform(({ obj }) => `${obj.venueName} - ${obj.venueAddress}`.trim())
  *     fullLocation: string;
  * }
  * ```

@@ -6,29 +6,29 @@ export interface PublicGuestItem {
     fullName: string;
     ageGroup: GuestAgeGroup;
     isGroupContact: boolean;
-    willAttend: boolean | null;
+    isAttending: boolean | null;
 }
 
 export interface PublicRsvpInfo {
     status: RsvpStatus;
     confirmedGuestCount: number;
-    confirmedOpenCompanionCount: number;
+    confirmedCompanions: number;
     confirmedAt: string | null;
 }
 
 export interface PublicInviteResponse {
     event: {
         title: string;
-        eventType: string;
+        type: string;
         startsAt: string;
         timeZone: string;
-        locationName: string | null;
-        locationAddress: string | null;
+        venueName: string | null;
+        venueAddress: string | null;
     };
     invitationGroup: {
-        invitationCode: string;
-        invitationLabel: string | null;
-        openCompanionCapacity: number;
+        code: string;
+        label: string | null;
+        companionLimit: number;
         rsvp: PublicRsvpInfo;
         guests: PublicGuestItem[];
     };

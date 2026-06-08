@@ -1,9 +1,10 @@
 import { Transform, Type } from 'class-transformer';
 import {
     IsBoolean,
+    IsDateString,
     IsEnum,
-    IsIn,
     IsInt,
+    IsIn,
     IsOptional,
     IsString,
     Max,
@@ -67,7 +68,7 @@ export class FindPaginatedEventsRequestDto {
      */
     @IsOptional()
     @IsEnum(EventType)
-    eventType?: EventType;
+    type?: EventType;
 
     /**
      * Filtrar por estado de RSVP habilitado/deshabilitado
@@ -79,7 +80,7 @@ export class FindPaginatedEventsRequestDto {
         return value;
     })
     @IsBoolean()
-    rsvpEnabled?: boolean;
+    canRsvp?: boolean;
 
     /**
      * Filtrar por estado del ciclo de vida del evento
@@ -90,10 +91,16 @@ export class FindPaginatedEventsRequestDto {
     status?: EventStatus;
 
     /**
-     * Filtrar por dimensión temporal relativa al momento actual
-     * upcoming: startsAt > NOW(), past: startsAt <= NOW()
+     * Filtrar eventos con startsAt >= dateFrom (formato YYYY-MM-DD, UTC 00:00)
      */
     @IsOptional()
-    @IsIn(['upcoming', 'past'])
-    period?: 'upcoming' | 'past';
+    @IsDateString()
+    dateFrom?: string;
+
+    /**
+     * Filtrar eventos con startsAt <= dateTo (formato YYYY-MM-DD, UTC 23:59:59)
+     */
+    @IsOptional()
+    @IsDateString()
+    dateTo?: string;
 }

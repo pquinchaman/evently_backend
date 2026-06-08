@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CommandHandler, EventBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, EntityManager, IsNull, Repository } from 'typeorm';
@@ -9,13 +9,15 @@ import { UpdateEventActivityConfig } from '../../../domain/activity/update-event
 import { GuestEntity } from '../../../domain/entities/guest.entity';
 import { EventActivityAction } from '../../../domain/enums/event-activity-action.enum';
 import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
+import { EventAccessService } from '../../../shared/security/services/event-access.service';
+import { EventAction } from '../../../shared/security/enums/event-action.enum';
 import { resolveRepository } from '../../../shared/utils/repository.utils';
 import {
     ConfirmGuestAttendanceCommand,
     ConfirmGuestAttendanceCommandPayload,
 } from './confirm-guest-attendance.command';
 
-const ATTENDANCE_TRACKABLE: ReadonlyArray<keyof GuestEntity> = ['willAttend'];
+const ATTENDANCE_TRACKABLE: ReadonlyArray<keyof GuestEntity> = ['isAttending'];
 
 @Injectable()
 @CommandHandler(ConfirmGuestAttendanceCommand)
@@ -31,6 +33,7 @@ export class ConfirmGuestAttendanceHandler
         @InjectRepository(GuestEntity)
         protected readonly repository: Repository<GuestEntity>,
         private readonly eventBus: EventBus,
+        private readonly eventAccess: EventAccessService,
     ) {
         super(repository);
     }
@@ -57,16 +60,14 @@ export class ConfirmGuestAttendanceHandler
         payload: ConfirmGuestAttendanceCommandPayload,
         _entityManager?: EntityManager,
     ): Promise<void> {
-        if (existingEntity.invitationGroup.event.ownerId !== payload.ownerId) {
-            throw new ForbiddenException('You can only update guests of your own events');
-        }
+        await this.eventAccess.authorize({ userId: payload.actorUserId, event: existingEntity.invitationGroup.event, action: EventAction.MANAGE_GUESTS, activeWorkspaceId: payload.workspaceId });
     }
 
     protected async buildEntityData(
         _existingEntity: GuestEntity,
         payload: ConfirmGuestAttendanceCommandPayload,
     ): Promise<DeepPartial<GuestEntity>> {
-        return { willAttend: payload.willAttend };
+        return { isAttending: payload.isAttending };
     }
 
     resolveActivityConfig(
@@ -76,7 +77,7 @@ export class ConfirmGuestAttendanceHandler
     ): UpdateEventActivityConfig<GuestEntity> {
         return {
             eventId: after.invitationGroup.event.id,
-            actorUserId: payload.ownerId,
+            actorUserId: payload.actorUserId,
             actorLabel: payload.actorLabel,
             action: EventActivityAction.GUEST_ATTENDANCE_CONFIRMED,
             subjectType: EventActivitySubjectType.GUEST,

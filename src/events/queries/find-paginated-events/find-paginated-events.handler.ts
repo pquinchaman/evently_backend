@@ -36,35 +36,46 @@ export class FindPaginatedEventsHandler extends FindPaginatedEntityHandler<
      * Aplica filtros personalizados al query builder.
      *
      * Filtro obligatorio: ownerId (si no está presente, devuelve 0 resultados)
-     * Filtros opcionales: eventType, rsvpEnabled, search
+     * Filtros opcionales: type, canRsvp, search
      */
     protected async applyCustomFilters(
         qb: SelectQueryBuilder<EventEntity>,
         filters?: FindPaginatedEventsFilters,
     ): Promise<void> {
-        // Validar que el ownerId esté presente (obligatorio)
-        if (!filters?.ownerId) {
-            // Si no hay ownerId, no retornar ningún resultado
+        // Validar que los identificadores del usuario estén presentes (obligatorio)
+        if (!filters?.workspaceId || !filters?.userId) {
             qb.andWhere('1 = 0');
             return;
         }
 
-        // Filtrar por usuario autenticado (obligatorio)
-        qb.andWhere('event.ownerId = :ownerId', {
-            ownerId: filters.ownerId,
-        });
+        // Eventos propios (workspace) O eventos donde el usuario es colaborador activo
+        qb.andWhere(
+            new Brackets((subQb) => {
+                subQb
+                    .where('event.workspaceId = :workspaceId', { workspaceId: filters.workspaceId })
+                    .orWhere(
+                        `EXISTS (
+                            SELECT 1 FROM event_collaborators ec
+                            WHERE ec.event_id = event.id
+                              AND ec.user_id = :userId
+                              AND ec.deleted_at IS NULL
+                        )`,
+                        { userId: filters.userId },
+                    );
+            }),
+        );
 
         // Filtrar por tipo de evento (opcional)
-        if (filters.eventType) {
-            qb.andWhere('event.eventType = :eventType', {
-                eventType: filters.eventType,
+        if (filters.type) {
+            qb.andWhere('event.type = :type', {
+                type: filters.type,
             });
         }
 
         // Filtrar por RSVP habilitado/deshabilitado (opcional)
-        if (typeof filters.rsvpEnabled === 'boolean') {
-            qb.andWhere('event.rsvpEnabled = :rsvpEnabled', {
-                rsvpEnabled: filters.rsvpEnabled,
+        if (typeof filters.canRsvp === 'boolean') {
+            qb.andWhere('event.canRsvp = :canRsvp', {
+                canRsvp: filters.canRsvp,
             });
         }
 
@@ -75,11 +86,16 @@ export class FindPaginatedEventsHandler extends FindPaginatedEntityHandler<
             });
         }
 
-        // Filtrar por dimensión temporal relativa al momento actual (opcional)
-        if (filters.period === 'upcoming') {
-            qb.andWhere('event.startsAt > :now', { now: new Date() });
-        } else if (filters.period === 'past') {
-            qb.andWhere('event.startsAt <= :now', { now: new Date() });
+        // Filtrar por rango de fechas absoluto
+        if (filters.dateFrom) {
+            qb.andWhere('event.startsAt >= :dateFrom', {
+                dateFrom: new Date(`${filters.dateFrom}T00:00:00.000Z`),
+            });
+        }
+        if (filters.dateTo) {
+            qb.andWhere('event.startsAt <= :dateTo', {
+                dateTo: new Date(`${filters.dateTo}T23:59:59.999Z`),
+            });
         }
 
         // Búsqueda de texto (opcional)
@@ -93,7 +109,7 @@ export class FindPaginatedEventsHandler extends FindPaginatedEntityHandler<
                         .orWhere('event.description ILIKE :search', {
                             search: `%${filters.search}%`,
                         })
-                        .orWhere('event.locationName ILIKE :search', {
+                        .orWhere('event.venueName ILIKE :search', {
                             search: `%${filters.search}%`,
                         });
                 }),

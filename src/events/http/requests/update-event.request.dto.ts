@@ -10,7 +10,7 @@ export class UpdateEventRequestDto {
 
     @IsOptional()
     @IsEnum(EventType)
-    eventType?: EventType;
+    type?: EventType;
 
     @IsOptional()
     @IsDateString()
@@ -47,11 +47,11 @@ export class UpdateEventRequestDto {
     @IsOptional()
     @IsString()
     @MaxLength(255)
-    locationName?: string;
+    venueName?: string;
 
     @IsOptional()
     @IsString()
-    locationAddress?: string;
+    venueAddress?: string;
 
     @IsOptional()
     @IsString()
@@ -59,5 +59,5 @@ export class UpdateEventRequestDto {
 
     @IsOptional()
     @IsBoolean()
-    rsvpEnabled?: boolean;
+    canRsvp?: boolean;
 }

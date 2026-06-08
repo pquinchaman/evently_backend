@@ -1,5 +1,6 @@
-import { Expose, Transform } from 'class-transformer';
+import { Expose, Transform, Type } from 'class-transformer';
 import { calculateDaysRemaining } from '../../../shared/utils/scheduling.utils';
+import { EventViewerResponseDto } from './event-viewer.response.dto';
 
 /**
  * DTO de respuesta para el detalle completo de un evento.
@@ -40,7 +41,7 @@ export class EventDetailResponseDto {
      * Tipo de evento (wedding, birthday, corporate, etc.)
      */
     @Expose()
-    eventType: string;
+    type: string;
 
     /**
      * Estado del evento (draft, published, cancelled, archived)
@@ -82,13 +83,13 @@ export class EventDetailResponseDto {
      * Nombre del lugar del evento
      */
     @Expose()
-    locationName: string | null;
+    venueName: string | null;
 
     /**
      * Dirección del lugar del evento
      */
     @Expose()
-    locationAddress: string | null;
+    venueAddress: string | null;
 
     /**
      * Descripción del evento
@@ -100,7 +101,7 @@ export class EventDetailResponseDto {
      * Indica si el RSVP está habilitado para este evento
      */
     @Expose()
-    rsvpEnabled: boolean;
+    canRsvp: boolean;
 
     /**
      * Fecha de creación del evento
@@ -129,11 +130,18 @@ export class EventDetailResponseDto {
     updatedAt: string;
 
     /**
-     * ID del propietario del evento
-     * Útil para validaciones de permisos en el frontend
+     * ID del workspace al que pertenece el evento
      */
     @Expose()
-    ownerId: string;
+    workspaceId: string;
+
+    /**
+     * Contexto del usuario autenticado respecto a este evento: su rol y capacidades.
+     * Calculado en el controller — no es un campo de la entidad.
+     */
+    @Expose()
+    @Type(() => EventViewerResponseDto)
+    viewer: EventViewerResponseDto;
 
     /**
      * Días de calendario restantes hasta el inicio del evento.

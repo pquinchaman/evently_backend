@@ -113,13 +113,13 @@ Este documento contiene ejemplos representativos del contrato HTTP uniforme.
       "id": "evt_1",
       "title": "Boda de Ana y Luis",
       "slug": "boda-ana-luis",
-      "eventType": "wedding",
+      "type": "wedding",
       "status": "published",
       "startsAt": "2026-06-15T23:00:00.000Z",
       "endsAt": "2026-06-16T04:00:00.000Z",
       "timeZone": "America/Santiago",
-      "locationName": "Hacienda Los Alamos",
-      "rsvpEnabled": true,
+      "venueName": "Hacienda Los Alamos",
+      "canRsvp": true,
       "createdAt": "2026-03-18T14:00:00.000Z",
       "daysRemaining": 89
     }

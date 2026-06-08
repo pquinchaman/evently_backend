@@ -2,13 +2,13 @@ import { RsvpStatus } from '../../../domain/enums/rsvp-status.enum';
 
 export interface GuestAttendancePayload {
     guestId: string;
-    willAttend: boolean;
+    isAttending: boolean;
 }
 
 export interface SubmitPublicRsvpCommandPayload {
     invitationCode: string;
     status: RsvpStatus.CONFIRMED | RsvpStatus.DECLINED;
-    confirmedOpenCompanionCount: number;
+    confirmedCompanions: number;
     guestAttendance: GuestAttendancePayload[];
 }
 

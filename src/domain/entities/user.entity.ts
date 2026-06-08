@@ -5,9 +5,9 @@ import {
     CreateDateColumn,
     UpdateDateColumn,
     DeleteDateColumn,
-    OneToMany
+    OneToMany,
 } from 'typeorm';
-import { EventEntity } from './event.entity';
+import { WorkspaceMemberEntity } from './workspace-member.entity';
 
 @Entity('users')
 export class UserEntity {
@@ -29,8 +29,8 @@ export class UserEntity {
     @Column({ name: 'password', type: 'varchar', length: 255, select: false })
     passwordHash: string;
 
-    @OneToMany(() => EventEntity, (event) => event.owner)
-    events: EventEntity[];
+    @OneToMany(() => WorkspaceMemberEntity, (member) => member.user)
+    workspaceMemberships: WorkspaceMemberEntity[];
 
     @CreateDateColumn({ name: 'created_at' })
     createdAt: Date;

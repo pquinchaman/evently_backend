@@ -6,6 +6,7 @@ import { GetRsvpOverviewHandler } from './queries/get-rsvp-overview/get-rsvp-ove
 import { GetRsvpEventDetailHandler } from './queries/get-rsvp-event-detail/get-rsvp-event-detail.handler';
 import { GetRsvpOverviewController } from './http/controllers/get-rsvp-overview.controller';
 import { GetRsvpEventDetailController } from './http/controllers/get-rsvp-event-detail.controller';
+import { EventAccessService } from '../shared/security/services/event-access.service';
 
 @Module({
     imports: [
@@ -19,6 +20,7 @@ import { GetRsvpEventDetailController } from './http/controllers/get-rsvp-event-
     providers: [
         GetRsvpOverviewHandler,
         GetRsvpEventDetailHandler,
+        EventAccessService,
     ],
 })
 export class RsvpModule {}

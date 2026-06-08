@@ -5,6 +5,8 @@ import { DataSource, Repository } from 'typeorm';
 import { RefreshTokenCommand } from './refresh-token.command';
 import { AuthSessionEntity } from '../../../domain/entities/auth-session.entity';
 import { UserEntity } from '../../../domain/entities/user.entity';
+import { WorkspaceEntity } from '../../../domain/entities/workspace.entity';
+import { WorkspaceType } from '../../../domain/enums/workspace-type.enum';
 import { TokenService } from '../../services/token.service';
 import { RefreshTokenHasherService } from '../../services/refresh-token-hasher.service';
 import { LoginResponseDto } from '../../http/responses/login.response.dto';
@@ -34,6 +36,8 @@ export class RefreshTokenHandler implements ICommandHandler<RefreshTokenCommand>
         private readonly sessionRepository: Repository<AuthSessionEntity>,
         @InjectRepository(UserEntity)
         private readonly userRepository: Repository<UserEntity>,
+        @InjectRepository(WorkspaceEntity)
+        private readonly workspaceRepository: Repository<WorkspaceEntity>,
         private readonly tokenService: TokenService,
         private readonly refreshTokenHasher: RefreshTokenHasherService,
         private readonly dataSource: DataSource,
@@ -111,7 +115,7 @@ export class RefreshTokenHandler implements ICommandHandler<RefreshTokenCommand>
             const expiresIn = process.env.JWT_REFRESH_EXPIRES_IN || '30d';
             const expiresAt = this.calculateExpirationDate(expiresIn);
 
-            // Crear nueva sesión
+            // Crear nueva sesión conservando el workspace activo
             const newSession = sessionRepo.create({
                 id: newSessionId,
                 userId: session.userId,
@@ -120,6 +124,7 @@ export class RefreshTokenHandler implements ICommandHandler<RefreshTokenCommand>
                 lastUsedAt: new Date(),
                 userAgent: session.userAgent,
                 ipAddress: session.ipAddress,
+                workspaceId: session.workspaceId ?? null,
             });
 
             await sessionRepo.save(newSession);
@@ -133,11 +138,39 @@ export class RefreshTokenHandler implements ICommandHandler<RefreshTokenCommand>
                 },
             );
 
+            // Resolver workspace activo: usar el del switch si existe, si no el personal
+            let workspaceId: string;
+            let workspaceType: 'personal' | 'team';
+            if (session.workspaceId) {
+                const activeWorkspace = await this.workspaceRepository.findOne({
+                    where: { id: session.workspaceId },
+                    select: { id: true, type: true },
+                });
+                if (!activeWorkspace) {
+                    throw new UnauthorizedException('Workspace no encontrado');
+                }
+                workspaceId = activeWorkspace.id;
+                workspaceType = activeWorkspace.type;
+            } else {
+                const personalWorkspace = await this.workspaceRepository.findOne({
+                    where: { ownerId: session.user.id, type: WorkspaceType.PERSONAL },
+                    select: { id: true, type: true },
+                });
+
+                if (!personalWorkspace) {
+                    throw new UnauthorizedException('Workspace personal no encontrado');
+                }
+
+                workspaceId = personalWorkspace.id;
+                workspaceType = personalWorkspace.type;
+            }
+
             // Generar nuevo access token
             const accessToken = this.tokenService.generateAccessToken({
                 sub: session.user.id,
                 email: session.user.email,
                 fullName: session.user.fullName,
+                workspaceId,
                 sessionId: newSessionId,
             });
 
@@ -149,6 +182,8 @@ export class RefreshTokenHandler implements ICommandHandler<RefreshTokenCommand>
                 accessToken,
                 refreshToken: newRefreshToken,
                 expiresIn: expiresInSeconds,
+                workspaceId,
+                workspaceType,
             };
         });
     }

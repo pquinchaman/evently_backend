@@ -16,6 +16,6 @@ export class GetRsvpOverviewController {
     async getOverview(
         @CurrentUser() user: AuthenticatedUser,
     ): Promise<RsvpEventSummaryItem[]> {
-        return this.queryBus.execute(new GetRsvpOverviewQuery(user.userId));
+        return this.queryBus.execute(new GetRsvpOverviewQuery(user.workspaceId, user.userId));
     }
 }

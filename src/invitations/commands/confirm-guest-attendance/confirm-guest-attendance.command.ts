@@ -2,8 +2,9 @@ import { EntityManager } from 'typeorm';
 
 export interface ConfirmGuestAttendanceCommandPayload {
     guestId: string;
-    ownerId: string;
-    willAttend: boolean | null;
+    workspaceId: string;
+    actorUserId: string;
+    isAttending: boolean | null;
     /**
      * Nombre legible del usuario que registra la asistencia.
      * Se denormaliza en `event_activity.actor_label`.

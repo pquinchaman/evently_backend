@@ -2,7 +2,11 @@
 
 ## Estado
 
-Aprobado
+**Supersedido por [ADR-005](./ADR-005-workspace-model-b2c-b2b-refactor.md)**
+
+El enfoque de `organization_id` nullable fue reemplazado por el modelo Workspace, que resuelve
+además los escenarios de colaboración B2C que ADR-003 no cubría. Ver ADR-005 para el
+razonamiento completo.
 
 ## Contexto
 

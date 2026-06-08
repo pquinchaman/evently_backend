@@ -13,4 +13,5 @@ export enum EventActivitySubjectType {
     INVITATION_GROUP = 'invitation_group',
     GUEST = 'guest',
     RSVP = 'rsvp',
+    COLLABORATOR = 'collaborator',
 }

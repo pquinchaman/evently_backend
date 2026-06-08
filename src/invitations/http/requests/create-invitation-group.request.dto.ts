@@ -40,12 +40,12 @@ export class CreateInvitationGroupRequestDto {
     @IsOptional()
     @IsString()
     @MaxLength(150)
-    invitationLabel?: string;
+    label?: string;
 
     @IsOptional()
     @IsInt()
     @Min(0)
-    openCompanionCapacity?: number;
+    companionLimit?: number;
 
     @IsNotEmpty()
     @ValidateNested()

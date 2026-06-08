@@ -1,3 +1,6 @@
 export class GetRsvpOverviewQuery {
-    constructor(public readonly ownerId: string) {}
+    constructor(
+        public readonly workspaceId: string,
+        public readonly userId: string,
+    ) {}
 }

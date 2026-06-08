@@ -10,6 +10,7 @@ import {
     Index,
 } from 'typeorm';
 import { InvitationGroupEntity } from './invitation-group.entity';
+import { UserEntity } from './user.entity';
 import { GuestAgeGroup } from '../enums/guest-age-group.enum';
 
 @Entity('guests')
@@ -35,8 +36,8 @@ export class GuestEntity {
     @Column({ type: 'varchar', length: 20, nullable: true })
     phone: string | null;
 
-    @Column({ name: 'will_attend', type: 'boolean', nullable: true, default: null })
-    willAttend: boolean | null;
+    @Column({ name: 'is_attending', type: 'boolean', nullable: true, default: null })
+    isAttending: boolean | null;
 
     @CreateDateColumn({ name: 'created_at' })
     createdAt: Date;
@@ -47,8 +48,22 @@ export class GuestEntity {
     @DeleteDateColumn({ name: 'removed_at' })
     removedAt: Date | null;
 
+    @Column({ name: 'created_by_id', type: 'uuid' })
+    createdById: string;
+
+    @Column({ name: 'removed_by_id', type: 'uuid', nullable: true })
+    removedById: string | null;
+
     @Column({ name: 'invitation_group_id', type: 'uuid' })
     invitationGroupId: string;
+
+    @ManyToOne(() => UserEntity, { onDelete: 'RESTRICT' })
+    @JoinColumn({ name: 'created_by_id' })
+    createdBy: UserEntity;
+
+    @ManyToOne(() => UserEntity, { onDelete: 'SET NULL', nullable: true })
+    @JoinColumn({ name: 'removed_by_id' })
+    removedBy: UserEntity | null;
 
     @ManyToOne(() => InvitationGroupEntity, (invitationGroup) => invitationGroup.guests, { onDelete: 'CASCADE' })
     @JoinColumn({ name: 'invitation_group_id' })

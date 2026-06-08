@@ -41,7 +41,8 @@ export class PublishEventController {
         const event = await this.commandBus.execute(
             new PublishEventCommand({
                 id,
-                ownerId: user.userId,
+                workspaceId: user.workspaceId,
+                actorUserId: user.userId,
                 actorLabel: user.fullName,
             }),
         );

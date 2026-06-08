@@ -24,7 +24,7 @@ Todas las decisiones quedaron cerradas y reflejadas en [Activity Timeline Domain
 - [x] `actor_label`: **payload explícito** en cada command.
 - [x] Traducción de `action` a copy: **frontend**.
 - [x] Trackable Guest: `firstName, lastName, ageGroup, email, phone`.
-- [x] Trackable InvitationGroup: `invitationLabel, openCompanionCapacity`.
+- [x] Trackable InvitationGroup: `label, companionLimit`.
 - [x] Transiciones de estado: ad-hoc (no `StateTransitionHandler` abstracto).
 
 ## Fase 1 — Infraestructura de persistencia

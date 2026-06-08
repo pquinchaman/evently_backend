@@ -19,7 +19,7 @@ El registro de asistencia del organizador (`PATCH /api/guests/:id/attendance`) v
 
 - Consulta de lista resumida: conteos de asistencia por evento (`totalGuests`, `confirmedGuests`, `declinedGuests`, `pendingGuests`, `confirmedOpenCompanions`, `confirmationRate`) — implementada como SQL agregado con `getRawMany()`
 - Consulta de detalle por evento: grupos activos con guests no removidos y estado de RSVP del grupo
-- El campo `willAttend` de cada guest refleja la intención de asistencia registrada por el organizador
+- El campo `isAttending` de cada guest refleja la intención de asistencia registrada por el organizador
 
 ## Estructura del módulo
 
@@ -51,10 +51,10 @@ RsvpEventSummaryItem {
     eventTimeZone: string              // IANA timezone
     eventLocationName: string | null
     totalGuests: number
-    confirmedGuests: number            // willAttend === true
-    declinedGuests: number             // willAttend === false
-    pendingGuests: number              // willAttend === null
-    confirmedOpenCompanions: number    // sum(rsvp.confirmedOpenCompanionCount) de grupos confirmed
+    confirmedGuests: number            // isAttending === true
+    declinedGuests: number             // isAttending === false
+    pendingGuests: number              // isAttending === null
+    confirmedOpenCompanions: number    // sum(rsvp.confirmedCompanions) de grupos confirmed
     confirmationRate: number           // round(confirmed / total * 100), 0 si total === 0
 }
 ```
@@ -73,11 +73,11 @@ RsvpEventDetailItem {
 
 RsvpOverviewGroupItem {
     groupId: string
-    invitationLabel: string | null
-    invitationCode: string
-    openCompanionCapacity: number
+    label: string | null
+    code: string
+    companionLimit: number
     rsvpStatus: RsvpStatus             // pending | confirmed | declined
-    confirmedOpenCompanionCount: number
+    confirmedCompanions: number
     confirmedAt: string | null         // ISO 8601 UTC
     guests: RsvpOverviewGuestItem[]
 }
@@ -87,7 +87,7 @@ RsvpOverviewGuestItem {
     fullName: string
     ageGroup: GuestAgeGroup
     isGroupContact: boolean
-    willAttend: boolean | null         // null = sin respuesta, true = asistirá, false = no asistirá
+    isAttending: boolean | null        // null = sin respuesta, true = asistirá, false = no asistirá
 }
 ```
 
@@ -95,8 +95,8 @@ RsvpOverviewGuestItem {
 
 ### `GET /api/rsvp/overview`
 1. El acceso es autenticado mediante JWT.
-2. Solo se retornan eventos del usuario autenticado (`ownerId`).
-3. Solo se retornan eventos con `rsvpEnabled: true`.
+2. Se retornan eventos del workspace activo del usuario **o** eventos donde el usuario es colaborador (`event_collaborators`). Ambos criterios combinados con OR.
+3. Solo se retornan eventos con `canRsvp: true`.
 4. Los eventos en estado `archived` quedan excluidos.
 5. Solo se incluyen eventos con al menos un invitation group activo (`HAVING COUNT(group) > 0`).
 6. El orden es `startsAt DESC`.
@@ -104,12 +104,12 @@ RsvpOverviewGuestItem {
 
 ### `GET /api/rsvp/overview/:eventId`
 1. El acceso es autenticado mediante JWT.
-2. Valida ownership: retorna 403 si el evento no pertenece al usuario autenticado.
-3. Retorna 404 si el evento no existe o está archivado.
+2. Valida acceso vía `EventAccessService.authorize()` con `EventAction.VIEW` — permite acceso a owner del workspace, miembros con rol y colaboradores directos del evento.
+3. Retorna 404 si el evento no existe.
 4. Solo expone invitation groups no archivados (`archivedAt IS NULL`).
 5. Solo expone guests no removidos (`removedAt IS NULL`).
 6. El orden es `createdAt ASC` para grupos e invitados.
-7. Si un grupo no tiene RSVP asociado, `rsvpStatus` se resuelve como `pending` y `confirmedOpenCompanionCount` como `0`.
+7. Si un grupo no tiene RSVP asociado, `rsvpStatus` se resuelve como `pending` y `confirmedCompanions` como `0`.
 
 ## Módulo relacionado
 

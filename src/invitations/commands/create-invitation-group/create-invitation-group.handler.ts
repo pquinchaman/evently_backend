@@ -1,11 +1,9 @@
-import {
-    ForbiddenException,
-    Injectable,
-    NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CommandHandler, EventBus, ICommandHandler } from '@nestjs/cqrs';
 import { DataSource, EntityManager } from 'typeorm';
 import { EventEntity } from '../../../domain/entities/event.entity';
+import { EventAccessService } from '../../../shared/security/services/event-access.service';
+import { EventAction } from '../../../shared/security/enums/event-action.enum';
 import { GuestEntity } from '../../../domain/entities/guest.entity';
 import { InvitationGroupEntity } from '../../../domain/entities/invitation-group.entity';
 import { RsvpEntity } from '../../../domain/entities/rsvp.entity';
@@ -23,7 +21,7 @@ import { InvitationCodeService } from '../../services/invitation-code.service';
 
 interface CreateInvitationGroupContext {
     invitationCode: string;
-    openCompanionCapacity: number;
+    companionLimit: number;
 }
 
 /**
@@ -51,6 +49,7 @@ export class CreateInvitationGroupHandler
         private readonly invitationCodeService: InvitationCodeService,
         private readonly dataSource: DataSource,
         private readonly eventBus: EventBus,
+        private readonly eventAccess: EventAccessService,
     ) {}
 
     async execute(
@@ -86,15 +85,15 @@ export class CreateInvitationGroupHandler
         // Se publica fuera de la TX: ver ADR-004 sobre la limitación de atomicidad de EventBus.
         const groupActivityConfig: CreateEventActivityConfig = {
             eventId: payload.eventId,
-            actorUserId: payload.ownerId,
+            actorUserId: payload.actorUserId,
             actorLabel: payload.actorLabel,
             action: EventActivityAction.INVITATION_GROUP_CREATED,
             subjectType: EventActivitySubjectType.INVITATION_GROUP,
             subjectId: result.id,
-            subjectLabel: result.invitationLabel ?? result.invitationCode,
+            subjectLabel: result.label ?? result.code,
             snapshot: {
-                invitationCode: result.invitationCode,
-                openCompanionCapacity: result.openCompanionCapacity,
+                invitationCode: result.code,
+                companionLimit: result.companionLimit,
                 primaryGuestName: payload.primaryGuest.fullName,
             },
         };
@@ -105,7 +104,7 @@ export class CreateInvitationGroupHandler
             this.eventBus.publish(
                 new EventActivityCreatedEvent(primaryGuest, {
                     eventId: payload.eventId,
-                    actorUserId: payload.ownerId,
+                    actorUserId: payload.actorUserId,
                     actorLabel: payload.actorLabel,
                     action: EventActivityAction.GUEST_ADDED,
                     subjectType: EventActivitySubjectType.GUEST,
@@ -120,7 +119,7 @@ export class CreateInvitationGroupHandler
             this.eventBus.publish(
                 new EventActivityCreatedEvent(primaryGuest, {
                     eventId: payload.eventId,
-                    actorUserId: payload.ownerId,
+                    actorUserId: payload.actorUserId,
                     actorLabel: payload.actorLabel,
                     action: EventActivityAction.GUEST_PROMOTED_TO_CONTACT,
                     subjectType: EventActivitySubjectType.GUEST,
@@ -136,30 +135,19 @@ export class CreateInvitationGroupHandler
         return result;
     }
 
-    /**
-     * Valida que el evento exista y pertenezca al usuario autenticado.
-     */
     private async ensureCanCreate(
         payload: CreateInvitationGroupCommandPayload,
         entityManager: EntityManager,
     ): Promise<void> {
-        const repository = entityManager.getRepository(EventEntity);
-
-        const event = await repository.findOne({
+        const event = await entityManager.getRepository(EventEntity).findOne({
             where: { id: payload.eventId },
         });
 
         if (!event) {
-            throw new NotFoundException(
-                `Event with id ${payload.eventId} not found`,
-            );
+            throw new NotFoundException(`Event with id ${payload.eventId} not found`);
         }
 
-        if (event.ownerId !== payload.ownerId) {
-            throw new ForbiddenException(
-                'You can only create invitation groups for your own events',
-            );
-        }
+        await this.eventAccess.authorize({ userId: payload.actorUserId, event, action: EventAction.MANAGE_GUESTS, activeWorkspaceId: payload.workspaceId });
     }
 
     /**
@@ -174,7 +162,7 @@ export class CreateInvitationGroupHandler
 
         return {
             invitationCode,
-            openCompanionCapacity: payload.openCompanionCapacity ?? 0,
+            companionLimit: payload.companionLimit ?? 0,
         };
     }
 
@@ -190,9 +178,10 @@ export class CreateInvitationGroupHandler
 
         const entity = repository.create({
             eventId: payload.eventId,
-            invitationCode: context.invitationCode,
-            invitationLabel: payload.invitationLabel ?? null,
-            openCompanionCapacity: context.openCompanionCapacity,
+            createdById: payload.actorUserId,
+            code: context.invitationCode,
+            label: payload.label ?? null,
+            companionLimit: context.companionLimit,
         });
 
         return repository.save(entity);
@@ -211,6 +200,7 @@ export class CreateInvitationGroupHandler
 
         const guest = repository.create({
             invitationGroupId: invitationGroup.id,
+            createdById: payload.actorUserId,
             fullName: payload.primaryGuest.fullName,
             ageGroup: payload.primaryGuest.ageGroup ?? GuestAgeGroup.ADULT,
             email: payload.primaryGuest.email ?? null,
@@ -234,7 +224,7 @@ export class CreateInvitationGroupHandler
             invitationGroupId: invitationGroup.id,
             status: RsvpStatus.PENDING,
             confirmedGuestCount: 0,
-            confirmedOpenCompanionCount: 0,
+            confirmedCompanions: 0,
             confirmedAt: null,
         });
 

@@ -37,7 +37,8 @@ export class UpdateGuestController {
         const guest = await this.commandBus.execute(
             new UpdateGuestCommand({
                 id,
-                ownerId: user.userId,
+                workspaceId: user.workspaceId,
+                actorUserId: user.userId,
                 actorLabel: user.fullName,
                 fullName: dto.fullName,
                 ageGroup: dto.ageGroup,

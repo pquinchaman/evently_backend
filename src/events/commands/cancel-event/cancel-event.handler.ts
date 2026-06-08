@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { CommandHandler, EventBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DeepPartial, EntityManager } from 'typeorm';
@@ -11,6 +11,8 @@ import { EventStatus } from '../../../domain/enums/event-status.enum';
 import { EventActivityAction } from '../../../domain/enums/event-activity-action.enum';
 import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
 import { CancelEventCommand, CancelEventCommandPayload } from './cancel-event.command';
+import { EventAccessService } from '../../../shared/security/services/event-access.service';
+import { EventAction } from '../../../shared/security/enums/event-action.enum';
 import { resolveRepository } from '../../../shared/utils/repository.utils';
 const STATUS_TRACKABLE: ReadonlyArray<keyof EventEntity> = ['status'];
 
@@ -24,6 +26,7 @@ export class CancelEventHandler
         @InjectRepository(EventEntity)
         protected readonly repository: Repository<EventEntity>,
         private readonly eventBus: EventBus,
+        private readonly eventAccessService: EventAccessService,
     ) {
         super(repository);
     }
@@ -47,9 +50,7 @@ export class CancelEventHandler
         payload: CancelEventCommandPayload,
         _entityManager?: EntityManager,
     ): Promise<void> {
-        if (existingEntity.ownerId !== payload.ownerId) {
-            throw new ForbiddenException('You can only cancel your own events');
-        }
+        await this.eventAccessService.authorize({ userId: payload.actorUserId, event: existingEntity, action: EventAction.CANCEL, activeWorkspaceId: payload.workspaceId });
 
         if (existingEntity.status !== EventStatus.PUBLISHED) {
             throw new BadRequestException(
@@ -72,7 +73,7 @@ export class CancelEventHandler
     ): UpdateEventActivityConfig<EventEntity> {
         return {
             eventId: after.id,
-            actorUserId: payload.ownerId,
+            actorUserId: payload.actorUserId,
             actorLabel: payload.actorLabel,
             action: EventActivityAction.EVENT_CANCELLED,
             subjectType: EventActivitySubjectType.EVENT,

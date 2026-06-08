@@ -27,8 +27,8 @@ export class RsvpEntity {
     @Column({ name: 'confirmed_guest_count', type: 'int', default: 0 })
     confirmedGuestCount: number;
 
-    @Column({ name: 'confirmed_open_companion_count', type: 'int', default: 0 })
-    confirmedOpenCompanionCount: number;
+    @Column({ name: 'confirmed_companions', type: 'int', default: 0 })
+    confirmedCompanions: number;
 
     @Column({ name: 'confirmed_at', type: 'timestamp', nullable: true })
     confirmedAt: Date | null;

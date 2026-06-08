@@ -1,21 +1,13 @@
-import {
-    ForbiddenException,
-    Injectable,
-    NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { EventEntity } from '../../../domain/entities/event.entity';
 import { InvitationGroupEntity } from '../../../domain/entities/invitation-group.entity';
+import { EventAccessService } from '../../../shared/security/services/event-access.service';
+import { EventAction } from '../../../shared/security/enums/event-action.enum';
 import { FindInvitationGroupsQuery } from './find-invitation-groups.query';
 
-/**
- * Handler para listar los grupos de invitación de un evento.
- * 
- * Valida que el evento exista y pertenezca al usuario autenticado.
- * Retorna los grupos con relaciones cargadas para evitar N+1 queries.
- */
 @Injectable()
 @QueryHandler(FindInvitationGroupsQuery)
 export class FindInvitationGroupsHandler
@@ -26,40 +18,28 @@ export class FindInvitationGroupsHandler
         private readonly eventRepository: Repository<EventEntity>,
         @InjectRepository(InvitationGroupEntity)
         private readonly invitationGroupRepository: Repository<InvitationGroupEntity>,
+        private readonly eventAccess: EventAccessService,
     ) {}
 
     async execute(
         query: FindInvitationGroupsQuery,
     ): Promise<InvitationGroupEntity[]> {
-        const { eventId, ownerId } = query.payload;
+        const { eventId, userId, workspaceId } = query.payload;
 
-        // Validar que el evento existe y pertenece al usuario
         const event = await this.eventRepository.findOne({
             where: { id: eventId },
         });
 
         if (!event) {
-            throw new NotFoundException(
-                `Event with id ${eventId} not found`,
-            );
+            throw new NotFoundException(`Event with id ${eventId} not found`);
         }
 
-        if (event.ownerId !== ownerId) {
-            throw new ForbiddenException(
-                'You can only view invitation groups for your own events',
-            );
-        }
+        await this.eventAccess.authorize({ userId, event, action: EventAction.VIEW, activeWorkspaceId: workspaceId });
 
-        // Cargar grupos con relaciones necesarias
         return this.invitationGroupRepository.find({
-            where: { 
-                eventId,
-                archivedAt: null, // Solo grupos activos
-            },
+            where: { eventId, archivedAt: null },
             relations: ['guests', 'rsvp'],
-            order: {
-                createdAt: 'DESC',
-            },
+            order: { createdAt: 'DESC' },
         });
     }
 }

@@ -8,6 +8,7 @@ import { EventActivityCreatedHandler } from './listeners/event-activity-created.
 import { EventActivityUpdatedHandler } from './listeners/event-activity-updated.handler';
 import { GetEventTimelineHandler } from './queries/get-event-timeline/get-event-timeline.handler';
 import { GetEventTimelineController } from './http/controllers/get-event-timeline.controller';
+import { EventAccessService } from '../shared/security/services/event-access.service';
 
 /**
  * Módulo centralizado de activity logging.
@@ -32,6 +33,7 @@ import { GetEventTimelineController } from './http/controllers/get-event-timelin
         EventActivityCreatedHandler,
         EventActivityUpdatedHandler,
         GetEventTimelineHandler,
+        EventAccessService,
     ],
     exports: [EventActivityLogService],
 })

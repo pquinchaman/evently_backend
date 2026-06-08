@@ -3,6 +3,7 @@ import { CqrsModule } from '@nestjs/cqrs';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ActivityModule } from '../activity/activity.module';
 import { EventEntity } from '../domain/entities/event.entity';
+import { EventAccessService } from '../shared/security/services/event-access.service';
 import { GuestEntity } from '../domain/entities/guest.entity';
 import { InvitationGroupEntity } from '../domain/entities/invitation-group.entity';
 import { RsvpEntity } from '../domain/entities/rsvp.entity';
@@ -51,7 +52,7 @@ const Controllers = [
     PromoteGuestToContactController,
     ConfirmGuestAttendanceController,
 ];
-const Services = [InvitationCodeService, ResourceSerializer];
+const Services = [InvitationCodeService, ResourceSerializer, EventAccessService];
 
 @Module({
     imports: [

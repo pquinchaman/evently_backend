@@ -3,7 +3,8 @@ import { GuestAgeGroup } from '../../../domain/enums/guest-age-group.enum';
 
 export interface UpdateGuestCommandPayload {
     id: string;
-    ownerId: string;
+    workspaceId: string;
+    actorUserId: string;
     fullName?: string;
     ageGroup?: GuestAgeGroup;
     email?: string | null;

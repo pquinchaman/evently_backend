@@ -7,9 +7,14 @@ import { FindPaginatedEntityQueryLike } from '../../../shared/cqrs';
  */
 export interface FindPaginatedEventsFilters {
     /**
-     * ID del usuario propietario de los eventos (obligatorio)
+     * ID del workspace al que pertenecen los eventos propios (obligatorio)
      */
-    ownerId: string;
+    workspaceId: string;
+
+    /**
+     * ID del usuario autenticado — incluye eventos en los que es colaborador
+     */
+    userId: string;
 
     /**
      * Texto de búsqueda (busca en título, descripción y ubicación)
@@ -19,12 +24,12 @@ export interface FindPaginatedEventsFilters {
     /**
      * Tipo de evento (wedding, birthday, etc)
      */
-    eventType?: EventType;
+    type?: EventType;
 
     /**
      * Filtrar por estado de RSVP habilitado/deshabilitado
      */
-    rsvpEnabled?: boolean;
+    canRsvp?: boolean;
 
     /**
      * Filtrar por estado del ciclo de vida del evento
@@ -32,9 +37,14 @@ export interface FindPaginatedEventsFilters {
     status?: EventStatus;
 
     /**
-     * Filtrar por dimensión temporal: upcoming (startsAt > NOW()) o past (startsAt <= NOW())
+     * Límite inferior del rango de fechas (YYYY-MM-DD). Se compara contra startsAt UTC >= dateFrom 00:00Z.
      */
-    period?: 'upcoming' | 'past';
+    dateFrom?: string;
+
+    /**
+     * Límite superior del rango de fechas (YYYY-MM-DD). Se compara contra startsAt UTC <= dateTo 23:59:59Z.
+     */
+    dateTo?: string;
 }
 
 /**
@@ -64,8 +74,8 @@ export interface FindPaginatedEventsQueryPayload {
  *     page: 1,
  *     limit: 10,
  *     filters: {
- *       ownerId: user.userId,
- *       eventType: EventType.WEDDING,
+ *       workspaceId: user.workspaceId,
+ *       type: EventType.WEDDING,
  *       search: 'boda'
  *     }
  *   })

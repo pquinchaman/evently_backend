@@ -5,3 +5,6 @@ export * from './update-event.controller';
 export * from './publish-event.controller';
 export * from './cancel-event.controller';
 export * from './archive-event.controller';
+export * from './generate-event-share-link.controller';
+export * from './move-event-to-workspace.controller';
+export * from './delete-event.controller';

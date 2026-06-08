@@ -46,7 +46,7 @@ export class InvitationCodeService {
             const candidate = this.generateCandidate();
 
             const existing = await repository.findOne({
-                where: { invitationCode: candidate },
+                where: { code: candidate },
                 select: ['id'],
             });
 

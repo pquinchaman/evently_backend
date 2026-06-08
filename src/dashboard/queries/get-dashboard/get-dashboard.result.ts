@@ -15,12 +15,12 @@ export interface DashboardStats {
 export interface DashboardEventItem {
     eventId: string;
     eventTitle: string;
-    eventType: EventType;
+    type: EventType;
     eventStartsAt: string;
     eventTimeZone: string;
-    eventLocationName: string | null;
+    eventVenueName: string | null;
     status: EventStatus;
-    rsvpEnabled: boolean;
+    canRsvp: boolean;
     totalGuests: number;
     confirmedGuests: number | null;
     declinedGuests: number | null;

@@ -4,6 +4,7 @@ export interface AuthenticatedUser {
     userId: string;
     email: string;
     fullName: string;
+    workspaceId: string;
     sessionId?: string;
 }
 
@@ -15,6 +16,7 @@ export interface AccessTokenPayload {
     sub: string;
     email: string;
     fullName: string;
+    workspaceId: string;
     sessionId: string;
     tokenType: TokenType.ACCESS;
     iat?: number;

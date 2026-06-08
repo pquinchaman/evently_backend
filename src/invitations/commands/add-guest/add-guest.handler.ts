@@ -1,12 +1,9 @@
-import {
-    ForbiddenException,
-    Injectable,
-    NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CommandHandler, EventBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, EntityManager, Repository } from 'typeorm';
 import { CreateEntityHandler } from '../../../shared/cqrs/commands/handlers/create-entity.handler';
+import { resolveRepository } from '../../../shared/utils/repository.utils';
 import { ICreateActivityLoggable } from '../../../shared/cqrs/activity-logging/create-activity-loggable.interface';
 import { EventActivityCreatedEvent } from '../../../domain/activity/event-activity-created.event';
 import { CreateEventActivityConfig } from '../../../domain/activity/create-event-activity-config';
@@ -15,6 +12,8 @@ import { InvitationGroupEntity } from '../../../domain/entities/invitation-group
 import { GuestAgeGroup } from '../../../domain/enums/guest-age-group.enum';
 import { EventActivityAction } from '../../../domain/enums/event-activity-action.enum';
 import { EventActivitySubjectType } from '../../../domain/enums/event-activity-subject-type.enum';
+import { EventAccessService } from '../../../shared/security/services/event-access.service';
+import { EventAction } from '../../../shared/security/enums/event-action.enum';
 import { AddGuestCommand, AddGuestCommandPayload } from './add-guest.command';
 
 interface AddGuestCreationContext {
@@ -38,6 +37,7 @@ export class AddGuestHandler
         @InjectRepository(InvitationGroupEntity)
         private readonly invitationGroupRepository: Repository<InvitationGroupEntity>,
         private readonly eventBus: EventBus,
+        private readonly eventAccess: EventAccessService,
     ) {
         super(repository);
     }
@@ -46,9 +46,7 @@ export class AddGuestHandler
         payload: AddGuestCommandPayload,
         entityManager?: EntityManager,
     ): Promise<void> {
-        const repo = entityManager
-            ? entityManager.getRepository(InvitationGroupEntity)
-            : this.invitationGroupRepository;
+        const repo = resolveRepository(this.invitationGroupRepository, entityManager);
 
         const group = await repo.findOne({
             where: { id: payload.groupId, archivedAt: null },
@@ -61,20 +59,14 @@ export class AddGuestHandler
             );
         }
 
-        if (group.event.ownerId !== payload.ownerId) {
-            throw new ForbiddenException(
-                'You can only add guests to invitation groups of your own events',
-            );
-        }
+        await this.eventAccess.authorize({ userId: payload.actorUserId, event: group.event, action: EventAction.MANAGE_GUESTS, activeWorkspaceId: payload.workspaceId });
     }
 
     protected async resolveCreationContext(
         payload: AddGuestCommandPayload,
         entityManager?: EntityManager,
     ): Promise<AddGuestCreationContext> {
-        const repo = entityManager
-            ? entityManager.getRepository(InvitationGroupEntity)
-            : this.invitationGroupRepository;
+        const repo = resolveRepository(this.invitationGroupRepository, entityManager);
 
         const group = await repo.findOne({
             where: { id: payload.groupId },
@@ -89,6 +81,7 @@ export class AddGuestHandler
     ): Promise<DeepPartial<GuestEntity>> {
         return {
             invitationGroupId: payload.groupId,
+            createdById: payload.actorUserId,
             fullName: payload.fullName,
             ageGroup: payload.ageGroup ?? GuestAgeGroup.ADULT,
             isGroupContact: false,
@@ -106,7 +99,7 @@ export class AddGuestHandler
     ): CreateEventActivityConfig {
         return {
             eventId: eventId!,
-            actorUserId: payload.ownerId,
+            actorUserId: payload.actorUserId,
             actorLabel: payload.actorLabel,
             action: EventActivityAction.GUEST_ADDED,
             subjectType: EventActivitySubjectType.GUEST,

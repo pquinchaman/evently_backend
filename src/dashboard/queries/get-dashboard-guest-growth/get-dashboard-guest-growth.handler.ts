@@ -18,7 +18,7 @@ export class GetDashboardGuestGrowthHandler
     ) {}
 
     async execute(query: GetDashboardGuestGrowthQuery): Promise<GetDashboardGuestGrowthResult> {
-        const { ownerId } = query;
+        const { workspaceId } = query;
 
         const now = new Date();
         const thirtyDaysAgo = new Date(now);
@@ -31,7 +31,7 @@ export class GetDashboardGuestGrowthHandler
             .addSelect('COUNT(*)', 'count')
             .innerJoin('guest.invitationGroup', 'group', 'group.archivedAt IS NULL')
             .innerJoin('group.event', 'event')
-            .where('event.ownerId = :ownerId', { ownerId })
+            .where('event.workspaceId = :workspaceId', { workspaceId })
             .andWhere('event.status != :archived', { archived: EventStatus.ARCHIVED })
             .andWhere('guest.removedAt IS NULL')
             .andWhere('guest.createdAt >= :thirtyDaysAgo', { thirtyDaysAgo })

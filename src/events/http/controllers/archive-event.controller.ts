@@ -41,7 +41,8 @@ export class ArchiveEventController {
         const event = await this.commandBus.execute(
             new ArchiveEventCommand({
                 id,
-                ownerId: user.userId,
+                workspaceId: user.workspaceId,
+                actorUserId: user.userId,
                 actorLabel: user.fullName,
             }),
         );

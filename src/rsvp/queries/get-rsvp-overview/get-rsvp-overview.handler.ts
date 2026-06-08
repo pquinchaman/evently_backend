@@ -12,7 +12,7 @@ interface RawSummaryRow {
     eventTitle: string;
     eventStartsAt: Date;
     eventTimeZone: string;
-    eventLocationName: string | null;
+    eventVenueName: string | null;
     totalGuests: string;
     confirmedGuests: string;
     declinedGuests: string;
@@ -31,7 +31,7 @@ export class GetRsvpOverviewHandler
     ) {}
 
     async execute(query: GetRsvpOverviewQuery): Promise<RsvpEventSummaryItem[]> {
-        const { ownerId } = query;
+        const { workspaceId, userId } = query;
 
         const rows: RawSummaryRow[] = await this.eventRepository
             .createQueryBuilder('event')
@@ -39,30 +39,33 @@ export class GetRsvpOverviewHandler
             .addSelect('event.title', 'eventTitle')
             .addSelect('event.startsAt', 'eventStartsAt')
             .addSelect('event.timeZone', 'eventTimeZone')
-            .addSelect('event.locationName', 'eventLocationName')
+            .addSelect('event.venueName', 'eventVenueName')
             .addSelect('COUNT(DISTINCT guest.id)', 'totalGuests')
             .addSelect(
-                'SUM(CASE WHEN guest.will_attend = 1 THEN 1 ELSE 0 END)',
+                'SUM(CASE WHEN guest.is_attending = 1 THEN 1 ELSE 0 END)',
                 'confirmedGuests',
             )
             .addSelect(
-                'SUM(CASE WHEN guest.will_attend = 0 THEN 1 ELSE 0 END)',
+                'SUM(CASE WHEN guest.is_attending = 0 THEN 1 ELSE 0 END)',
                 'declinedGuests',
             )
             .addSelect(
-                'SUM(CASE WHEN guest.will_attend IS NULL AND guest.id IS NOT NULL THEN 1 ELSE 0 END)',
+                'SUM(CASE WHEN guest.is_attending IS NULL AND guest.id IS NOT NULL THEN 1 ELSE 0 END)',
                 'pendingGuests',
             )
             .addSelect(
-                'COALESCE(SUM(rsvp.confirmed_open_companion_count), 0)',
+                'COALESCE(SUM(rsvp.confirmed_companions), 0)',
                 'confirmedOpenCompanions',
             )
             .leftJoin('event.invitationGroups', 'group', 'group.archived_at IS NULL')
             .leftJoin('group.guests', 'guest', 'guest.removed_at IS NULL')
             .leftJoin('group.rsvp', 'rsvp')
-            .where('event.ownerId = :ownerId', { ownerId })
+            .where(
+                '(event.workspaceId = :workspaceId OR EXISTS (SELECT 1 FROM event_collaborators ec WHERE ec.event_id = event.id AND ec.user_id = :userId))',
+                { workspaceId, userId },
+            )
             .andWhere('event.status != :archived', { archived: EventStatus.ARCHIVED })
-            .andWhere('event.rsvpEnabled = :enabled', { enabled: true })
+            .andWhere('event.canRsvp = :enabled', { enabled: true })
             .groupBy('event.id')
             .having('COUNT(DISTINCT group.id) > 0')
             .orderBy('event.startsAt', 'DESC')
@@ -76,7 +79,7 @@ export class GetRsvpOverviewHandler
                 eventTitle:            row.eventTitle,
                 eventStartsAt:         new Date(row.eventStartsAt).toISOString(),
                 eventTimeZone:         row.eventTimeZone,
-                eventLocationName:     row.eventLocationName ?? null,
+                eventLocationName:     row.eventVenueName ?? null,
                 totalGuests:           total,
                 confirmedGuests:       confirmed,
                 declinedGuests:        Number(row.declinedGuests),

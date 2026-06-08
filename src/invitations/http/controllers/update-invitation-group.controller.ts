@@ -37,10 +37,11 @@ export class UpdateInvitationGroupController {
         const invitationGroup = await this.commandBus.execute(
             new UpdateInvitationGroupCommand({
                 id,
-                ownerId: user.userId,
+                workspaceId: user.workspaceId,
+                actorUserId: user.userId,
                 actorLabel: user.fullName,
-                invitationLabel: dto.invitationLabel,
-                openCompanionCapacity: dto.openCompanionCapacity,
+                label: dto.label,
+                companionLimit: dto.companionLimit,
             }),
         );
 

@@ -57,13 +57,13 @@ export interface FindPaginatedEntityQueryLike {
  *     if (filters?.userId) {
  *       qb.andWhere('event.userId = :userId', { userId: filters.userId });
  *     }
- *     if (filters?.eventType) {
- *       qb.andWhere('event.eventType = :eventType', { eventType: filters.eventType });
+ *     if (filters?.type) {
+ *       qb.andWhere('event.type = :type', { type: filters.type });
  *     }
  *   }
  *
  *   protected applyDefaultSorting(qb: SelectQueryBuilder<EventEntity>): void {
- *     qb.orderBy('event.eventDate', 'DESC');
+ *     qb.orderBy('event.startsAt', 'DESC');
  *   }
  * }
  * ```
@@ -96,9 +96,9 @@ export abstract class FindPaginatedEntityHandler<
      *   if (filters?.userId) {
      *     qb.andWhere('event.userId = :userId', { userId: filters.userId });
      *   }
-     *   if (filters?.rsvpEnabled !== undefined) {
-     *     qb.andWhere('event.rsvpEnabled = :rsvpEnabled', {
-     *       rsvpEnabled: filters.rsvpEnabled
+     *   if (filters?.canRsvp !== undefined) {
+     *     qb.andWhere('event.canRsvp = :canRsvp', {
+     *       canRsvp: filters.canRsvp
      *     });
      *   }
      *   if (filters?.search) {
@@ -186,7 +186,7 @@ export abstract class FindPaginatedEntityHandler<
      *     limit: 20,
      *     sortBy: 'eventDate',
      *     sortOrder: 'ASC',
-     *     filters: { eventType: EventType.WEDDING }
+     *     filters: { type: EventType.WEDDING }
      *   })
      * );
      *

@@ -10,10 +10,10 @@ export class UpdateInvitationGroupRequestDto {
     @IsOptional()
     @IsString()
     @MaxLength(150)
-    invitationLabel?: string | null;
+    label?: string | null;
 
     @IsOptional()
     @IsInt()
     @Min(0)
-    openCompanionCapacity?: number;
+    companionLimit?: number;
 }

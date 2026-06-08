@@ -32,12 +32,14 @@ export class FindPaginatedEventsController {
                 sortBy: dto.sortBy,
                 sortOrder: dto.sortOrder,
                 filters: {
-                    ownerId: user.userId,
+                    workspaceId: user.workspaceId,
+                    userId: user.userId,
                     search: dto.search,
-                    eventType: dto.eventType,
-                    rsvpEnabled: dto.rsvpEnabled,
+                    type: dto.type,
+                    canRsvp: dto.canRsvp,
                     status: dto.status,
-                    period: dto.period,
+                    dateFrom: dto.dateFrom,
+                    dateTo: dto.dateTo,
                 },
             }),
         );
