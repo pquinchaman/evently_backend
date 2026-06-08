@@ -1,5 +1,5 @@
 import { Expose, Transform, Type } from 'class-transformer';
-import { WorkspaceCapabilitiesDto } from './workspace-capabilities.response.dto';
+import { WorkspaceViewerResponseDto } from './workspace-viewer.response.dto';
 
 export class WorkspaceResponseDto {
     @Expose()
@@ -32,6 +32,6 @@ export class WorkspaceResponseDto {
     updatedAt: string;
 
     @Expose()
-    @Type(() => WorkspaceCapabilitiesDto)
-    capabilities: WorkspaceCapabilitiesDto;
+    @Type(() => WorkspaceViewerResponseDto)
+    viewer: WorkspaceViewerResponseDto;
 }

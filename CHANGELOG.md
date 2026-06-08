@@ -5,6 +5,35 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [6.0.0] - 2026-06-08
+
+Capacidades por evento, viewer unificado en respuestas de evento y workspace, auditoría en guests/invitation-groups y endurecimiento de autorización en RSVP, timeline y miembros de workspace.
+
+### Breaking Changes
+
+- **`GET /events/:id`** — el campo `viewerRole: EventViewerRole` fue reemplazado por `viewer: { role: EventViewerRole, capabilities: { canEdit, canInviteCollaborator, canDelete } }`. Los clientes deben leer `viewer.role` y `viewer.capabilities` en lugar del campo plano anterior.
+- **`GET /workspaces/mine` / `GET /workspaces/:id`** — el campo `capabilities: WorkspaceCapabilitiesDto` fue reemplazado por `viewer: { role: WorkspaceMemberRole | null, capabilities: WorkspaceCapabilitiesDto }`. Los clientes deben leer `viewer.capabilities` y ahora también disponen de `viewer.role`.
+- **`GET /workspaces/:id/reports`** — `OrganizerReportStat` y `CollaboratorStat` reemplazaron `eventCount` por tres métricas: `groupsCreated`, `guestsRegistered`, `guestsConfirmed`.
+- **`GET /api/public/invite/:invitationCode`** — evento no publicado o con RSVP cerrado retorna ahora **410 Gone** en lugar de 404. Solo la ausencia del grupo retorna 404.
+
+### Agregado
+
+- **`EventCapabilitiesService`** y **`EventCapabilitiesPolicy`** — computan capacidades por evento (`canEdit`, `canInviteCollaborator`, `canDelete`) según rol del usuario: workspace owner, miembro del workspace o colaborador del evento.
+- **`EventViewerResponseDto`** / **`WorkspaceViewerResponseDto`** — DTOs nuevos que envuelven `role` + `capabilities` en las respuestas de evento y workspace respectivamente.
+- **`guestActivityByMonth: GuestMonthlyActivity[]`** en `GET /workspaces/:id/reports` — array de 12 meses con `registered` y `confirmed` de invitados por mes (siempre 12 elementos con ceros en meses sin actividad).
+- **Columnas de auditoría** en `invitation_groups` (`created_by_id`, `archived_by_id`) y `guests` (`created_by_id`, `removed_by_id`) con FK a `users`. Migraciones actualizadas.
+- **`AddGuestHandler`** popula `createdById` con el `actorUserId` del comando.
+- **Protección admin-a-admin** en `DELETE /workspaces/:id/members/:memberId` — un administrador no puede remover a otro administrador.
+- **Autorización en `GET /workspaces/:id/members`** — el handler valida acceso vía `WorkspaceAccessService` antes de retornar la lista.
+
+### Cambiado
+
+- **`GET /api/rsvp/overview`** — ahora incluye eventos donde el usuario es colaborador (`event_collaborators`) además de los de su workspace activo. La query cambió de filtro simple por `workspace_id` a un OR con EXISTS.
+- **`GET /api/rsvp/overview/:eventId`** y **`GET /api/events/:id/timeline`** — reemplazaron la validación manual de ownership por `EventAccessService.authorize()`, habilitando el acceso a co-organizadores.
+- **`WorkspaceCapabilitiesService.forUser()`** renombrado a **`viewerForUser()`** y ahora retorna `{ role, capabilities }` en lugar de solo `capabilities`.
+
+---
+
 ## [5.14.0] - 2026-06-07
 
 Workspace reports: agrega `collaboratorStats` al response de `GET /workspaces/:id/reports`.

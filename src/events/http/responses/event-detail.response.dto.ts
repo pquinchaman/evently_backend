@@ -1,6 +1,6 @@
-import { Expose, Transform } from 'class-transformer';
+import { Expose, Transform, Type } from 'class-transformer';
 import { calculateDaysRemaining } from '../../../shared/utils/scheduling.utils';
-import { EventViewerRole } from '../../../domain/enums/event-viewer-role.enum';
+import { EventViewerResponseDto } from './event-viewer.response.dto';
 
 /**
  * DTO de respuesta para el detalle completo de un evento.
@@ -136,11 +136,12 @@ export class EventDetailResponseDto {
     workspaceId: string;
 
     /**
-     * Rol del usuario autenticado respecto a este evento.
+     * Contexto del usuario autenticado respecto a este evento: su rol y capacidades.
      * Calculado en el controller — no es un campo de la entidad.
      */
     @Expose()
-    viewerRole: EventViewerRole;
+    @Type(() => EventViewerResponseDto)
+    viewer: EventViewerResponseDto;
 
     /**
      * Días de calendario restantes hasta el inicio del evento.

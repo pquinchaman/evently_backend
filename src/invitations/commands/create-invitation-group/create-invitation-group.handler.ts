@@ -178,6 +178,7 @@ export class CreateInvitationGroupHandler
 
         const entity = repository.create({
             eventId: payload.eventId,
+            createdById: payload.actorUserId,
             code: context.invitationCode,
             label: payload.label ?? null,
             companionLimit: context.companionLimit,
@@ -199,6 +200,7 @@ export class CreateInvitationGroupHandler
 
         const guest = repository.create({
             invitationGroupId: invitationGroup.id,
+            createdById: payload.actorUserId,
             fullName: payload.primaryGuest.fullName,
             ageGroup: payload.primaryGuest.ageGroup ?? GuestAgeGroup.ADULT,
             email: payload.primaryGuest.email ?? null,

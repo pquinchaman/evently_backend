@@ -47,11 +47,6 @@ export class CreateGuestsTable1750000000010 implements MigrationInterface {
                         isNullable: true,
                     },
                     {
-                        name: 'invitation_group_id',
-                        type: 'varchar',
-                        length: '36',
-                    },
-                    {
                         name: 'created_at',
                         type: 'timestamp',
                         default: 'CURRENT_TIMESTAMP',
@@ -67,6 +62,22 @@ export class CreateGuestsTable1750000000010 implements MigrationInterface {
                         type: 'timestamp',
                         isNullable: true,
                     },
+                    {
+                        name: 'created_by_id',
+                        type: 'varchar',
+                        length: '36',
+                    },
+                    {
+                        name: 'removed_by_id',
+                        type: 'varchar',
+                        length: '36',
+                        isNullable: true,
+                    },
+                    {
+                        name: 'invitation_group_id',
+                        type: 'varchar',
+                        length: '36',
+                    }
                 ],
             }),
             true,
@@ -83,11 +94,49 @@ export class CreateGuestsTable1750000000010 implements MigrationInterface {
             }),
         );
 
+        await queryRunner.createForeignKey(
+            'guests',
+            new TableForeignKey({
+                name: 'FK_GUESTS_CREATED_BY_ID',
+                columnNames: ['created_by_id'],
+                referencedColumnNames: ['id'],
+                referencedTableName: 'users',
+                onDelete: 'RESTRICT',
+            }),
+        );
+
+        await queryRunner.createForeignKey(
+            'guests',
+            new TableForeignKey({
+                name: 'FK_GUESTS_REMOVED_BY_ID',
+                columnNames: ['removed_by_id'],
+                referencedColumnNames: ['id'],
+                referencedTableName: 'users',
+                onDelete: 'SET NULL',
+            }),
+        );
+
         await queryRunner.createIndex(
             'guests',
             new TableIndex({
                 name: 'IDX_GUESTS_GROUP_ID',
                 columnNames: ['invitation_group_id'],
+            }),
+        );
+
+        await queryRunner.createIndex(
+            'guests',
+            new TableIndex({
+                name: 'IDX_GUESTS_CREATED_BY_ID',
+                columnNames: ['created_by_id'],
+            }),
+        );
+
+        await queryRunner.createIndex(
+            'guests',
+            new TableIndex({
+                name: 'IDX_GUESTS_REMOVED_BY_ID',
+                columnNames: ['removed_by_id'],
             }),
         );
 

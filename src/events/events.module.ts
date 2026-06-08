@@ -32,6 +32,7 @@ import { DeleteEventController } from './http/controllers/delete-event.controlle
 // Services
 import { EventSlugService } from './services/event-slug.service';
 import { EventRoleService } from './services/event-role.service';
+import { EventCapabilitiesService } from './services/event-capabilities.service';
 import { ResourceSerializer } from '../shared/http';
 import { EventAccessService } from '../shared/security/services/event-access.service';
 
@@ -61,7 +62,7 @@ const Controllers = [
     MoveEventToWorkspaceController,
     DeleteEventController,
 ];
-const Services = [EventSlugService, EventRoleService, ResourceSerializer, EventAccessService];
+const Services = [EventSlugService, EventRoleService, EventCapabilitiesService, ResourceSerializer, EventAccessService];
 const Resolvers = [EventSchedulePayloadResolver];
 
 @Module({

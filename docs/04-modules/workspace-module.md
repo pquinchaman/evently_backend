@@ -15,7 +15,7 @@ Devuelve todos los workspaces a los que pertenece el usuario autenticado.
 Crea un workspace de equipo. Solo disponible si el usuario no tiene ya un workspace de equipo activo.
 
 ### GET /workspaces/:id
-Devuelve el detalle del workspace incluyendo `capabilities` del usuario autenticado (`canManageMembers`, `canManageBilling`, etc.).
+Devuelve el detalle del workspace incluyendo `viewer: { role, capabilities }` del usuario autenticado. `role` es el `WorkspaceMemberRole` del actor (null si workspace personal). `capabilities` incluye `canManageMembers`, `canManageBilling`, etc.
 
 ### POST /workspaces/:id/switch
 Cambia el workspace activo del usuario. Emite nuevos tokens JWT con el `workspaceId` actualizado.
@@ -31,7 +31,7 @@ Elimina el workspace. Solo owner.
 ## Endpoints de membresía
 
 ### GET /workspaces/:id/members
-Devuelve la lista de miembros activos e invitaciones pendientes del workspace. Acceso: `MANAGE_MEMBERS`.
+Devuelve la lista de miembros activos e invitaciones pendientes del workspace. Acceso: owner o admin (`WorkspaceAction.VIEW` validado vía `WorkspaceAccessService`).
 
 ### POST /workspaces/:id/members
 Invita un usuario por email con un rol asignado. Envía email de invitación. Acceso: `MANAGE_MEMBERS`.
@@ -40,7 +40,7 @@ Invita un usuario por email con un rol asignado. Envía email de invitación. Ac
 Actualiza el rol de un miembro. No puede cambiar el rol del owner. Acceso: `MANAGE_MEMBERS`.
 
 ### DELETE /workspaces/:id/members/:memberId
-Elimina un miembro del workspace. Acceso: `MANAGE_MEMBERS`.
+Elimina un miembro del workspace. Acceso: `MANAGE_MEMBERS`. Un administrador no puede remover a otro administrador (retorna 403).
 
 ### DELETE /workspaces/:id/invitations/:invitationId
 Cancela una invitación pendiente. Acceso: `MANAGE_MEMBERS`.
@@ -99,7 +99,7 @@ Panel de control del workspace de equipo. Agrega métricas de eventos, RSVP, est
 
 ## GET /workspaces/:id/reports
 
-Analítica histórica del workspace para owners y admins. Ejecuta 6 queries en paralelo.
+Analítica histórica del workspace para owners y admins. Ejecuta 7 queries en paralelo.
 
 **Acceso:** `WorkspaceAction.MANAGE_MEMBERS` (owner + admin).  
 **Handler:** `FindWorkspaceReportsHandler`
@@ -113,7 +113,8 @@ Analítica histórica del workspace para owners y admins. Ejecuta 6 queries en p
     topEventType: EventType | null  // tipo con más eventos
     topEventTypeCount: number
   }
-  activityByMonth: MonthlyActivity[]     // siempre 12 elementos (últimos 12 meses)
+  activityByMonth: MonthlyActivity[]          // siempre 12 elementos (últimos 12 meses)
+  guestActivityByMonth: GuestMonthlyActivity[] // siempre 12 elementos (últimos 12 meses)
   confirmationRate: {
     overall: number           // tasa global histórica (redondeada a entero)
     lastMonth: number | null  // tasa del mes calendario anterior; null si no hubo RSVPs
@@ -132,13 +133,24 @@ Analítica histórica del workspace para owners y admins. Ejecuta 6 queries en p
 // meses sin actividad se rellenan con 0 (no depende del dato en BD)
 ```
 
+**`GuestMonthlyActivity`:**
+```typescript
+{ month: string; registered: number; confirmed: number }
+// month: 'YYYY-MM'
+// registered: guests creados ese mes en eventos con canRsvp=1 del workspace
+// confirmed: de esos guests, cuántos tienen is_attending=1
+// meses sin actividad se rellenan con 0
+```
+
 **`OrganizerReportStat`:**
 ```typescript
 {
   userId: string
   fullName: string
   role: WorkspaceMemberRole
-  eventCount: number           // incluye eventos archivados (cobertura histórica completa)
+  groupsCreated: number        // invitation groups creados por este miembro (histórico completo)
+  guestsRegistered: number     // guests en esos grupos (excluye removidos)
+  guestsConfirmed: number      // guests con is_attending=1 en esos grupos
   confirmationRate: number | null
 }
 ```
@@ -148,7 +160,9 @@ Analítica histórica del workspace para owners y admins. Ejecuta 6 queries en p
 {
   userId: string
   fullName: string
-  eventCount: number           // eventos donde aparece en event_collaborators
+  groupsCreated: number        // invitation groups creados en eventos donde es collaborator
+  guestsRegistered: number     // guests en esos grupos (excluye removidos)
+  guestsConfirmed: number      // guests con is_attending=1 en esos grupos
   confirmationRate: number | null
 }
 ```

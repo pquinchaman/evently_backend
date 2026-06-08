@@ -31,11 +31,6 @@ export class CreateInvitationGroupsTable1750000000009 implements MigrationInterf
                         default: 0,
                     },
                     {
-                        name: 'event_id',
-                        type: 'varchar',
-                        length: '36',
-                    },
-                    {
                         name: 'created_at',
                         type: 'timestamp',
                         default: 'CURRENT_TIMESTAMP',
@@ -51,6 +46,22 @@ export class CreateInvitationGroupsTable1750000000009 implements MigrationInterf
                         type: 'timestamp',
                         isNullable: true,
                     },
+                    {
+                        name: 'created_by_id',
+                        type: 'varchar',
+                        length: '36',
+                    },
+                    {
+                        name: 'archived_by_id',
+                        type: 'varchar',
+                        length: '36',
+                        isNullable: true,
+                    },
+                    {
+                        name: 'event_id',
+                        type: 'varchar',
+                        length: '36',
+                    }
                 ],
             }),
             true,
@@ -67,11 +78,49 @@ export class CreateInvitationGroupsTable1750000000009 implements MigrationInterf
             }),
         );
 
+        await queryRunner.createForeignKey(
+            'invitation_groups',
+            new TableForeignKey({
+                name: 'FK_INVITATION_GROUPS_CREATED_BY_ID',
+                columnNames: ['created_by_id'],
+                referencedColumnNames: ['id'],
+                referencedTableName: 'users',
+                onDelete: 'RESTRICT',
+            }),
+        );
+
+        await queryRunner.createForeignKey(
+            'invitation_groups',
+            new TableForeignKey({
+                name: 'FK_INVITATION_GROUPS_ARCHIVED_BY_ID',
+                columnNames: ['archived_by_id'],
+                referencedColumnNames: ['id'],
+                referencedTableName: 'users',
+                onDelete: 'SET NULL',
+            }),
+        );
+
         await queryRunner.createIndex(
             'invitation_groups',
             new TableIndex({
                 name: 'IDX_INVITATION_GROUPS_EVENT_ID',
                 columnNames: ['event_id'],
+            }),
+        );
+
+        await queryRunner.createIndex(
+            'invitation_groups',
+            new TableIndex({
+                name: 'IDX_INVITATION_GROUPS_CREATED_BY_ID',
+                columnNames: ['created_by_id'],
+            }),
+        );
+
+        await queryRunner.createIndex(
+            'invitation_groups',
+            new TableIndex({
+                name: 'IDX_INVITATION_GROUPS_ARCHIVED_BY_ID',
+                columnNames: ['archived_by_id'],
             }),
         );
 

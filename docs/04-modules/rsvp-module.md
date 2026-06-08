@@ -95,7 +95,7 @@ RsvpOverviewGuestItem {
 
 ### `GET /api/rsvp/overview`
 1. El acceso es autenticado mediante JWT.
-2. Solo se retornan eventos del usuario autenticado (`ownerId`).
+2. Se retornan eventos del workspace activo del usuario **o** eventos donde el usuario es colaborador (`event_collaborators`). Ambos criterios combinados con OR.
 3. Solo se retornan eventos con `canRsvp: true`.
 4. Los eventos en estado `archived` quedan excluidos.
 5. Solo se incluyen eventos con al menos un invitation group activo (`HAVING COUNT(group) > 0`).
@@ -104,8 +104,8 @@ RsvpOverviewGuestItem {
 
 ### `GET /api/rsvp/overview/:eventId`
 1. El acceso es autenticado mediante JWT.
-2. Valida ownership: retorna 403 si el evento no pertenece al usuario autenticado.
-3. Retorna 404 si el evento no existe o está archivado.
+2. Valida acceso vía `EventAccessService.authorize()` con `EventAction.VIEW` — permite acceso a owner del workspace, miembros con rol y colaboradores directos del evento.
+3. Retorna 404 si el evento no existe.
 4. Solo expone invitation groups no archivados (`archivedAt IS NULL`).
 5. Solo expone guests no removidos (`removedAt IS NULL`).
 6. El orden es `createdAt ASC` para grupos e invitados.

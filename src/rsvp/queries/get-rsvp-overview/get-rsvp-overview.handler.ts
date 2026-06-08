@@ -31,7 +31,7 @@ export class GetRsvpOverviewHandler
     ) {}
 
     async execute(query: GetRsvpOverviewQuery): Promise<RsvpEventSummaryItem[]> {
-        const { workspaceId } = query;
+        const { workspaceId, userId } = query;
 
         const rows: RawSummaryRow[] = await this.eventRepository
             .createQueryBuilder('event')
@@ -60,7 +60,10 @@ export class GetRsvpOverviewHandler
             .leftJoin('event.invitationGroups', 'group', 'group.archived_at IS NULL')
             .leftJoin('group.guests', 'guest', 'guest.removed_at IS NULL')
             .leftJoin('group.rsvp', 'rsvp')
-            .where('event.workspaceId = :workspaceId', { workspaceId })
+            .where(
+                '(event.workspaceId = :workspaceId OR EXISTS (SELECT 1 FROM event_collaborators ec WHERE ec.event_id = event.id AND ec.user_id = :userId))',
+                { workspaceId, userId },
+            )
             .andWhere('event.status != :archived', { archived: EventStatus.ARCHIVED })
             .andWhere('event.canRsvp = :enabled', { enabled: true })
             .groupBy('event.id')

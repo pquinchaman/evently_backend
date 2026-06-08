@@ -24,7 +24,7 @@ export class GetMyWorkspacesController {
 
         const items = workspaces.map((ws) => ({
             ...ws,
-            capabilities: this.capabilitiesService.forUser(ws, user.userId),
+            viewer: this.capabilitiesService.viewerForUser(ws, user.userId),
         }));
 
         return this.serializer.serializeCollection(items, WorkspaceResponseDto);

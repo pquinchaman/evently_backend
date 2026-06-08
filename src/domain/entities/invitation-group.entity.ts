@@ -14,6 +14,7 @@ import {
 import { EventEntity } from './event.entity';
 import { GuestEntity } from './guest.entity';
 import { RsvpEntity } from './rsvp.entity';
+import { UserEntity } from './user.entity';
 
 @Entity('invitation_groups')
 @Index('idx_invitation_groups_event_id', ['eventId'])
@@ -40,8 +41,22 @@ export class InvitationGroupEntity {
     @DeleteDateColumn({ name: 'archived_at' })
     archivedAt: Date | null;
 
+    @Column({ name: 'created_by_id', type: 'uuid' })
+    createdById: string;
+
+    @Column({ name: 'archived_by_id', type: 'uuid', nullable: true })
+    archivedById: string | null;
+
     @Column({ name: 'event_id', type: 'uuid' })
     eventId: string;
+
+    @ManyToOne(() => UserEntity, { onDelete: 'RESTRICT' })
+    @JoinColumn({ name: 'created_by_id' })
+    createdBy: UserEntity;
+
+    @ManyToOne(() => UserEntity, { onDelete: 'SET NULL', nullable: true })
+    @JoinColumn({ name: 'archived_by_id' })
+    archivedBy: UserEntity | null;
 
     @ManyToOne(() => EventEntity, { onDelete: 'CASCADE' })
     @JoinColumn({ name: 'event_id' })

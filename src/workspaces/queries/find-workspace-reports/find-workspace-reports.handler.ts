@@ -8,6 +8,7 @@ import { FindWorkspaceReportsQuery } from './find-workspace-reports.query';
 import {
     WorkspaceReportsResult,
     MonthlyActivity,
+    GuestMonthlyActivity,
     OrganizerReportStat,
     CollaboratorStat,
 } from './find-workspace-reports.result';
@@ -25,9 +26,9 @@ export class FindWorkspaceReportsHandler
     async execute(query: FindWorkspaceReportsQuery): Promise<WorkspaceReportsResult> {
         const { workspaceId } = query;
 
-        const [typeRows, guestRows, activityRows, rsvpRows, organizerRows, externalRows] = await Promise.all([
+        const [typeRows, guestRows, activityRows, guestActivityRows, rsvpRows, organizerRows, externalRows] = await Promise.all([
 
-            // ── Event type distribution (also gives total events) ─────────────────
+            // ── Event type distribution ───────────────────────────────────────────
             this.dataSource.query<Array<{ type: string; cnt: string }>>(
                 `SELECT type, COUNT(*) AS cnt
                  FROM events
@@ -47,15 +48,33 @@ export class FindWorkspaceReportsHandler
                 [workspaceId],
             ),
 
-            // ── Monthly activity — last 12 months ─────────────────────────────────
+            // ── Monthly event activity — last 12 months ───────────────────────────
             this.dataSource.query<Array<{ month: string; created_count: string; completed_count: string }>>(
                 `SELECT
-                   DATE_FORMAT(created_at, '%Y-%m')                                      AS month,
-                   COUNT(*)                                                               AS created_count,
-                   SUM(CASE WHEN starts_at < NOW() THEN 1 ELSE 0 END)                    AS completed_count
+                   DATE_FORMAT(created_at, '%Y-%m')                                AS month,
+                   COUNT(*)                                                         AS created_count,
+                   SUM(CASE WHEN starts_at < NOW() THEN 1 ELSE 0 END)              AS completed_count
                  FROM events
                  WHERE workspace_id = ?
                    AND created_at >= DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 11 MONTH), '%Y-%m-01')
+                 GROUP BY month
+                 ORDER BY month ASC`,
+                [workspaceId],
+            ),
+
+            // ── Monthly guest activity — last 12 months ───────────────────────────
+            // registered: guests created that month; confirmed: those who is_attending = 1
+            this.dataSource.query<Array<{ month: string; registered: string; confirmed: string }>>(
+                `SELECT
+                   DATE_FORMAT(g.created_at, '%Y-%m')                              AS month,
+                   COUNT(*)                                                         AS registered,
+                   SUM(CASE WHEN g.is_attending = 1 THEN 1 ELSE 0 END)             AS confirmed
+                 FROM guests g
+                 JOIN invitation_groups ig ON ig.id = g.invitation_group_id AND ig.archived_at IS NULL
+                 JOIN events e ON e.id = ig.event_id AND e.can_rsvp = 1
+                 WHERE g.removed_at IS NULL
+                   AND e.workspace_id = ?
+                   AND g.created_at >= DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 11 MONTH), '%Y-%m-01')
                  GROUP BY month
                  ORDER BY month ASC`,
                 [workspaceId],
@@ -86,112 +105,140 @@ export class FindWorkspaceReportsHandler
                 [workspaceId],
             ),
 
-            // ── Organizer stats — all-time, includes archived events ──────────────
+            // ── Organizer stats — personal contribution per workspace member ──────
             this.dataSource.query<Array<{
                 user_id: string;
                 full_name: string;
                 role: string;
-                event_count: string;
-                avg_confirmation_rate: string | null;
+                groups_created: string;
+                guests_registered: string;
+                guests_confirmed: string;
+                confirmation_rate: string | null;
             }>>(
                 `SELECT
                    wm.user_id,
                    u.full_name,
                    wm.role,
-                   COUNT(DISTINCT e.id) AS event_count,
-                   ROUND(AVG(
-                     CASE WHEN e.can_rsvp = 1 AND gt.total_guests > 0
-                       THEN (gt.confirmed_guests / gt.total_guests) * 100
-                       ELSE NULL
-                     END
-                   )) AS avg_confirmation_rate
+                   COALESCE(ig_agg.groups_created, 0)   AS groups_created,
+                   COALESCE(g_agg.guests_registered, 0) AS guests_registered,
+                   COALESCE(g_agg.guests_confirmed, 0)  AS guests_confirmed,
+                   g_agg.confirmation_rate               AS confirmation_rate
                  FROM workspace_members wm
                  JOIN users u ON u.id = wm.user_id
-                 LEFT JOIN events e
-                     ON e.workspace_id = ?
-                     AND (
-                       e.created_by_id = wm.user_id
-                       OR EXISTS (
-                         SELECT 1 FROM event_collaborators ec
-                         WHERE ec.event_id = e.id
-                           AND ec.user_id = wm.user_id
-                           AND ec.deleted_at IS NULL
-                       )
-                     )
                  LEFT JOIN (
-                   SELECT ig.event_id,
-                     COUNT(g.id)                                                  AS total_guests,
-                     SUM(CASE WHEN g.is_attending = 1 THEN 1 ELSE 0 END)         AS confirmed_guests
+                   SELECT ig.created_by_id, COUNT(*) AS groups_created
                    FROM invitation_groups ig
-                   LEFT JOIN guests g ON g.invitation_group_id = ig.id AND g.removed_at IS NULL
-                   WHERE ig.archived_at IS NULL
-                   GROUP BY ig.event_id
-                 ) gt ON gt.event_id = e.id
+                   JOIN events e ON e.id = ig.event_id
+                   WHERE e.workspace_id = ? AND ig.archived_at IS NULL
+                   GROUP BY ig.created_by_id
+                 ) ig_agg ON ig_agg.created_by_id = wm.user_id
+                 LEFT JOIN (
+                   SELECT
+                     g.created_by_id,
+                     COUNT(*)                                                           AS guests_registered,
+                     SUM(CASE WHEN g.is_attending = 1 THEN 1 ELSE 0 END)               AS guests_confirmed,
+                     ROUND(SUM(CASE WHEN g.is_attending = 1 THEN 1 ELSE 0 END) / COUNT(*) * 100)
+                                                                                        AS confirmation_rate
+                   FROM guests g
+                   JOIN invitation_groups ig ON ig.id = g.invitation_group_id AND ig.archived_at IS NULL
+                   JOIN events e ON e.id = ig.event_id AND e.can_rsvp = 1
+                   WHERE g.removed_at IS NULL AND e.workspace_id = ?
+                   GROUP BY g.created_by_id
+                 ) g_agg ON g_agg.created_by_id = wm.user_id
                  WHERE wm.workspace_id = ? AND wm.deleted_at IS NULL
-                 GROUP BY wm.user_id, u.full_name, wm.role
-                 ORDER BY event_count DESC`,
-                [workspaceId, workspaceId],
+                 ORDER BY guests_registered DESC, groups_created DESC`,
+                [workspaceId, workspaceId, workspaceId],
             ),
 
             // ── Collaborators without workspace membership ────────────────────────
             this.dataSource.query<Array<{
                 user_id: string;
                 full_name: string;
-                event_count: string;
-                avg_confirmation_rate: string | null;
+                groups_created: string;
+                guests_registered: string;
+                guests_confirmed: string;
+                confirmation_rate: string | null;
             }>>(
                 `SELECT
-                   ec.user_id,
+                   contrib.user_id,
                    u.full_name,
-                   COUNT(DISTINCT ec.event_id)  AS event_count,
-                   ROUND(AVG(
-                     CASE WHEN e.can_rsvp = 1 AND gt.total_guests > 0
-                       THEN (gt.confirmed_guests / gt.total_guests) * 100
-                       ELSE NULL
-                     END
-                   )) AS avg_confirmation_rate
-                 FROM event_collaborators ec
-                 JOIN users u ON u.id = ec.user_id
-                 JOIN events e ON e.id = ec.event_id AND e.workspace_id = ?
-                 LEFT JOIN (
-                   SELECT ig.event_id,
-                     COUNT(g.id)                                           AS total_guests,
-                     SUM(CASE WHEN g.is_attending = 1 THEN 1 ELSE 0 END)  AS confirmed_guests
+                   COALESCE(ig_agg.groups_created, 0)   AS groups_created,
+                   COALESCE(g_agg.guests_registered, 0) AS guests_registered,
+                   COALESCE(g_agg.guests_confirmed, 0)  AS guests_confirmed,
+                   g_agg.confirmation_rate               AS confirmation_rate
+                 FROM (
+                   SELECT DISTINCT ig.created_by_id AS user_id
                    FROM invitation_groups ig
-                   LEFT JOIN guests g ON g.invitation_group_id = ig.id AND g.removed_at IS NULL
+                   JOIN events e ON e.id = ig.event_id AND e.workspace_id = ?
                    WHERE ig.archived_at IS NULL
-                   GROUP BY ig.event_id
-                 ) gt ON gt.event_id = e.id
-                 WHERE ec.deleted_at IS NULL
-                   AND NOT EXISTS (
-                     SELECT 1 FROM workspace_members wm
-                     WHERE wm.workspace_id = ?
-                       AND wm.user_id = ec.user_id
-                       AND wm.deleted_at IS NULL
-                   )
-                 GROUP BY ec.user_id, u.full_name
-                 ORDER BY event_count DESC`,
-                [workspaceId, workspaceId],
+                   UNION
+                   SELECT DISTINCT g.created_by_id AS user_id
+                   FROM guests g
+                   JOIN invitation_groups ig ON ig.id = g.invitation_group_id AND ig.archived_at IS NULL
+                   JOIN events e ON e.id = ig.event_id AND e.workspace_id = ?
+                   WHERE g.removed_at IS NULL
+                 ) contrib
+                 JOIN users u ON u.id = contrib.user_id
+                 LEFT JOIN (
+                   SELECT ig.created_by_id, COUNT(*) AS groups_created
+                   FROM invitation_groups ig
+                   JOIN events e ON e.id = ig.event_id AND e.workspace_id = ?
+                   WHERE ig.archived_at IS NULL
+                   GROUP BY ig.created_by_id
+                 ) ig_agg ON ig_agg.created_by_id = contrib.user_id
+                 LEFT JOIN (
+                   SELECT
+                     g.created_by_id,
+                     COUNT(*)                                                           AS guests_registered,
+                     SUM(CASE WHEN g.is_attending = 1 THEN 1 ELSE 0 END)               AS guests_confirmed,
+                     ROUND(SUM(CASE WHEN g.is_attending = 1 THEN 1 ELSE 0 END) / COUNT(*) * 100)
+                                                                                        AS confirmation_rate
+                   FROM guests g
+                   JOIN invitation_groups ig ON ig.id = g.invitation_group_id AND ig.archived_at IS NULL
+                   JOIN events e ON e.id = ig.event_id AND e.can_rsvp = 1
+                   WHERE g.removed_at IS NULL AND e.workspace_id = ?
+                   GROUP BY g.created_by_id
+                 ) g_agg ON g_agg.created_by_id = contrib.user_id
+                 WHERE NOT EXISTS (
+                   SELECT 1 FROM workspace_members wm
+                   WHERE wm.workspace_id = ? AND wm.user_id = contrib.user_id AND wm.deleted_at IS NULL
+                 )
+                 ORDER BY guests_registered DESC, groups_created DESC`,
+                [workspaceId, workspaceId, workspaceId, workspaceId, workspaceId],
             ),
         ]);
 
         // ── usageMetrics ─────────────────────────────────────────────────────────
-        const totalEvents    = typeRows.reduce((sum, r) => sum + Number(r.cnt), 0);
-        const topRow         = typeRows[0] ?? null;
-        const totalGuests    = Number(guestRows[0]?.total_guests ?? 0);
+        const totalEvents = typeRows.reduce((sum, r) => sum + Number(r.cnt), 0);
+        const topRow      = typeRows[0] ?? null;
+        const totalGuests = Number(guestRows[0]?.total_guests ?? 0);
 
         // ── activityByMonth — fill missing months with zeros ──────────────────────
         const activityMap = new Map(activityRows.map((r) => [r.month, r]));
         const activityByMonth: MonthlyActivity[] = [];
         const now = new Date();
         for (let i = 11; i >= 0; i--) {
-            const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+            const d   = new Date(now.getFullYear(), now.getMonth() - i, 1);
             const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
             const row = activityMap.get(key);
             activityByMonth.push({
                 month:     key,
                 created:   row ? Number(row.created_count)   : 0,
                 completed: row ? Number(row.completed_count) : 0,
+            });
+        }
+
+        // ── guestActivityByMonth — fill missing months with zeros ─────────────────
+        const guestActivityMap = new Map(guestActivityRows.map((r) => [r.month, r]));
+        const guestActivityByMonth: GuestMonthlyActivity[] = [];
+        for (let i = 11; i >= 0; i--) {
+            const d   = new Date(now.getFullYear(), now.getMonth() - i, 1);
+            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            const row = guestActivityMap.get(key);
+            guestActivityByMonth.push({
+                month:      key,
+                registered: row ? Number(row.registered) : 0,
+                confirmed:  row ? Number(row.confirmed)  : 0,
             });
         }
 
@@ -211,16 +258,20 @@ export class FindWorkspaceReportsHandler
             userId:           row.user_id,
             fullName:         row.full_name,
             role:             row.role as WorkspaceMemberRole,
-            eventCount:       Number(row.event_count),
-            confirmationRate: row.avg_confirmation_rate != null ? Number(row.avg_confirmation_rate) : null,
+            groupsCreated:    Number(row.groups_created),
+            guestsRegistered: Number(row.guests_registered),
+            guestsConfirmed:  Number(row.guests_confirmed),
+            confirmationRate: row.confirmation_rate != null ? Number(row.confirmation_rate) : null,
         }));
 
         // ── collaboratorStats ─────────────────────────────────────────────────────
         const collaboratorStats: CollaboratorStat[] = externalRows.map((row) => ({
             userId:           row.user_id,
             fullName:         row.full_name,
-            eventCount:       Number(row.event_count),
-            confirmationRate: row.avg_confirmation_rate != null ? Number(row.avg_confirmation_rate) : null,
+            groupsCreated:    Number(row.groups_created),
+            guestsRegistered: Number(row.guests_registered),
+            guestsConfirmed:  Number(row.guests_confirmed),
+            confirmationRate: row.confirmation_rate != null ? Number(row.confirmation_rate) : null,
         }));
 
         return {
@@ -231,6 +282,7 @@ export class FindWorkspaceReportsHandler
                 topEventTypeCount: topRow ? Number(topRow.cnt) : 0,
             },
             activityByMonth,
+            guestActivityByMonth,
             confirmationRate: { overall, lastMonth, delta },
             organizerStats,
             collaboratorStats,

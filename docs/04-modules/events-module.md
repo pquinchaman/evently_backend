@@ -69,6 +69,7 @@ src/events/
    - draft/published/cancelled → archived (mediante `POST /events/:id/archive`)
 13. Solo el propietario del evento puede realizar transiciones de estado.
 14. **Transferencia de workspace** (`POST /events/:id/move`): el evento no puede estar archivado; el workspace destino debe existir, ser diferente al actual y el actor debe ser miembro activo de él. Los colaboradores del evento que no sean miembros activos del workspace destino son revocados (soft-delete) automáticamente.
+15. **Viewer en detalle de evento** (`GET /events/:id`): la respuesta incluye el campo `viewer: { role: EventViewerRole, capabilities: { canEdit, canInviteCollaborator, canDelete } }` computado por `EventCapabilitiesService`. El rol se calcula en `EventRoleService`; las capacidades se derivan de la política en `EventCapabilitiesPolicy` según si el actor es owner del workspace, miembro con rol o colaborador directo del evento.
 
 ## Convenciones aplicadas
 
@@ -82,7 +83,6 @@ src/events/
 
 ## Backlog inmediato del módulo
 
-- Eliminación de eventos (`DELETE /api/events/:id`)
 - Dashboard de eventos (`GET /api/events/:id/dashboard`)
 - Página pública del evento (`GET /public/events/:slug`)
 - Tests unitarios e integración del flujo de scheduling con timezone y DST

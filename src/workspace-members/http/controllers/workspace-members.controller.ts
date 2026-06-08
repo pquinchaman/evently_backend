@@ -29,9 +29,12 @@ export class WorkspaceMembersController {
     ) {}
 
     @Get(':id/members')
-    async list(@Param('id') workspaceId: string): Promise<WorkspaceMemberListItemResponseDto[]> {
+    async list(
+        @Param('id') workspaceId: string,
+        @CurrentUser() user: AuthenticatedUser,
+    ): Promise<WorkspaceMemberListItemResponseDto[]> {
         const members = await this.queryBus.execute<FindWorkspaceMembersQuery, WorkspaceMemberListItem[]>(
-            new FindWorkspaceMembersQuery(workspaceId),
+            new FindWorkspaceMembersQuery(workspaceId, user.userId),
         );
         return plainToInstance(WorkspaceMemberListItemResponseDto, members, {
             excludeExtraneousValues: true,

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { GoneException, Injectable, NotFoundException } from '@nestjs/common';
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -32,8 +32,16 @@ export class GetPublicInviteHandler
             .orderBy('guest.created_at', 'ASC')
             .getOne();
 
-        if (!group || group.event.status !== EventStatus.PUBLISHED || !group.event.canRsvp) {
-            throw new NotFoundException('Invitation not found');
+        if (!group) {
+            throw new NotFoundException('Invitación no encontrada');
+        }
+
+        if (group.event.status !== EventStatus.PUBLISHED) {
+            throw new GoneException('El evento aún no está disponible');
+        }
+
+        if (!group.event.canRsvp) {
+            throw new GoneException('Las confirmaciones están cerradas');
         }
 
         return toPublicInviteResult(group);

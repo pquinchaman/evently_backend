@@ -49,6 +49,15 @@ export class RemoveWorkspaceMemberHandler
             throw new ForbiddenException('No se puede remover al owner del workspace');
         }
 
+        const actor = await this.memberRepository.findOne({
+            where: { userId: actorId, workspaceId },
+            select: { id: true, role: true },
+        });
+
+        if (actor?.role === WorkspaceMemberRole.ADMIN && member.role === WorkspaceMemberRole.ADMIN) {
+            throw new ForbiddenException('Un administrador no puede remover a otro administrador');
+        }
+
         await this.memberRepository.softDelete(member.id);
     }
 }

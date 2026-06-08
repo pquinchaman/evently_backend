@@ -81,6 +81,7 @@ export class AddGuestHandler
     ): Promise<DeepPartial<GuestEntity>> {
         return {
             invitationGroupId: payload.groupId,
+            createdById: payload.actorUserId,
             fullName: payload.fullName,
             ageGroup: payload.ageGroup ?? GuestAgeGroup.ADULT,
             isGroupContact: false,

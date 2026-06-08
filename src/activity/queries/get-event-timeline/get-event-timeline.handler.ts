@@ -1,13 +1,11 @@
-import {
-    ForbiddenException,
-    Injectable,
-    NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { EventActivityEntity } from '../../../domain/entities/event-activity.entity';
 import { EventEntity } from '../../../domain/entities/event.entity';
+import { EventAccessService } from '../../../shared/security/services/event-access.service';
+import { EventAction } from '../../../shared/security/enums/event-action.enum';
 import { GetEventTimelineQuery } from './get-event-timeline.query';
 import { GetEventTimelineResult, TimelineActivityItem } from './get-event-timeline.result';
 import { decodeCursor, encodeCursor } from './timeline-cursor.util';
@@ -34,12 +32,27 @@ export class GetEventTimelineHandler
         private readonly eventRepository: Repository<EventEntity>,
         @InjectRepository(EventActivityEntity)
         private readonly activityRepository: Repository<EventActivityEntity>,
+        private readonly eventAccess: EventAccessService,
     ) {}
 
     async execute(query: GetEventTimelineQuery): Promise<GetEventTimelineResult> {
-        const { eventId, workspaceId, cursor, limit } = query.payload;
+        const { eventId, actorId, workspaceId, cursor, limit } = query.payload;
 
-        await this.ensureOwnership(eventId, workspaceId);
+        const event = await this.eventRepository.findOne({
+            where: { id: eventId },
+            select: { id: true, workspaceId: true },
+        });
+
+        if (!event) {
+            throw new NotFoundException(`Event with id ${eventId} not found`);
+        }
+
+        await this.eventAccess.authorize({
+            userId: actorId,
+            event,
+            action: EventAction.VIEW,
+            activeWorkspaceId: workspaceId,
+        });
 
         const effectiveLimit = this.clampLimit(limit);
         const decodedCursor = decodeCursor(cursor);
@@ -91,21 +104,6 @@ export class GetEventTimelineHandler
             : null;
 
         return { items, nextCursor };
-    }
-
-    private async ensureOwnership(eventId: string, workspaceId: string): Promise<void> {
-        const event = await this.eventRepository.findOne({
-            where: { id: eventId },
-            select: { id: true, workspaceId: true },
-        });
-
-        if (!event) {
-            throw new NotFoundException(`Event with id ${eventId} not found`);
-        }
-
-        if (event.workspaceId !== workspaceId) {
-            throw new ForbiddenException('You can only view the timeline of your own events');
-        }
     }
 
     private clampLimit(requested: number | undefined): number {

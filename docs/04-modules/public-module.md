@@ -99,11 +99,10 @@ La respuesta tiene el mismo shape que el GET.
 
 ### `GET /api/public/invite/:invitationCode`
 
-1. El grupo debe existir y no estar archivado (`archivedAt IS NULL`).
-2. El evento asociado debe tener `status = 'published'`.
-3. El evento debe tener `canRsvp = true`.
-4. En cualquier caso de acceso inválido se retorna 404 sin revelar existencia del recurso.
-5. Los guests se filtran excluyendo removidos (`removedAt IS NULL`).
+1. El grupo debe existir y no estar archivado (`archivedAt IS NULL`). Si no existe → **404**.
+2. El evento asociado debe tener `status = 'published'`. Si no → **410 Gone** (`"El evento aún no está disponible"`).
+3. El evento debe tener `canRsvp = true`. Si no → **410 Gone** (`"Las confirmaciones están cerradas"`).
+4. Los guests se filtran excluyendo removidos (`removedAt IS NULL`).
 
 ### `POST /api/public/invite/:invitationCode/rsvp`
 

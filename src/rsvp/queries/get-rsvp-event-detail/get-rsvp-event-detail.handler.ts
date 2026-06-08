@@ -1,10 +1,12 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { EventEntity } from '../../../domain/entities/event.entity';
 import { EventStatus } from '../../../domain/enums/event-status.enum';
 import { RsvpStatus } from '../../../domain/enums/rsvp-status.enum';
+import { EventAccessService } from '../../../shared/security/services/event-access.service';
+import { EventAction } from '../../../shared/security/enums/event-action.enum';
 import { GetRsvpEventDetailQuery } from './get-rsvp-event-detail.query';
 import { RsvpEventDetailItem } from '../../http/responses/rsvp-overview.response.dto';
 
@@ -16,10 +18,11 @@ export class GetRsvpEventDetailHandler
     constructor(
         @InjectRepository(EventEntity)
         private readonly eventRepository: Repository<EventEntity>,
+        private readonly eventAccess: EventAccessService,
     ) {}
 
     async execute(query: GetRsvpEventDetailQuery): Promise<RsvpEventDetailItem> {
-        const { eventId, workspaceId } = query;
+        const { eventId, workspaceId, userId } = query;
 
         const event = await this.eventRepository
             .createQueryBuilder('event')
@@ -44,9 +47,12 @@ export class GetRsvpEventDetailHandler
             throw new NotFoundException(`Event with id ${eventId} not found`);
         }
 
-        if (event.workspaceId !== workspaceId) {
-            throw new ForbiddenException('You can only view RSVP data for your own events');
-        }
+        await this.eventAccess.authorize({
+            userId,
+            event,
+            action: EventAction.VIEW,
+            activeWorkspaceId: workspaceId,
+        });
 
         return {
             eventId:           event.id,

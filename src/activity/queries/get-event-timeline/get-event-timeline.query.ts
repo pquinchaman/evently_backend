@@ -1,5 +1,6 @@
 export interface GetEventTimelineQueryPayload {
     eventId: string;
+    actorId: string;
     workspaceId: string;
     /** Cursor opaco devuelto por la página anterior. `undefined` → primera página. */
     cursor?: string;
