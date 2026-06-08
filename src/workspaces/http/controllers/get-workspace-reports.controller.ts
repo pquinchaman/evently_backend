@@ -1,4 +1,4 @@
-import { Controller, Get, NotFoundException, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, NotFoundException, Param, Query, UseGuards } from '@nestjs/common';
 import { QueryBus } from '@nestjs/cqrs';
 import { JwtAuthGuard, CurrentUser, AuthenticatedUser } from '../../../shared/security';
 import { WorkspaceAccessService } from '../../../shared/security/services/workspace-access.service';
@@ -19,6 +19,8 @@ export class GetWorkspaceReportsController {
     async getReports(
         @Param('id') id: string,
         @CurrentUser() user: AuthenticatedUser,
+        @Query('dateFrom') dateFrom?: string,
+        @Query('dateTo') dateTo?: string,
     ): Promise<WorkspaceReportsResult> {
         const workspace = await this.queryBus.execute(new FindOneWorkspaceQuery({ id }));
 
@@ -32,6 +34,6 @@ export class GetWorkspaceReportsController {
             action: WorkspaceAction.MANAGE_MEMBERS,
         });
 
-        return this.queryBus.execute(new FindWorkspaceReportsQuery(id));
+        return this.queryBus.execute(new FindWorkspaceReportsQuery(id, dateFrom, dateTo));
     }
 }

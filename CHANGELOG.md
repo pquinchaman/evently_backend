@@ -5,6 +5,18 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [7.1.0] - 2026-06-08
+
+Filtro de rango de fechas en `GET /workspaces/:id/reports`.
+
+### Agregado
+
+- **`dateFrom?: string`** y **`dateTo?: string`** como query params opcionales en `GET /workspaces/:id/reports` — formato `YYYY-MM-DD`. Cuando se proporcionan, todas las métricas (totales de eventos, invitados, actividad mensual y estadísticas por organizador/colaborador) se calculan dentro del rango indicado.
+- **`FindWorkspaceReportsQuery`** — expone `dateFrom?` y `dateTo?` en el constructor.
+- **Helpers internos en `FindWorkspaceReportsHandler`** — `buildDateSql`, `buildDateParams` y `buildMonthRange` generan condiciones SQL y listas de meses dinámicamente según el rango recibido; sin rango retorna el comportamiento histórico previo.
+
+---
+
 ## [7.0.0] - 2026-06-08
 
 Unificación del filtrado temporal en `GET /events`: se elimina `period` y se usa exclusivamente `dateFrom`/`dateTo`.

@@ -13,6 +13,35 @@ import {
     CollaboratorStat,
 } from './find-workspace-reports.result';
 
+function buildMonthRange(dateFrom?: string, dateTo?: string): string[] {
+    const now   = new Date();
+    const start = dateFrom ? new Date(dateFrom) : new Date(now.getFullYear(), now.getMonth() - 11, 1);
+    const end   = dateTo   ? new Date(dateTo)   : now;
+
+    const months: string[] = [];
+    const cur  = new Date(start.getFullYear(), start.getMonth(), 1);
+    const last = new Date(end.getFullYear(),   end.getMonth(),   1);
+    while (cur <= last && months.length <= 24) {
+        months.push(`${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}`);
+        cur.setMonth(cur.getMonth() + 1);
+    }
+    return months.length > 0 ? months : [`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`];
+}
+
+function buildDateSql(col: string, dateFrom?: string, dateTo?: string): string {
+    const parts: string[] = [];
+    if (dateFrom) parts.push(`AND ${col} >= ?`);
+    if (dateTo)   parts.push(`AND ${col} <= ?`);
+    return parts.join(' ');
+}
+
+function buildDateParams(dateFrom?: string, dateTo?: string): string[] {
+    const params: string[] = [];
+    if (dateFrom) params.push(dateFrom);
+    if (dateTo)   params.push(dateTo + ' 23:59:59');
+    return params;
+}
+
 @Injectable()
 @QueryHandler(FindWorkspaceReportsQuery)
 export class FindWorkspaceReportsHandler
@@ -24,7 +53,20 @@ export class FindWorkspaceReportsHandler
     ) {}
 
     async execute(query: FindWorkspaceReportsQuery): Promise<WorkspaceReportsResult> {
-        const { workspaceId } = query;
+        const { workspaceId, dateFrom, dateTo } = query;
+
+        // ── Date-range helpers ────────────────────────────────────────────────────
+        const months    = buildMonthRange(dateFrom, dateTo);
+        const chartFrom = months[0] + '-01';
+        const chartTo   = dateTo ? dateTo + ' 23:59:59' : null;
+
+        // Guest date filter fragments (applied to g.created_at)
+        const gDateSql    = buildDateSql('g.created_at', dateFrom, dateTo);
+        const gDateParams = buildDateParams(dateFrom, dateTo);
+
+        // Event date filter fragments (applied to e.starts_at for type/event queries)
+        const eDateSql    = buildDateSql('e.starts_at', dateFrom, dateTo);
+        const eDateParams = buildDateParams(dateFrom, dateTo);
 
         const [typeRows, guestRows, activityRows, guestActivityRows, rsvpRows, organizerRows, externalRows] = await Promise.all([
 
@@ -32,23 +74,23 @@ export class FindWorkspaceReportsHandler
             this.dataSource.query<Array<{ type: string; cnt: string }>>(
                 `SELECT type, COUNT(*) AS cnt
                  FROM events
-                 WHERE workspace_id = ?
+                 WHERE workspace_id = ? ${eDateSql}
                  GROUP BY type
                  ORDER BY cnt DESC`,
-                [workspaceId],
+                [workspaceId, ...eDateParams],
             ),
 
-            // ── Total historical guests ───────────────────────────────────────────
+            // ── Total guests in period ────────────────────────────────────────────
             this.dataSource.query<Array<{ total_guests: string }>>(
                 `SELECT COUNT(DISTINCT g.id) AS total_guests
                  FROM guests g
                  JOIN invitation_groups ig ON ig.id = g.invitation_group_id AND ig.archived_at IS NULL
                  JOIN events e ON e.id = ig.event_id
-                 WHERE e.workspace_id = ? AND g.removed_at IS NULL`,
-                [workspaceId],
+                 WHERE e.workspace_id = ? AND g.removed_at IS NULL ${gDateSql}`,
+                [workspaceId, ...gDateParams],
             ),
 
-            // ── Monthly event activity — last 12 months ───────────────────────────
+            // ── Monthly event activity ────────────────────────────────────────────
             this.dataSource.query<Array<{ month: string; created_count: string; completed_count: string }>>(
                 `SELECT
                    DATE_FORMAT(created_at, '%Y-%m')                                AS month,
@@ -56,14 +98,14 @@ export class FindWorkspaceReportsHandler
                    SUM(CASE WHEN starts_at < NOW() THEN 1 ELSE 0 END)              AS completed_count
                  FROM events
                  WHERE workspace_id = ?
-                   AND created_at >= DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 11 MONTH), '%Y-%m-01')
+                   AND created_at >= ?
+                   ${chartTo ? 'AND created_at <= ?' : ''}
                  GROUP BY month
                  ORDER BY month ASC`,
-                [workspaceId],
+                [workspaceId, chartFrom, ...(chartTo ? [chartTo] : [])],
             ),
 
-            // ── Monthly guest activity — last 12 months ───────────────────────────
-            // registered: guests created that month; confirmed: those who is_attending = 1
+            // ── Monthly guest activity ────────────────────────────────────────────
             this.dataSource.query<Array<{ month: string; registered: string; confirmed: string }>>(
                 `SELECT
                    DATE_FORMAT(g.created_at, '%Y-%m')                              AS month,
@@ -74,10 +116,11 @@ export class FindWorkspaceReportsHandler
                  JOIN events e ON e.id = ig.event_id AND e.can_rsvp = 1
                  WHERE g.removed_at IS NULL
                    AND e.workspace_id = ?
-                   AND g.created_at >= DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 11 MONTH), '%Y-%m-01')
+                   AND g.created_at >= ?
+                   ${chartTo ? 'AND g.created_at <= ?' : ''}
                  GROUP BY month
                  ORDER BY month ASC`,
-                [workspaceId],
+                [workspaceId, chartFrom, ...(chartTo ? [chartTo] : [])],
             ),
 
             // ── Confirmation rates: overall + last calendar month ─────────────────
@@ -101,8 +144,8 @@ export class FindWorkspaceReportsHandler
                  FROM guests g
                  JOIN invitation_groups ig ON ig.id = g.invitation_group_id AND ig.archived_at IS NULL
                  JOIN events e ON e.id = ig.event_id
-                 WHERE e.workspace_id = ? AND e.can_rsvp = 1 AND g.removed_at IS NULL`,
-                [workspaceId],
+                 WHERE e.workspace_id = ? AND e.can_rsvp = 1 AND g.removed_at IS NULL ${gDateSql}`,
+                [workspaceId, ...gDateParams],
             ),
 
             // ── Organizer stats — personal contribution per workspace member ──────
@@ -142,12 +185,12 @@ export class FindWorkspaceReportsHandler
                    FROM guests g
                    JOIN invitation_groups ig ON ig.id = g.invitation_group_id AND ig.archived_at IS NULL
                    JOIN events e ON e.id = ig.event_id AND e.can_rsvp = 1
-                   WHERE g.removed_at IS NULL AND e.workspace_id = ?
+                   WHERE g.removed_at IS NULL AND e.workspace_id = ? ${gDateSql}
                    GROUP BY g.created_by_id
                  ) g_agg ON g_agg.created_by_id = wm.user_id
                  WHERE wm.workspace_id = ? AND wm.deleted_at IS NULL
                  ORDER BY guests_registered DESC, groups_created DESC`,
-                [workspaceId, workspaceId, workspaceId],
+                [workspaceId, workspaceId, ...gDateParams, workspaceId],
             ),
 
             // ── Collaborators without workspace membership ────────────────────────
@@ -196,7 +239,7 @@ export class FindWorkspaceReportsHandler
                    FROM guests g
                    JOIN invitation_groups ig ON ig.id = g.invitation_group_id AND ig.archived_at IS NULL
                    JOIN events e ON e.id = ig.event_id AND e.can_rsvp = 1
-                   WHERE g.removed_at IS NULL AND e.workspace_id = ?
+                   WHERE g.removed_at IS NULL AND e.workspace_id = ? ${gDateSql}
                    GROUP BY g.created_by_id
                  ) g_agg ON g_agg.created_by_id = contrib.user_id
                  WHERE NOT EXISTS (
@@ -204,7 +247,7 @@ export class FindWorkspaceReportsHandler
                    WHERE wm.workspace_id = ? AND wm.user_id = contrib.user_id AND wm.deleted_at IS NULL
                  )
                  ORDER BY guests_registered DESC, groups_created DESC`,
-                [workspaceId, workspaceId, workspaceId, workspaceId, workspaceId],
+                [workspaceId, workspaceId, workspaceId, workspaceId, ...gDateParams, workspaceId],
             ),
         ]);
 
@@ -213,34 +256,19 @@ export class FindWorkspaceReportsHandler
         const topRow      = typeRows[0] ?? null;
         const totalGuests = Number(guestRows[0]?.total_guests ?? 0);
 
-        // ── activityByMonth — fill missing months with zeros ──────────────────────
-        const activityMap = new Map(activityRows.map((r) => [r.month, r]));
-        const activityByMonth: MonthlyActivity[] = [];
-        const now = new Date();
-        for (let i = 11; i >= 0; i--) {
-            const d   = new Date(now.getFullYear(), now.getMonth() - i, 1);
-            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        // ── activityByMonth — fill month range with zeros ─────────────────────────
+        const activityMap    = new Map(activityRows.map((r) => [r.month, r]));
+        const activityByMonth: MonthlyActivity[] = months.map((key) => {
             const row = activityMap.get(key);
-            activityByMonth.push({
-                month:     key,
-                created:   row ? Number(row.created_count)   : 0,
-                completed: row ? Number(row.completed_count) : 0,
-            });
-        }
+            return { month: key, created: row ? Number(row.created_count) : 0, completed: row ? Number(row.completed_count) : 0 };
+        });
 
-        // ── guestActivityByMonth — fill missing months with zeros ─────────────────
-        const guestActivityMap = new Map(guestActivityRows.map((r) => [r.month, r]));
-        const guestActivityByMonth: GuestMonthlyActivity[] = [];
-        for (let i = 11; i >= 0; i--) {
-            const d   = new Date(now.getFullYear(), now.getMonth() - i, 1);
-            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        // ── guestActivityByMonth — fill month range with zeros ────────────────────
+        const guestActivityMap    = new Map(guestActivityRows.map((r) => [r.month, r]));
+        const guestActivityByMonth: GuestMonthlyActivity[] = months.map((key) => {
             const row = guestActivityMap.get(key);
-            guestActivityByMonth.push({
-                month:      key,
-                registered: row ? Number(row.registered) : 0,
-                confirmed:  row ? Number(row.confirmed)  : 0,
-            });
-        }
+            return { month: key, registered: row ? Number(row.registered) : 0, confirmed: row ? Number(row.confirmed) : 0 };
+        });
 
         // ── confirmationRate ─────────────────────────────────────────────────────
         const rsvp             = rsvpRows[0];
@@ -275,12 +303,7 @@ export class FindWorkspaceReportsHandler
         }));
 
         return {
-            usageMetrics: {
-                totalEvents,
-                totalGuests,
-                topEventType:      topRow ? topRow.type as EventType : null,
-                topEventTypeCount: topRow ? Number(topRow.cnt) : 0,
-            },
+            usageMetrics: { totalEvents, totalGuests, topEventType: topRow ? topRow.type as EventType : null, topEventTypeCount: topRow ? Number(topRow.cnt) : 0 },
             activityByMonth,
             guestActivityByMonth,
             confirmationRate: { overall, lastMonth, delta },
