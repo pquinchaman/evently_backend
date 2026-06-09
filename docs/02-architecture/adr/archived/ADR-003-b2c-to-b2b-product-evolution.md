@@ -1,8 +1,14 @@
+> **ARCHIVADO — Supersedido por [ADR-005](../ADR-005-workspace-model-b2c-b2b-refactor.md)**
+> El enfoque de `organization_id` nullable fue reemplazado por el modelo Workspace.
+> Este documento se conserva como registro histórico de la decisión original.
+
+---
+
 # ADR-003: Modelo de organizador — B2C como base, B2B como evolución gradual
 
 ## Estado
 
-**Supersedido por [ADR-005](./ADR-005-workspace-model-b2c-b2b-refactor.md)**
+**Supersedido por [ADR-005](../ADR-005-workspace-model-b2c-b2b-refactor.md)**
 
 El enfoque de `organization_id` nullable fue reemplazado por el modelo Workspace, que resuelve
 además los escenarios de colaboración B2C que ADR-003 no cubría. Ver ADR-005 para el
@@ -93,7 +99,7 @@ Estos elementos se agregan únicamente cuando exista un caso de uso B2B confirma
 
 ## Referencias
 
-- [Blueprint del proyecto](../../../../project-blueprint.md)
-- [Especificación MVP](../../../../event-invitation-mvp-spec.md)
-- [Arquitectura de módulos](../module-architecture.md)
-- [Guest Management Domain](../../03-domain/guest-management-domain.md)
+- [ADR-005 — decisión que supersede este ADR](../ADR-005-workspace-model-b2c-b2b-refactor.md)
+- [Especificación MVP](../../../01-product/mvp-spec.md)
+- [Arquitectura de módulos](../../module-architecture.md)
+- [Guest Management Domain](../../../03-domain/guest-management-domain.md)

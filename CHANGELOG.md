@@ -5,6 +5,27 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [7.1.1] - 2026-06-08
+
+Fix de deprecaciones en tsconfig y reorganización de documentación para alinear con evolución B2B.
+
+### Fixed
+
+- **`tsconfig.json`** — migra `module`/`moduleResolution` de `commonjs`/`node` (deprecados en TS 5.9) a `Node16`/`node16`; elimina `baseUrl` (deprecado en TS 5.x, ningún import absoluto `src/` en uso).
+
+### Documentación
+
+- Crea `docs/01-product/mvp-spec.md` — fuente canónica de la visión de producto y catálogo de tipos de evento.
+- Crea `docs/07-status/b2b-migration-status.md` — estado único de la migración B2B (fases completadas, en progreso y pendientes).
+- Archiva ADR-003 en `docs/02-architecture/adr/archived/` (supersedido por ADR-005); actualiza referencias en ADR-005, ADR-006, ADR-009.
+- Actualiza `docs/04-modules/dashboard-module.md`: descripción de header y tabla de entidades usan `workspace_id` en lugar del obsoleto `ownerId`.
+- Limpia `docs/03-domain/workspace-model.md`: elimina bloques "Estado actual" inline; doc ahora puramente conceptual; agrega nota sobre eliminación del rol `ADMIN`.
+- Actualiza `docs/08-refactoring/README.md` con estados reales de fases (Fase 0–1 ✅, Fase 2 🔄 backend completo / frontend parcial, Fase 3 📋).
+- Actualiza `docs/README.md`: añade Workspace Module, Dashboard Module y Public Module al índice; enlaza `b2b-migration-status.md` en la sección Estado.
+- Corrige `README.md` raíz: versión actualizada a `7.1.1`; estado de módulos corregido (RSVP, Public, Workspaces, Activity Timeline — todos implementados).
+
+---
+
 ## [7.1.0] - 2026-06-08
 
 Filtro de rango de fechas en `GET /workspaces/:id/reports`.

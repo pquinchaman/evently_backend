@@ -83,9 +83,6 @@ POST /auth/register
 
 El usuario no sabe que se creó un workspace — desde su perspectiva solo "creó una cuenta".
 
-> **Estado actual**: implementado en `RegisterUserHandler` — crea usuario, workspace personal
-> y workspace_member en una sola transacción.
-
 ---
 
 ## 4. Flujo de login y el JWT
@@ -136,9 +133,6 @@ POST /workspaces
      → role: OWNER
      → status: ACTIVE
 ```
-
-> **Estado actual**: `CreateWorkspaceCommand/Handler` implementados en `src/workspaces/`.
-> El endpoint HTTP (`POST /workspaces`) está pendiente para Fase 1.
 
 ---
 
@@ -226,8 +220,6 @@ POST /workspaces/switch
 A partir de ese momento, `GET /events` devuelve los eventos del equipo, y crear un
 evento nuevo lo asigna automáticamente a ese workspace.
 
-> **Estado actual**: pendiente de implementar.
-
 ---
 
 ## 8. Roles y permisos
@@ -242,6 +234,8 @@ Definen qué puede hacer un miembro dentro de todo el workspace:
 | `ORGANIZER` | Gestiona eventos asignados, puede crear eventos en el workspace |
 | `VIEWER` | Solo lectura de todos los eventos del workspace |
 | `CLIENT` | Solo lectura de eventos específicos (cliente externo con acceso limitado) |
+
+> **Nota:** el rol `ADMIN` fue eliminado del modelo vigente. Los roles activos son `OWNER`, `ORGANIZER`, `VIEWER` y `CLIENT`. Ver [ADR-009](../02-architecture/adr/ADR-009-rbac-permission-model.md) para el modelo de permisos completo.
 
 ### Roles de colaborador de evento
 
@@ -264,11 +258,6 @@ Para cualquier acción sobre un evento, el sistema evalúa en orden:
 3. ¿Tiene rol en el evento específico?   → override granular (EventCollaboratorRole)
 4. Ninguno                               → ForbiddenException
 ```
-
-> **Estado actual**: `WorkspaceAccessService` y `EventAccessService` implementados en
-> `src/shared/security/` con `assertOwnership()` (lógica 1: comparación directa de
-> workspace IDs). Los niveles 2 y 3 (jerarquía de roles vía `workspace_members` y
-> `event_collaborators`) quedan para Fase 1.
 
 ---
 

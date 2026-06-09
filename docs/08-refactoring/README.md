@@ -8,10 +8,12 @@
 
 | Fase | Documento | Estado |
 |---|---|---|
-| **Fase 0** | [Fundación del modelo](./fase-0-fundacion.md) | `Pendiente` |
-| **Fase 1** | [Colaboración B2C](./fase-1-colaboracion-b2c.md) | `Pendiente` |
-| **Fase 2** | [Team Workspace](./fase-2-team-workspace.md) | `Pendiente` |
-| **Fase 3** | [Herramientas profesionales](./fase-3-herramientas-profesionales.md) | `Pendiente` |
+| **Fase 0** | [Fundación del modelo](./fase-0-fundacion.md) | `✅ Completada` |
+| **Fase 1** | [Colaboración B2C](./fase-1-colaboracion-b2c.md) | `✅ Completada (backend)` |
+| **Fase 2** | [Team Workspace](./fase-2-team-workspace.md) | `🔄 Backend completo — Frontend parcial` |
+| **Fase 3** | [Herramientas profesionales](./fase-3-herramientas-profesionales.md) | `📋 Pendiente` |
+
+> Para el estado detallado de qué está implementado en cada fase ver [07-status/b2b-migration-status.md](../07-status/b2b-migration-status.md).
 
 ---
 

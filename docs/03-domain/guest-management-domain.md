@@ -180,4 +180,4 @@ Este modelo permite crecer sin romper su núcleo:
 ## Referencias
 
 - [Estado de implementación](../07-status/implementation-status.md)
-- [Especificación MVP](../../../event-invitation-mvp-spec.md)
+- [Especificación MVP](../01-product/mvp-spec.md)

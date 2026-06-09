@@ -52,4 +52,4 @@ Se aplican las siguientes reglas:
 - [Estructura del proyecto](../project-structure.md)
 - [Arquitectura de módulos](../module-architecture.md)
 - [Guest Management Domain](../../03-domain/guest-management-domain.md)
-- [Especificación MVP](../../../../event-invitation-mvp-spec.md)
+- [Especificación MVP](../../01-product/mvp-spec.md)

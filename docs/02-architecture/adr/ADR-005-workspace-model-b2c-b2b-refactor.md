@@ -2,7 +2,7 @@
 
 ## Estado
 
-Aprobado — Supersede a [ADR-003](./ADR-003-b2c-to-b2b-product-evolution.md)
+Aprobado — Supersede a [ADR-003](./archived/ADR-003-b2c-to-b2b-product-evolution.md)
 
 ## Fecha
 
@@ -197,6 +197,6 @@ ADR-003 queda **supersedido**. Las observaciones sobre naming genérico y separa
 
 ## Referencias
 
-- [ADR-003 — supersedido](./ADR-003-b2c-to-b2b-product-evolution.md)
+- [ADR-003 — archivado](./archived/ADR-003-b2c-to-b2b-product-evolution.md)
 - [Módulo Events](../../04-modules/events-module.md)
 - [Convenciones de seguridad](../security-conventions.md)

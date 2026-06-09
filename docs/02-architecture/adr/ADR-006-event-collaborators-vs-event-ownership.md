@@ -116,6 +116,6 @@ módulo con múltiples responsabilidades.
 
 ## Relación con otros ADRs
 
-- ADR-003 / ADR-005 — modelo Workspace, base para entender qué significa `workspaceId`
-  en el contexto de ownership
+- [ADR-005](./ADR-005-workspace-model-b2c-b2b-refactor.md) — modelo Workspace, base para entender qué significa `workspaceId`
+  en el contexto de ownership (ADR-003 archivado, supersedido por ADR-005)
 - ADR-004 — patrón EventBus para notificaciones y actividad, aplicado en ambos módulos

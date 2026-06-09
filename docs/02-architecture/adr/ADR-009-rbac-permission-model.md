@@ -128,6 +128,6 @@ Este cambio requiere también un panel de administración de roles en el fronten
 
 ## Relación con otros ADRs
 
-- ADR-003 / ADR-005 — evolución B2C → B2B; cuando llegue, disparará la Señal 1 de este ADR
+- [ADR-005](./ADR-005-workspace-model-b2c-b2b-refactor.md) — evolución B2C → B2B (modelo Workspace vigente); cuando llegue Fase 3, disparará la Señal 1 de este ADR
 - ADR-006 — separación colaboradores / ownership; la distinción `WorkspaceMemberRole` vs
   `EventCollaboratorRole` es consecuencia directa de esa separación

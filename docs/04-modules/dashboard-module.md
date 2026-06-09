@@ -1,6 +1,8 @@
 # Dashboard Module
 
-El módulo de dashboard expone endpoints de solo lectura que agregan datos de eventos, invitados y RSVPs para alimentar el panel de control del organizador. Todos los endpoints requieren autenticación JWT y filtran por `ownerId` del usuario autenticado.
+El módulo de dashboard expone endpoints de solo lectura que agregan datos de eventos, invitados y RSVPs para el panel de análisis del organizador. Todos los endpoints requieren autenticación JWT y filtran por el `workspace_id` del JWT del usuario autenticado.
+
+> **Nota:** Este módulo provee análisis histórico y tendencias per-organizador. El resumen ejecutivo del workspace (conteo de eventos, próximos eventos y RSVPs) vive en [`GET /workspaces/:id/dashboard`](./workspace-module.md), que es el punto de entrada principal del panel B2B.
 
 **Módulo:** `src/dashboard/dashboard.module.ts`
 
@@ -159,6 +161,6 @@ dashboard/
 
 | Entidad | Uso |
 |---------|-----|
-| `EventEntity` | Filtrado por `ownerId`, joins a grupos |
+| `EventEntity` | Filtrado por `workspace_id` (del JWT), joins a grupos |
 | `RsvpEntity` | Trends, response-speed, weekday-activity, confirmedThisMonth |
 | `GuestEntity` | guest-growth, adultsCount, childrenCount |

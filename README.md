@@ -4,7 +4,7 @@ Backend de Evently construido con NestJS, TypeScript, TypeORM y MySQL.
 
 Este README ahora funciona como punto de entrada breve. La documentación operativa y técnica se está centralizando en `docs/`.
 
-Versión actual del backend: `2.1.0`.
+Versión actual del backend: `7.1.1`.
 
 ## Inicio rápido
 
@@ -27,13 +27,16 @@ Base URL local:
 
 ## Estado actual
 
-- Auth: implementado
-- Events: implementado (CRUD + estados + scheduling con timezone)
-- Guests: implementado MVP (creación y listado de invitation groups)
-- RSVP: pendiente
-- Public: pendiente
+- Auth: implementado (registro, login, refresh, cambio de contraseña, perfil)
+- Workspaces: implementado (workspace personal + equipo, miembros, invitaciones, switch, dashboard, capabilities)
+- Events: implementado (CRUD + estados + scheduling + share links + filtros)
+- Invitations: implementado (grupos de invitación, guests nominales, colaboradores de evento)
+- RSVP: implementado (overview cross-event, detalle por evento, registro de asistencia)
+- Public: implementado (invitación pública por código, RSVP público, portal por share token)
+- Activity Timeline: implementado (bitácora por evento, cursor-based, 12 tipos de acción)
 
-Para el detalle vigente, ver [docs/07-status/implementation-status.md](./docs/07-status/implementation-status.md).
+Para el estado técnico detallado ver [docs/07-status/implementation-status.md](./docs/07-status/implementation-status.md).
+Para el estado de la migración B2B ver [docs/07-status/b2b-migration-status.md](./docs/07-status/b2b-migration-status.md).
 
 Los seeders locales crean un usuario administrador y un usuario organizador de desarrollo. Ver [docs/06-operations/database-and-seeders.md](./docs/06-operations/database-and-seeders.md).
 
@@ -46,7 +49,7 @@ Los seeders locales crean un usuario administrador y un usuario organizador de d
 - [Guest Management Domain](./docs/03-domain/guest-management-domain.md)
 - [Guests Module](./docs/04-modules/guests-module.md)
 - [HTTP Response Contract](./docs/05-api/http-response-contract.md)
-- [Especificación MVP](../event-invitation-mvp-spec.md)
+- [Especificación MVP](./docs/01-product/mvp-spec.md)
 - [**Guía de Versionado**](../VERSIONING-GUIDE.md) - Cuándo aumentar versión del package.json
 
 ## Alcance de este archivo
