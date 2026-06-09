@@ -54,7 +54,7 @@ export class FindPaginatedEventsRequestDto {
      */
     @IsOptional()
     @IsIn(['ASC', 'DESC'])
-    sortOrder?: 'ASC' | 'DESC';
+    sortOrder: 'ASC' | 'DESC' = 'DESC';
 
     /**
      * Texto de búsqueda (busca en título, descripción y ubicación)

@@ -10,4 +10,5 @@ export interface WorkspaceMemberListItem {
     invitedById: string | null;
     invitedByFullName: string | null;
     createdAt: Date;
+    eventCount: number;
 }

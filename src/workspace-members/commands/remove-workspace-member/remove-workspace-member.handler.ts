@@ -7,6 +7,8 @@ import { WorkspaceAction } from '../../../shared/security/enums/workspace-action
 import { WorkspaceMemberEntity } from '../../../domain/entities/workspace-member.entity';
 import { WorkspaceMemberRole } from '../../../domain/enums/workspace-member-role.enum';
 import { WorkspaceEntity } from '../../../domain/entities/workspace.entity';
+import { EventEntity } from '../../../domain/entities/event.entity';
+import { RemoveWorkspaceMemberStrategy } from '../../../domain/enums/remove-workspace-member-strategy.enum';
 import { RemoveWorkspaceMemberCommand } from './remove-workspace-member.command';
 
 @Injectable()
@@ -19,11 +21,13 @@ export class RemoveWorkspaceMemberHandler
         private readonly memberRepository: Repository<WorkspaceMemberEntity>,
         @InjectRepository(WorkspaceEntity)
         private readonly workspaceRepository: Repository<WorkspaceEntity>,
+        @InjectRepository(EventEntity)
+        private readonly eventRepository: Repository<EventEntity>,
         private readonly workspaceAccess: WorkspaceAccessService,
     ) {}
 
     async execute(command: RemoveWorkspaceMemberCommand): Promise<void> {
-        const { workspaceId, memberId, actorId } = command.payload;
+        const { workspaceId, memberId, actorId, strategy } = command.payload;
 
         const workspace = await this.workspaceRepository.findOne({
             where: { id: workspaceId },
@@ -56,6 +60,13 @@ export class RemoveWorkspaceMemberHandler
 
         if (actor?.role === WorkspaceMemberRole.ADMIN && member.role === WorkspaceMemberRole.ADMIN) {
             throw new ForbiddenException('Un administrador no puede remover a otro administrador');
+        }
+
+        if (strategy === RemoveWorkspaceMemberStrategy.REASSIGN_TO_OWNER) {
+            await this.eventRepository.update(
+                { workspaceId, createdById: member.userId },
+                { createdById: workspace.ownerId },
+            );
         }
 
         await this.memberRepository.softDelete(member.id);

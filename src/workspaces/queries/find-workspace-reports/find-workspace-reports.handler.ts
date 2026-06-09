@@ -73,8 +73,8 @@ export class FindWorkspaceReportsHandler
             // ── Event type distribution ───────────────────────────────────────────
             this.dataSource.query<Array<{ type: string; cnt: string }>>(
                 `SELECT type, COUNT(*) AS cnt
-                 FROM events
-                 WHERE workspace_id = ? ${eDateSql}
+                 FROM events e
+                 WHERE e.workspace_id = ? ${eDateSql}
                  GROUP BY type
                  ORDER BY cnt DESC`,
                 [workspaceId, ...eDateParams],

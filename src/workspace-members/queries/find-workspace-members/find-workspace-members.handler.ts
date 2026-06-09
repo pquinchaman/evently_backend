@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { WorkspaceEntity } from '../../../domain/entities/workspace.entity';
 import { WorkspaceMemberEntity } from '../../../domain/entities/workspace-member.entity';
 import { WorkspaceMemberInvitationEntity } from '../../../domain/entities/workspace-member-invitation.entity';
@@ -23,6 +23,8 @@ export class FindWorkspaceMembersHandler
         private readonly memberRepository: Repository<WorkspaceMemberEntity>,
         @InjectRepository(WorkspaceMemberInvitationEntity)
         private readonly invitationRepository: Repository<WorkspaceMemberInvitationEntity>,
+        @InjectDataSource()
+        private readonly dataSource: DataSource,
         private readonly workspaceAccess: WorkspaceAccessService,
     ) {}
 
@@ -40,7 +42,7 @@ export class FindWorkspaceMembersHandler
 
         await this.workspaceAccess.authorize({ userId: actorId, workspace, action: WorkspaceAction.VIEW });
 
-        const [members, pendingInvitations] = await Promise.all([
+        const [members, pendingInvitations, eventCountRows] = await Promise.all([
             this.memberRepository.find({
                 where: { workspaceId },
                 relations: { user: true, invitation: { invitedBy: true } },
@@ -54,7 +56,18 @@ export class FindWorkspaceMembersHandler
                 relations: { invitedBy: true },
                 order: { createdAt: 'ASC' },
             }),
+            this.dataSource.query<Array<{ created_by_id: string; cnt: string }>>(
+                `SELECT created_by_id, COUNT(*) AS cnt
+                 FROM events
+                 WHERE workspace_id = ?
+                 GROUP BY created_by_id`,
+                [workspaceId],
+            ),
         ]);
+
+        const eventCountByUserId = new Map(
+            eventCountRows.map((r) => [r.created_by_id, Number(r.cnt)]),
+        );
 
         const activeItems: WorkspaceMemberListItem[] = members.map((m) => ({
             id: m.id,
@@ -66,6 +79,7 @@ export class FindWorkspaceMembersHandler
             invitedById: m.invitation?.invitedBy?.id ?? null,
             invitedByFullName: m.invitation?.invitedBy?.fullName ?? null,
             createdAt: m.createdAt,
+            eventCount: eventCountByUserId.get(m.userId) ?? 0,
         }));
 
         const pendingItems: WorkspaceMemberListItem[] = pendingInvitations.map((inv) => ({
@@ -78,6 +92,7 @@ export class FindWorkspaceMembersHandler
             invitedById: inv.invitedBy?.id ?? null,
             invitedByFullName: inv.invitedBy?.fullName ?? null,
             createdAt: inv.createdAt,
+            eventCount: 0,
         }));
 
         return [...activeItems, ...pendingItems];

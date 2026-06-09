@@ -29,4 +29,7 @@ export class WorkspaceMemberListItemResponseDto {
     @Expose()
     @Transform(({ value }) => (value instanceof Date ? value.toISOString() : value))
     createdAt: string;
+
+    @Expose()
+    eventCount: number;
 }

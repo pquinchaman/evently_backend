@@ -5,6 +5,7 @@ import { WorkspaceEntity } from '../domain/entities/workspace.entity';
 import { WorkspaceMemberEntity } from '../domain/entities/workspace-member.entity';
 import { WorkspaceMemberInvitationEntity } from '../domain/entities/workspace-member-invitation.entity';
 import { UserEntity } from '../domain/entities/user.entity';
+import { EventEntity } from '../domain/entities/event.entity';
 
 // Commands
 import { InviteWorkspaceMemberHandler } from './commands/invite-workspace-member/invite-workspace-member.handler';
@@ -65,6 +66,7 @@ const HttpControllers = [
             WorkspaceMemberEntity,
             WorkspaceMemberInvitationEntity,
             UserEntity,
+            EventEntity,
         ]),
     ],
     controllers: HttpControllers,

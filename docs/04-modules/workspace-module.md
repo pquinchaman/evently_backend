@@ -42,6 +42,15 @@ Actualiza el rol de un miembro. No puede cambiar el rol del owner. Acceso: `MANA
 ### DELETE /workspaces/:id/members/:memberId
 Elimina un miembro del workspace. Acceso: `MANAGE_MEMBERS`. Un administrador no puede remover a otro administrador (retorna 403).
 
+Acepta un body opcional con el campo `strategy` (`RemoveWorkspaceMemberStrategy`) que determina qué hacer con los eventos del miembro en el workspace:
+
+| Valor | Comportamiento |
+|---|---|
+| `keep_as_is` *(default)* | El miembro pierde acceso; sus eventos permanecen sin cambios |
+| `reassign_to_owner` | Los eventos del miembro (`created_by_id = member.userId`) se reasignan al owner del workspace |
+
+Si no se envía `strategy`, el default es `keep_as_is`.
+
 ### DELETE /workspaces/:id/invitations/:invitationId
 Cancela una invitación pendiente. Acceso: `MANAGE_MEMBERS`.
 

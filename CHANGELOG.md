@@ -5,6 +5,17 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [7.2.0] - 2026-06-09
+
+Estrategia de remoción de miembros con eventos en el workspace.
+
+### Agregado
+
+- **`RemoveWorkspaceMemberStrategy`** (`domain/enums/remove-workspace-member-strategy.enum.ts`) — enum con dos valores: `keep_as_is` (los eventos del miembro permanecen sin cambios) y `reassign_to_owner` (los eventos del miembro se reasignan al owner del workspace).
+- **`strategy` en `DELETE /workspaces/:id/members/:memberId`** — body opcional (`RemoveWorkspaceMemberRequestDto.strategy`). Default `keep_as_is` vía `@Transform`. Cuando `reassign_to_owner`, el handler actualiza `events.created_by_id = workspace.ownerId` para todos los eventos del miembro antes de hacer el soft-delete.
+
+---
+
 ## [7.1.1] - 2026-06-08
 
 Fix de deprecaciones en tsconfig y reorganización de documentación para alinear con evolución B2B.

@@ -18,6 +18,7 @@ import { UpdateWorkspaceMemberRoleCommand } from '../../commands/update-workspac
 import { RemoveWorkspaceMemberCommand } from '../../commands/remove-workspace-member/remove-workspace-member.command';
 import { CancelWorkspaceMemberInvitationCommand } from '../../commands/cancel-workspace-member-invitation/cancel-workspace-member-invitation.command';
 import { UpdateWorkspaceMemberRoleRequestDto } from '../requests/update-workspace-member-role.request.dto';
+import { RemoveWorkspaceMemberRequestDto } from '../requests/remove-workspace-member.request.dto';
 import { WorkspaceMemberListItemResponseDto } from '../responses/workspace-member-list-item.response.dto';
 
 @Controller('workspaces')
@@ -64,6 +65,7 @@ export class WorkspaceMembersController {
     async remove(
         @Param('id') workspaceId: string,
         @Param('memberId') memberId: string,
+        @Body() body: RemoveWorkspaceMemberRequestDto,
         @CurrentUser() user: AuthenticatedUser,
     ): Promise<void> {
         await this.commandBus.execute(
@@ -71,6 +73,7 @@ export class WorkspaceMembersController {
                 workspaceId,
                 memberId,
                 actorId: user.userId,
+                strategy: body.strategy,
             }),
         );
     }

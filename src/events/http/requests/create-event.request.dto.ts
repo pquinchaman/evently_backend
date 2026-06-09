@@ -1,4 +1,5 @@
 import { IsNotEmpty, IsString, MinLength, MaxLength, IsEnum, IsDateString, IsOptional, IsBoolean, Matches } from 'class-validator';
+import { Transform } from 'class-transformer';
 import { EventType } from '../../../domain/enums/event-type.enum';
 
 export class CreateEventRequestDto {
@@ -57,7 +58,7 @@ export class CreateEventRequestDto {
     @IsString()
     description?: string;
 
-    @IsOptional()
+    @Transform(({ value }) => value ?? true)
     @IsBoolean()
-    canRsvp?: boolean;
+    canRsvp: boolean;
 }
