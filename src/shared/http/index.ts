@@ -35,3 +35,7 @@ export * from './utils/flatten-validation-errors.util';
 
 // Serializers
 export * from './serializers';
+
+// Shared request/response DTOs
+export * from './requests/bulk-ids.request.dto';
+export * from './responses/bulk-operation-result.response.dto';

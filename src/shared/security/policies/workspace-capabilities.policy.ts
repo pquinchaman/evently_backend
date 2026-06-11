@@ -7,6 +7,7 @@ export interface WorkspaceCapabilities {
     canManageBilling: boolean;
     canManageRoles: boolean;
     canInviteGuests: boolean;
+    canViewConfirmations: boolean;
 }
 
 export class WorkspaceCapabilitiesPolicy {
@@ -17,6 +18,7 @@ export class WorkspaceCapabilitiesPolicy {
                 canManageBilling: false,
                 canManageRoles: false,
                 canInviteGuests: false,
+                canViewConfirmations: true,
             };
         }
 
@@ -31,6 +33,8 @@ export class WorkspaceCapabilitiesPolicy {
             canManageRoles: role === WorkspaceMemberRole.OWNER,
             // owner + admin (invitar = gestionar miembros)
             canInviteGuests: can(WorkspaceAction.MANAGE_MEMBERS),
+            // todos excepto CLIENT — el cliente solo ve sus eventos asignados
+            canViewConfirmations: role !== WorkspaceMemberRole.CLIENT,
         };
     }
 }

@@ -32,38 +32,16 @@ export class FindPaginatedEventsHandler extends FindPaginatedEntityHandler<
         super(repository, 'event');
     }
 
-    /**
-     * Aplica filtros personalizados al query builder.
-     *
-     * Filtro obligatorio: ownerId (si no está presente, devuelve 0 resultados)
-     * Filtros opcionales: type, canRsvp, search
-     */
     protected async applyCustomFilters(
         qb: SelectQueryBuilder<EventEntity>,
         filters?: FindPaginatedEventsFilters,
     ): Promise<void> {
-        // Validar que los identificadores del usuario estén presentes (obligatorio)
-        if (!filters?.workspaceId || !filters?.userId) {
+        if (!filters?.workspaceId) {
             qb.andWhere('1 = 0');
             return;
         }
 
-        // Eventos propios (workspace) O eventos donde el usuario es colaborador activo
-        qb.andWhere(
-            new Brackets((subQb) => {
-                subQb
-                    .where('event.workspaceId = :workspaceId', { workspaceId: filters.workspaceId })
-                    .orWhere(
-                        `EXISTS (
-                            SELECT 1 FROM event_collaborators ec
-                            WHERE ec.event_id = event.id
-                              AND ec.user_id = :userId
-                              AND ec.deleted_at IS NULL
-                        )`,
-                        { userId: filters.userId },
-                    );
-            }),
-        );
+        qb.andWhere('event.workspaceId = :workspaceId', { workspaceId: filters.workspaceId });
 
         // Filtrar por tipo de evento (opcional)
         if (filters.type) {

@@ -33,7 +33,6 @@ export class FindPaginatedEventsController {
                 sortOrder: dto.sortOrder,
                 filters: {
                     workspaceId: user.workspaceId,
-                    userId: user.userId,
                     search: dto.search,
                     type: dto.type,
                     canRsvp: dto.canRsvp,

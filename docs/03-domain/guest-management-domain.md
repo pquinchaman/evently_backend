@@ -45,6 +45,7 @@ Campos relevantes:
 - `isGroupContact`
 - `email`
 - `phone`
+- `isAttending` — `true` (asistirá) | `false` (no asistirá) | `null` (sin respuesta individual); gestionado manualmente por el organizador desde la pantalla de confirmaciones; independiente del `Rsvp.status` del grupo
 - `removedAt`
 
 ### Rsvp
@@ -78,6 +79,19 @@ Está documentada como evolución futura para:
 - `Rsvp`
 
 No forma parte del alcance base actual salvo en `EventEntity`, donde ya existe `createdById` y `updatedById`.
+
+## Distinción entre RSVP del grupo e isAttending del invitado
+
+Son dos planos de información independientes:
+
+| | `Rsvp.status` | `Guest.isAttending` |
+|---|---|---|
+| Quién lo registra | El invitado (vía RSVP público) | El organizador (desde pantalla de confirmaciones) |
+| Alcance | El grupo como unidad | Cada invitado nominal individualmente |
+| Semántica | "El contacto del grupo informó si el grupo asistirá o no" | "Este invitado en particular asistirá o no" |
+| Valor inicial | `pending` | `null` |
+
+`Rsvp.status = confirmed` significa que el contacto del grupo respondió el formulario de RSVP. No implica que todos los invitados del grupo asistan. Un grupo confirmado puede tener invitados con `isAttending: false` o `isAttending: null` porque alguien se arrepintió o aún no se registró su asistencia individual.
 
 ## Invariantes principales
 
@@ -174,7 +188,6 @@ Este modelo permite crecer sin romper su núcleo:
 - seating
 - restricciones dietéticas
 - historial de respuestas
-- decisiones individuales por invitado
 - tracking de entrega de invitaciones
 
 ## Referencias

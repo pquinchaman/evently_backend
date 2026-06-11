@@ -15,6 +15,7 @@ import { UpdateGuestHandler } from './commands/update-guest/update-guest.handler
 import { AddGuestHandler } from './commands/add-guest/add-guest.handler';
 import { PromoteGuestToContactHandler } from './commands/promote-guest-to-contact/promote-guest-to-contact.handler';
 import { ConfirmGuestAttendanceHandler } from './commands/confirm-guest-attendance/confirm-guest-attendance.handler';
+import { BulkDeleteInvitationGroupsHandler } from './commands/bulk-delete-invitation-groups/bulk-delete-invitation-groups.handler';
 
 // Queries
 import { FindInvitationGroupsHandler } from './queries/find-invitation-groups/find-invitation-groups.handler';
@@ -29,6 +30,7 @@ import { AddGuestController } from './http/controllers/add-guest.controller';
 import { FindGroupGuestsController } from './http/controllers/find-group-guests.controller';
 import { PromoteGuestToContactController } from './http/controllers/promote-guest-to-contact.controller';
 import { ConfirmGuestAttendanceController } from './http/controllers/confirm-guest-attendance.controller';
+import { BulkDeleteInvitationGroupsController } from './http/controllers/bulk-delete-invitation-groups.controller';
 
 // Services
 import { InvitationCodeService } from './services/invitation-code.service';
@@ -40,6 +42,7 @@ const CommandHandlers = [
     AddGuestHandler,
     PromoteGuestToContactHandler,
     ConfirmGuestAttendanceHandler,
+    BulkDeleteInvitationGroupsHandler,
 ];
 const QueryHandlers = [FindInvitationGroupsHandler, FindGroupGuestsHandler];
 const Controllers = [
@@ -51,6 +54,7 @@ const Controllers = [
     FindGroupGuestsController,
     PromoteGuestToContactController,
     ConfirmGuestAttendanceController,
+    BulkDeleteInvitationGroupsController,
 ];
 const Services = [InvitationCodeService, ResourceSerializer, EventAccessService];
 

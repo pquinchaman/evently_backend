@@ -12,6 +12,8 @@ import { ArchiveEventHandler } from './commands/archive-event/archive-event.hand
 import { GenerateEventShareLinkHandler } from './commands/generate-event-share-link/generate-event-share-link.handler';
 import { MoveEventToWorkspaceHandler } from './commands/move-event-to-workspace/move-event-to-workspace.handler';
 import { DeleteEventHandler } from './commands/delete-event/delete-event.handler';
+import { BulkArchiveEventsHandler } from './commands/bulk-archive-events/bulk-archive-events.handler';
+import { BulkDeleteEventsHandler } from './commands/bulk-delete-events/bulk-delete-events.handler';
 
 // Queries
 import { FindOneEventHandler } from './queries/find-one-event/find-one-event.handler';
@@ -28,6 +30,8 @@ import { ArchiveEventController } from './http/controllers/archive-event.control
 import { GenerateEventShareLinkController } from './http/controllers/generate-event-share-link.controller';
 import { MoveEventToWorkspaceController } from './http/controllers/move-event-to-workspace.controller';
 import { DeleteEventController } from './http/controllers/delete-event.controller';
+import { BulkArchiveEventsController } from './http/controllers/bulk-archive-events.controller';
+import { BulkDeleteEventsController } from './http/controllers/bulk-delete-events.controller';
 
 // Services
 import { EventSlugService } from './services/event-slug.service';
@@ -48,6 +52,8 @@ const CommandHandlers = [
     GenerateEventShareLinkHandler,
     MoveEventToWorkspaceHandler,
     DeleteEventHandler,
+    BulkArchiveEventsHandler,
+    BulkDeleteEventsHandler,
 ];
 const QueryHandlers = [FindOneEventHandler, FindPaginatedEventsHandler];
 const Controllers = [
@@ -61,6 +67,8 @@ const Controllers = [
     GenerateEventShareLinkController,
     MoveEventToWorkspaceController,
     DeleteEventController,
+    BulkArchiveEventsController,
+    BulkDeleteEventsController,
 ];
 const Services = [EventSlugService, EventRoleService, EventCapabilitiesService, ResourceSerializer, EventAccessService];
 const Resolvers = [EventSchedulePayloadResolver];

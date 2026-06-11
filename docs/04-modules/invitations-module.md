@@ -121,6 +121,8 @@ src/invitations/
 19. La promoción es atómica: el contacto anterior pierde `isGroupContact` y el nuevo lo adquiere en la misma transacción.
 20. La promoción es idempotente: si el guest ya es el contacto principal, retorna sin error ni efecto secundario.
 21. Solo existe un guest con `isGroupContact: true` por grupo en todo momento.
+22. `isAttending` es independiente del `rsvp.status` del grupo: un grupo con `status = confirmed` puede tener guests con `isAttending: false` o `null` porque son planos de información distintos.
+23. `isAttending: null` significa que el organizador aún no ha registrado la asistencia individual del invitado — no equivale a ausencia.
 
 ### Promote guest to group contact
 
@@ -134,6 +136,18 @@ src/invitations/
    - Demota al contacto actual del grupo (`isGroupContact → false`).
    - Promueve al guest indicado (`isGroupContact → true`).
 8. Retorna el guest actualizado serializado con `GuestResponseDto`.
+
+### Confirm guest attendance
+
+1. El endpoint usa `JwtAuthGuard`.
+2. Se recibe `guestId` vía path param e `isAttending: boolean | null` en el body.
+3. El handler carga el guest con relaciones `invitationGroup → event`.
+4. Valida ownership a través de la cadena `guest → invitationGroup → event`.
+5. Actualiza únicamente el campo `isAttending` del guest.
+6. Publica `EventActivityUpdatedEvent` con acción `GUEST_ATTENDANCE_CONFIRMED`.
+7. Retorna el guest actualizado serializado con `GuestResponseDto`.
+
+> `isAttending` es independiente del `Rsvp.status` del grupo. Ver [Guest Management Domain](../03-domain/guest-management-domain.md#distinción-entre-rsvp-del-grupo-e-isattending-del-invitado).
 
 ## Convenciones aplicadas
 

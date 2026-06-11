@@ -5,6 +5,17 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [7.2.1] - 2026-06-11
+
+Documentación del campo `isAttending` y distinción semántica entre RSVP de grupo y asistencia individual.
+
+### Documentación
+
+- **`docs/03-domain/guest-management-domain.md`** — agrega `isAttending` a los campos relevantes de `Guest`; añade sección "Distinción entre RSVP del grupo e isAttending del invitado" que fija la diferencia conceptual entre `Rsvp.status` (respuesta del grupo al RSVP público) e `isAttending` (asistencia individual registrada por el organizador); elimina "decisiones individuales por invitado" de Extensibilidad esperada (ya implementado).
+- **`docs/04-modules/invitations-module.md`** — agrega el flujo funcional de `confirm-guest-attendance`; agrega reglas de negocio 22 y 23 sobre la independencia de `isAttending` respecto del `rsvp.status` del grupo.
+
+---
+
 ## [7.2.0] - 2026-06-09
 
 Estrategia de remoción de miembros con eventos en el workspace.

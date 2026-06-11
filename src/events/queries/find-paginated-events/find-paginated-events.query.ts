@@ -7,14 +7,9 @@ import { FindPaginatedEntityQueryLike } from '../../../shared/cqrs';
  */
 export interface FindPaginatedEventsFilters {
     /**
-     * ID del workspace al que pertenecen los eventos propios (obligatorio)
+     * ID del workspace (obligatorio) — scope principal de visibilidad
      */
     workspaceId: string;
-
-    /**
-     * ID del usuario autenticado — incluye eventos en los que es colaborador
-     */
-    userId: string;
 
     /**
      * Texto de búsqueda (busca en título, descripción y ubicación)

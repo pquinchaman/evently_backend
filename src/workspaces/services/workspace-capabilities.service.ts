@@ -14,6 +14,7 @@ const NO_CAPABILITIES: WorkspaceCapabilities = {
     canManageBilling: false,
     canManageRoles: false,
     canInviteGuests: false,
+    canViewConfirmations: false,
 };
 
 @Injectable()
