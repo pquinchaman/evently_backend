@@ -5,6 +5,17 @@ Todos los cambios notables del proyecto se documentarán en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [7.2.2] - 2026-06-17
+
+Sincronización de documentación de estado: ítems implementados movidos de pendiente a completado tras verificación cruzada con el código.
+
+### Documentación
+
+- **`docs/07-status/b2b-migration-status.md`** — nueva sección "Completado 2026-06-17" que consolida cuatro ítems documentados incorrectamente como pendientes: rate limiting con `@Throttle` por endpoint público, validación de estado en `UpdateEventHandler` (CANCELLED/ARCHIVED bloqueados, `type` bloqueado en PUBLISHED), métricas RSVP (`confirmedCount`/`totalGuests`) en `EventListItemResponseDto` y `FindPaginatedEventsHandler`, y acciones masivas (`BulkArchiveEventsHandler`, `BulkDeleteEventsHandler`, `BulkDeleteInvitationGroupsHandler`). Sección "Pendiente" reducida a lo que realmente no existe: exportación CSV de reportes, notificaciones por transición de estado, historial de estado (`event_status_history`), RBAC dinámico y branding personalizado.
+- **`docs/07-status/pending-implementation-plan.md`** — renombrado a "histórico"; agrega referencia a `b2b-migration-status.md` como fuente de verdad actual.
+
+---
+
 ## [7.2.1] - 2026-06-11
 
 Documentación del campo `isAttending` y distinción semántica entre RSVP de grupo y asistencia individual.

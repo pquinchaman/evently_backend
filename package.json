@@ -1,6 +1,6 @@
 {
   "name": "evently-backend",
-  "version": "7.2.1",
+  "version": "7.2.2",
   "description": "Backend for Evently - Event Invitation Platform",
   "author": "",
   "private": true,
@@ -33,6 +33,7 @@
     "@nestjs/jwt": "^10.2.0",
     "@nestjs/passport": "^10.0.3",
     "@nestjs/platform-express": "^10.0.0",
+    "@nestjs/throttler": "^6.5.0",
     "@nestjs/typeorm": "^10.0.2",
     "bcrypt": "^5.1.1",
     "class-transformer": "^0.5.1",

@@ -4,6 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, Repository, SelectQueryBuilder } from 'typeorm';
 import { EventEntity } from '../../../domain/entities/event.entity';
 import { FindPaginatedEntityHandler } from '../../../shared/cqrs';
+import { PaginatedResult } from '../../../shared/pagination/paginated-result.interface';
 import {
     FindPaginatedEventsFilters,
     FindPaginatedEventsQuery,
@@ -107,5 +108,40 @@ export class FindPaginatedEventsHandler extends FindPaginatedEntityHandler<
             'event.createdAt',
             'DESC',
         );
+    }
+
+    override async execute(query: FindPaginatedEventsQuery): Promise<PaginatedResult<EventEntity>> {
+        const result = await super.execute(query);
+
+        if (result.items.length === 0) return result;
+
+        const eventIds = result.items.map((e) => e.id);
+
+        const metricsRows = await this.repository.manager
+            .createQueryBuilder()
+            .select('ig.event_id', 'eventId')
+            .addSelect('COUNT(g.id)', 'totalGuests')
+            .addSelect('SUM(CASE WHEN g.is_attending = true THEN 1 ELSE 0 END)', 'confirmedCount')
+            .from('invitation_groups', 'ig')
+            .innerJoin('guests', 'g', 'g.invitation_group_id = ig.id AND g.removed_at IS NULL')
+            .where('ig.archived_at IS NULL')
+            .andWhere('ig.event_id IN (:...eventIds)', { eventIds })
+            .groupBy('ig.event_id')
+            .getRawMany<{ eventId: string; totalGuests: string; confirmedCount: string }>();
+
+        const metricsMap = new Map(
+            metricsRows.map((row) => [
+                row.eventId,
+                { totalGuests: Number(row.totalGuests), confirmedCount: Number(row.confirmedCount) },
+            ]),
+        );
+
+        for (const event of result.items) {
+            const m = metricsMap.get(event.id) ?? { totalGuests: 0, confirmedCount: 0 };
+            (event as EventEntity & { totalGuests: number; confirmedCount: number }).totalGuests = m.totalGuests;
+            (event as EventEntity & { totalGuests: number; confirmedCount: number }).confirmedCount = m.confirmedCount;
+        }
+
+        return result;
     }
 }

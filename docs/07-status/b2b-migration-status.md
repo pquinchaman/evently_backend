@@ -42,12 +42,32 @@ Para el detalle técnico de cada fase ver [08-refactoring/](../08-refactoring/RE
 
 ---
 
-## En progreso 🔄
+## Completado ✅ (actualización 2026-06-14)
 
-### Frontend — Fase 2 (parcial)
+### Frontend — Fase 2
 
-El backend de Fase 2 está completo. El frontend tiene implementadas las pantallas principales pero
-algunos flujos avanzados siguen pendientes. Ver [estado frontend](../../../evently_frontend/docs/07-status/b2b-migration-status.md).
+Verificación cruzada código/docs confirmó que los siguientes items estaban implementados pero
+mal documentados como pendientes:
+
+- `WorkspaceClientDashboard` — implementado en `WorkspaceDashboard.tsx`; activado cuando `workspaceViewer.role === CLIENT`
+- `canViewConfirmations` en sidebar — `WorkspaceCapabilitiesPolicy` y `navigation.ts` ya lo aplican
+- "Gestionar invitados" oculto para `canEdit = false` — ya protegido con `{canEdit && ...}` en `EventDetail`
+- Rol `CLIENT` en form de `EventCollaborators` — opciones ya incluyen `['co_organizer', 'viewer', 'client']`
+- FAQ contextual en `EventDetail` — `useRegisterFaq(canEdit ? eventDetailFaq : eventDetailViewerFaq)` activo
+
+Ver [estado frontend actualizado](../../../evently_frontend/docs/07-status/b2b-migration-status.md).
+
+---
+
+## Completado ✅ (actualización 2026-06-17)
+
+Verificación cruzada código/docs confirmó que los siguientes items estaban implementados pero
+documentados incorrectamente como pendientes:
+
+- **Rate limiting en endpoints públicos** — `ThrottlerModule` registrado en `AppModule`; `@Throttle` aplicado por controller con límites custom: `GET /p/event/:token` (30/min), `GET /public/invite/:code` (20/min), `POST /public/invite/:code/rsvp` (10/min).
+- **Validación de estado en `UpdateEventHandler`** — `beforeUpdate` lanza `UnprocessableEntityException` para `CANCELLED` y `ARCHIVED`; bloquea cambio de `type` en `PUBLISHED`. Edición de otros campos en `PUBLISHED` es intencional (permitida por spec).
+- **Métricas RSVP en listado de eventos** — `EventListItemResponseDto` expone `confirmedCount` y `totalGuests`; `FindPaginatedEventsHandler` hace JOIN con `invitation_groups` y `guests` para calcularlos en batch.
+- **Acciones masivas** — Handlers `BulkArchiveEventsHandler`, `BulkDeleteEventsHandler` y `BulkDeleteInvitationGroupsHandler` implementados con controllers en `POST /events/bulk-archive`, `DELETE /events/bulk` y `DELETE /events/:eventId/invitation-groups/bulk`.
 
 ---
 
@@ -55,17 +75,11 @@ algunos flujos avanzados siguen pendientes. Ver [estado frontend](../../../event
 
 ### Fase 3 — Herramientas profesionales
 
-- Reportes exportables del workspace (CSV/PDF de invitados y RSVPs)
-- Workspace branding avanzado (logo personalizado, colores de marca)
-- Dashboard de roles y permisos granulares (RBAC dinámico — ver ADR-009, Señal 1)
-- Notificaciones automáticas por transición de estado del evento
-- Bulk actions (acciones masivas sobre grupos de invitados o eventos)
-- Historial de cambios de estado por evento (`event_status_history`)
-
-### Flujos pendientes de implementación
-
-- Portal de cliente completo: acceso dedicado del cliente a sus eventos vía rol `CLIENT`
-- Acciones masivas con control de permisos por rol de workspace
+- **WorkspaceReports — exportación CSV** ⚠️ parcial: endpoint `GET /workspaces/:id/reports` de métricas implementado; falta endpoint de exportación (`GET /workspaces/:id/reports/export?format=csv`)
+- **Workspace branding avanzado** — logo personalizado y colores de marca (bloqueado por decisión de file storage)
+- **RBAC dinámico granular** — tablas `role_permissions` y roles custom por workspace (ver ADR-009, Señal 1; solo aplica cuando llegue primer cliente B2B)
+- **Notificaciones automáticas por transición de estado de evento** — no existen domain events de estado (`EventPublished`, `EventCancelled`) ni listeners que disparen emails
+- **Historial de cambios de estado** — no existe tabla `event_status_history`, ni entidad `EventStatusHistoryEntity`, ni handler que persista transiciones
 
 ---
 

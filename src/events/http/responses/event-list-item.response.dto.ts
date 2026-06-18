@@ -86,4 +86,10 @@ export class EventListItemResponseDto {
         return calculateDaysRemaining(obj.startsAt, obj.timeZone);
     })
     daysRemaining: number;
+
+    @Expose()
+    totalGuests: number;
+
+    @Expose()
+    confirmedCount: number;
 }

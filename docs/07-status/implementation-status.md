@@ -126,15 +126,14 @@ Fuente canónica del módulo:
 ## Funcionalidad pendiente en Events
 
 - **Dashboard de eventos**: descartado como pantalla/endpoint dedicado. El 80% del valor ya lo cubre la combinación `EventDetail` + `Confirmaciones` + `EventTimeline`. El único dato genuinamente ausente es un gráfico de progreso temporal de RSVPs (eje X = tiempo, eje Y = confirmados acumulados); si se construye, vivirá como una card adicional dentro de `EventDetail` usando datos de `get-rsvp-event-detail`, sin ruta ni endpoint nuevo.
-- **Restricciones de estado**:
-  - Validar que PATCH /events/:id no pueda modificar eventos publicados (excepto campos específicos si se define)
-  - Prevenir operaciones en eventos archivados
-- **Visibilidad pública**: Solo eventos published deben ser accesibles vía slug público
+- **Restricciones de estado en `UpdateEventHandler`**: `beforeUpdate` valida permisos de rol pero no valida el estado del evento. Un actor con permiso `EDIT` puede modificar un evento `PUBLISHED`, `CANCELLED` o `ARCHIVED`. Ver plan en [pending-implementation-plan.md](./pending-implementation-plan.md).
+- **Métricas RSVP en listado**: `EventListItemResponseDto` no incluye `confirmedCount`/`totalGuests`. `FindPaginatedEventsHandler` no hace join con invitados/RSVPs. Ver plan en [pending-implementation-plan.md](./pending-implementation-plan.md).
+- **Visibilidad pública**: Solo eventos published deben ser accesibles vía slug público.
 
 ## Funcionalidad pendiente en RSVP / Public
 
 - **Tests de integración** del flujo completo de RSVP público
-- **Rate limiting** en endpoints del módulo `public` para prevenir abuso
+- **Rate limiting** en endpoints del módulo `public` (`/p/event/:token`, `/invite/:code`, `/invite/:code/rsvp`) — sin throttle actualmente. Ver plan en [pending-implementation-plan.md](./pending-implementation-plan.md).
 
 ## Riesgos documentales identificados
 

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { CommandHandler, EventBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DeepPartial, EntityManager } from 'typeorm';
@@ -12,6 +12,7 @@ import { EventActivitySubjectType } from '../../../domain/enums/event-activity-s
 import { UpdateEventCommand, UpdateEventCommandPayload } from './update-event.command';
 import { EventAccessService } from '../../../shared/security/services/event-access.service';
 import { EventAction } from '../../../shared/security/enums/event-action.enum';
+import { EventStatus } from '../../../domain/enums/event-status.enum';
 import { EventSlugService } from '../../services/event-slug.service';
 import { EVENT_TRACKABLE_FIELDS } from '../../constants/event-trackable-fields';
 import { resolveRepository } from '../../../shared/utils/repository.utils';
@@ -60,6 +61,18 @@ export class UpdateEventHandler
         _entityManager?: EntityManager,
     ): Promise<void> {
         await this.eventAccessService.authorize({ userId: payload.updatedById, event: existingEntity, action: EventAction.EDIT, activeWorkspaceId: payload.workspaceId });
+
+        if (existingEntity.status === EventStatus.CANCELLED || existingEntity.status === EventStatus.ARCHIVED) {
+            throw new UnprocessableEntityException(
+                `No se puede modificar un evento en estado '${existingEntity.status}'`,
+            );
+        }
+
+        if (existingEntity.status === EventStatus.PUBLISHED && payload.type !== undefined) {
+            throw new UnprocessableEntityException(
+                'No se puede cambiar el tipo de un evento publicado',
+            );
+        }
     }
 
     protected async resolveUpdateContext(
